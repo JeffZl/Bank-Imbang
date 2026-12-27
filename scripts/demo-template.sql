@@ -14,6 +14,7 @@ declare
     'Zahra Khairunnisa', 'Bambang Sutrisna', 'Citra Purnamasari', 'Dimas Aryaputra', 'Endang Sulastri'];
   c_near_limit constant int := 5;   -- has sent Rp96 million of Rp100 million today
   c_frozen constant int := 9;
+  c_waiting constant int := 14;     -- waits for a supervisor to approve Rp40 million
   v_bank uuid;
   v_first date := (now() at time zone c_zone)::date - (c_days - 1);
   v_day date;
@@ -80,6 +81,7 @@ begin
   for i in 1 .. cardinality(v_accounts) loop
     v_amount := case v_accounts[i]
       when v_main[1] then 118000000 when v_main[2] then 16500000 when v_main[c_near_limit] then 148000000
+      when v_main[c_waiting] then 85000000
       else (30 + floor(random() * 300)::bigint) * 100000 end;
     v_result := core.post_request('template:first-deposit:' || i, 'cash_deposit', 'DEP', array[
       ('1020', null, 'debit', v_amount), (null, v_accounts[i], 'credit', v_amount)]::core.entry[],
@@ -91,6 +93,11 @@ begin
   for d in 1 .. c_days - 1 loop
     v_day := v_first + d;
     update core.banks set business_date = v_day where id = v_bank;
+    -- The tables grow from nothing here, so refresh what the planner knows.
+    if d in (2, 10, 40) then
+      analyze core.accounts, core.account_balances, core.customers, core.idempotency_keys,
+        core.journals, core.journal_lines, core.transfers;
+    end if;
     -- Quieter at weekends.
     v_ops := case when extract(isodow from v_day) >= 6 then 12 else 24 end + floor(random() * 16)::int;
     set local role bank_api;
@@ -149,8 +156,25 @@ begin
       assert v_result ->> 'code' = 'ok', v_result::text;
     end if;
   end loop;
+  v_result := core.transfer_internal('template:waiting', v_main[c_waiting], v_numbers[c_waiting + 9], 40000000,
+    'Uang muka ruko', 'customer:' || (select customer_id from core.accounts
+      where bank_id = v_bank and id = v_main[c_waiting]), v_at + interval '56 minutes');
+  assert v_result ->> 'code' = 'held', v_result::text;
   assert (select bool_and(ok) and count(*) = 6 from core.check_books()), 'the template books do not balance';
   reset role;
+
+  -- What the two playable people see in the app. The demo PIN is shown on screen.
+  update core.approval_requests set expires_at = 'infinity' where bank_id = v_bank;
+  insert into core.pins (bank_id, customer_id, hash)
+  select bank_id, id, extensions.crypt('123456', extensions.gen_salt('bf', 8))
+  from core.customers where bank_id = v_bank and playable;
+  insert into core.recipients (bank_id, customer_id, account_id, last_used_at)
+  select v_bank, a.customer_id, v_main[x.recipient], v_at - make_interval(days => x.days)
+  from (values (1, 2, 0), (1, 4, 3), (1, 17, 9), (2, 1, 1), (2, 6, 5)) as x (owner, recipient, days)
+  join core.accounts as a on a.bank_id = v_bank and a.id = v_main[x.owner];
+  update core.notifications set read_at = created_at
+  where bank_id = v_bank and id not in (
+    select max(id) from core.notifications where bank_id = v_bank group by customer_id);
 
   -- Replace the previous template only now that the new one is right.
   perform core.delete_bank(id) from core.banks where kind = 'template';

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../money.dart';
 import '../theme/theme.dart';
+import 'layout.dart';
 import 'status_label.dart';
 
 typedef SlipParty = ({String name, String bank, String account});
@@ -15,7 +16,9 @@ typedef SlipData = ({
   int fee,
   int total,
   String time,
-  String reference,
+  String? reference,
+  String note,
+  String? expires,
   TransferStatus status,
 });
 
@@ -75,10 +78,12 @@ class Slip extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Column(
               children: [
-                _Detail(t.slipFee, data.fee == 0 ? t.free : formatRupiah(data.fee)),
-                _Detail(t.slipTotal, formatRupiah(data.total), strong: true),
-                _Detail(t.slipTime, data.time),
-                _Detail(t.slipReference, data.reference),
+                DetailRow(t.slipFee, data.fee == 0 ? t.free : formatRupiah(data.fee)),
+                DetailRow(t.slipTotal, formatRupiah(data.total), strong: true),
+                DetailRow(t.slipTime, data.time),
+                if (data.expires case final expires?) DetailRow(t.slipExpires, expires),
+                if (data.reference case final reference?) DetailRow(t.slipReference, reference),
+                if (data.note.isNotEmpty) DetailRow(t.slipNote, data.note),
               ],
             ),
           ),
@@ -119,35 +124,4 @@ class _Side extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Detail extends StatelessWidget {
-  const _Detail(this.label, this.value, {this.strong = false});
-
-  final String label;
-  final String value;
-  final bool strong;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 16,
-        children: [
-          Text(label, style: context.text.bodySmall!.copyWith(color: context.colors.mutedText)),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: context.text.bodySmall!.money.copyWith(
-                fontWeight: strong ? FontWeight.w600 : null,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }

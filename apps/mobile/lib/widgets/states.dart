@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../theme/theme.dart';
 
-enum StateKind { empty, error, offline }
+enum StateKind { empty, error, offline, waiting, done }
 
-/// The shared empty, error, and offline message.
+/// The shared message for a state: what happened and what to do.
 class StateMessage extends StatelessWidget {
   const StateMessage({
     required this.kind,
@@ -27,6 +27,8 @@ class StateMessage extends StatelessWidget {
       .empty => (Icons.inbox_outlined, c.mutedText),
       .error => (Icons.error_outline, c.error),
       .offline => (Icons.cloud_off, c.waiting),
+      .waiting => (Icons.hourglass_empty, c.waiting),
+      .done => (Icons.check_circle_outline, c.success),
     };
     return Semantics(
       liveRegion: kind != .empty,

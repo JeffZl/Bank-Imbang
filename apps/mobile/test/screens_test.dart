@@ -1,0 +1,103 @@
+import 'package:bank_imbang/widgets/pin_pad.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'contrast.dart';
+import 'fake_bank.dart';
+import 'helpers.dart';
+
+/// Overflow is reported as an exception, so opening and scrolling a screen
+/// fails the test if any part does not fit.
+void main() {
+  setUpAll(loadFonts);
+
+  final screens = <String, ({String location, FakeBank Function() bank})>{
+    'start': (location: '/home', bank: () => FakeBank()..hasSandbox = false),
+    'person': (location: '/home', bank: () => FakeBank()..person = null),
+    'home': (location: '/home', bank: () => FakeBank()..unread = 12),
+    'offline': (location: '/home', bank: () => FakeBank()..offline = true),
+    'activity': (location: '/activity', bank: FakeBank.new),
+    'account': (location: '/account/1', bank: FakeBank.new),
+    'slip': (location: '/slip/t1', bank: FakeBank.new),
+    'notifications': (location: '/notifications', bank: FakeBank.new),
+    'transfer': (location: '/transfer', bank: FakeBank.new),
+    'profile': (location: '/profile', bank: FakeBank.new),
+  };
+
+  Future<void> scrollThrough(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      final lists = find.byType(Scrollable);
+      if (lists.evaluate().isEmpty) break;
+      await tester.drag(lists.first, const Offset(0, -500), warnIfMissed: false);
+      await tester.pump();
+    }
+  }
+
+  for (final MapEntry(key: name, value: screen) in screens.entries) {
+    for (final size in const [Size(360, 740), Size(768, 1024), Size(1440, 900)]) {
+      for (final locale in ['id', 'en', 'zh']) {
+        for (final scale in [1.0, 2.0]) {
+          testWidgets('$name fits ${size.width} px, $locale, text x$scale', (tester) async {
+            await pumpBank(
+              tester,
+              size: size,
+              saved: {'locale': locale, 'theme': scale == 1 ? 'light' : 'dark'},
+              location: screen.location,
+              textScale: scale,
+              bank: screen.bank(),
+            );
+            expect(find.text('SIMULASI'), findsWidgets);
+            await scrollThrough(tester);
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
+    for (final theme in ['light', 'dark']) {
+      testWidgets('$name is readable and easy to tap, $theme', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await pumpBank(
+          tester,
+          saved: {'locale': 'id', 'theme': theme},
+          location: screen.location,
+          bank: screen.bank(),
+          size: const Size(400, 1600),
+        );
+        expect(await tester.runAsync(() => lowContrastTexts(tester)), isEmpty);
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        semantics.dispose();
+      });
+    }
+  }
+
+  for (final (width, scale) in [(360.0, 1.0), (360.0, 2.0), (1440.0, 1.0)]) {
+    for (final locale in ['id', 'en', 'zh']) {
+      testWidgets('the transfer steps fit $width px, $locale, text x$scale', (tester) async {
+        await pumpBank(
+          tester,
+          size: Size(width, 1600),
+          saved: {'locale': locale},
+          location: '/transfer',
+          textScale: scale,
+        );
+        await tester.tap(find.text('Sari Wijaya'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, '50000000');
+        await tester.pump();
+        await tester.tap(find.byType(FilledButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(FilledButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(PinPad), findsOneWidget);
+        for (final digit in '123456'.split('')) {
+          await tester.tap(find.widgetWithText(OutlinedButton, digit));
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('Rp50.000.000'), findsWidgets);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

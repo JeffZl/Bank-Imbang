@@ -3,10 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../dates.dart';
 import '../l10n/l10n.dart';
+import '../sandbox.dart';
 import '../settings.dart';
 import '../theme/theme.dart';
+import '../widgets/layout.dart';
 import '../widgets/screen.dart';
+import 'gate.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -14,10 +18,12 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = L10n.of(context);
+    final sandbox = ref.watch(sandboxProvider).value;
     return ScreenBody(
       title: t.navProfile,
       children: [
-        _Choices<Locale?>(
+        if (sandbox != null) ...[PersonChoice(sandbox), const SizedBox(height: 24)],
+        Choices<Locale?>(
           title: t.language,
           value: ref.watch(localeProvider),
           // Each language is named in itself, so people can find their own.
@@ -30,7 +36,7 @@ class ProfileScreen extends ConsumerWidget {
           onChanged: ref.read(localeProvider.notifier).choose,
         ),
         const SizedBox(height: 24),
-        _Choices<ThemeMode>(
+        Choices<ThemeMode>(
           title: t.theme,
           value: ref.watch(themeModeProvider),
           options: {
@@ -41,8 +47,12 @@ class ProfileScreen extends ConsumerWidget {
           onChanged: ref.read(themeModeProvider.notifier).choose,
         ),
         const SizedBox(height: 24),
+        if (sandbox != null) ...[JoinForm(title: t.joinOther), const SizedBox(height: 24)],
         Text(
-          t.simulationNotice,
+          [
+            t.simulationNotice,
+            if (sandbox != null) t.expiresAt(formatDateTime(context, sandbox.expiresAt)),
+          ].join(' '),
           style: context.text.bodySmall!.copyWith(color: context.colors.mutedText),
         ),
         if (kDebugMode) ...[
@@ -55,49 +65,4 @@ class ProfileScreen extends ConsumerWidget {
       ],
     );
   }
-}
-
-class _Choices<T> extends StatelessWidget {
-  const _Choices({
-    required this.title,
-    required this.value,
-    required this.options,
-    required this.onChanged,
-  });
-
-  final String title;
-  final T value;
-  final Map<T, String> options;
-  final void Function(T value) onChanged;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 8,
-    children: [
-      Text(title, style: context.text.titleMedium),
-      Material(
-        color: context.colors.surface,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          side: BorderSide(color: context.colors.border),
-          borderRadius: BorderRadius.circular(BankSize.radius),
-        ),
-        child: Column(
-          children: [
-            for (final MapEntry(:key, value: label) in options.entries)
-              Semantics(
-                inMutuallyExclusiveGroup: true,
-                checked: key == value,
-                child: ListTile(
-                  title: Text(label, style: context.text.bodyLarge),
-                  trailing: key == value ? Icon(Icons.check, color: context.colors.primary) : null,
-                  onTap: () => onChanged(key),
-                ),
-              ),
-          ],
-        ),
-      ),
-    ],
-  );
 }

@@ -26,7 +26,12 @@ void main() {
   });
 
   testWidgets('changing language and theme applies at once', (tester) async {
-    await pumpBank(tester, saved: {'locale': 'id', 'theme': 'light'}, location: '/profile');
+    await pumpBank(
+      tester,
+      saved: {'locale': 'id', 'theme': 'light'},
+      location: '/profile',
+      size: const Size(360, 1800),
+    );
     expect(themeOf(tester).scaffoldBackgroundColor, BankColors.light.background);
 
     await tester.tap(find.text('English'));
@@ -43,7 +48,10 @@ void main() {
     for (final tab in ['Aktivitas', 'QR', 'Kartu', 'Profil', 'Beranda']) {
       await tester.tap(find.text(tab).last);
       await tester.pumpAndSettle();
-      expect(find.text(tab), findsNWidgets(2), reason: '$tab: menu label and screen title');
+      // Home greets the person instead of repeating its name.
+      final home = tab == 'Beranda';
+      expect(find.text(home ? 'Halo, Budi Santoso' : tab), findsWidgets, reason: tab);
+      expect(find.text(tab), findsNWidgets(home ? 1 : 2), reason: tab);
       expect(find.text('SIMULASI'), findsOneWidget);
     }
   });

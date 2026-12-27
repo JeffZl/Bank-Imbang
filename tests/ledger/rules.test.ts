@@ -38,11 +38,11 @@ test("each refusal has its own code and moves nothing", async () => {
     ["account_not_found", 999_999_999, b.number, 1_000],
     ["recipient_not_found", a.id, "1000000000", 1_000],
     ["same_account", a.id, a.number, 1_000],
-    ["approval_required", a.id, b.number, 25_000_000],
+    ["daily_limit", a.id, b.number, 100_000_001],
   ];
   for (const [i, [code, from, to, amount]] of cases.entries()) {
     const result = await call(sql, bank, transfer(`refusal:${i}`, from, to, amount as number));
-    expect(result, `case ${i}`).toEqual({ code });
+    expect(result, `case ${i}`).toMatchObject({ code });
   }
   expect(await balances(bank)).toEqual(before);
 });

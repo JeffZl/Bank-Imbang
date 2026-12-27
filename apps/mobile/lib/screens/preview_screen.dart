@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../money.dart';
 import '../theme/theme.dart';
+import '../widgets/balance.dart';
+import '../widgets/layout.dart';
+import '../widgets/movement.dart';
 import '../widgets/screen.dart';
 import '../widgets/slip.dart';
 import '../widgets/states.dart';
@@ -30,7 +33,9 @@ class PreviewScreen extends StatelessWidget {
       fee: 0,
       total: 50000000,
       time: '15/01/2026 10:42 WIB',
-      reference: 'TRF-20260115-000482',
+      reference: null,
+      note: '',
+      expires: '15/01/2026 12:42 WIB',
       status: TransferStatus.held,
     );
     const SlipData completed = (
@@ -41,13 +46,15 @@ class PreviewScreen extends StatelessWidget {
       total: 1002500,
       time: '15/01/2026 11:08 WIB',
       reference: 'TRF-20260115-000517',
+      note: 'Uang kos',
+      expires: null,
       status: TransferStatus.completed,
     );
     return ScreenBody(
       title: t.previewTitle,
       children: [
         Text(t.previewIntro, style: context.text.bodyMedium),
-        _Section(t.previewSlip, const _Columns([Slip(held), Slip(completed)])),
+        _Section(t.previewSlip, const Columns([Slip(held), Slip(completed)])),
         _Section(
           t.previewBalance,
           Column(
@@ -55,15 +62,15 @@ class PreviewScreen extends StatelessWidget {
             children: [
               const _Balance(125750000),
               const SizedBox(height: 12),
-              _Movement(title: t.previewTransferTo('Sari Wijaya'), amount: 50000000, incoming: false),
+              Movement(title: t.transferTo('Sari Wijaya'), amount: 50000000, incoming: false),
               const Divider(),
-              _Movement(title: t.previewTransferFrom('Sari Wijaya'), amount: 750000, incoming: true),
+              Movement(title: t.transferFrom('Sari Wijaya'), amount: 750000, incoming: true),
             ],
           ),
         ),
         _Section(
           t.previewButtons,
-          _Columns([
+          Columns([
             FilledButton(onPressed: () {}, child: Text(t.sendAmount(formatRupiah(50000000)))),
             FilledButton(onPressed: null, child: Text(t.sendingAmount(formatRupiah(50000000)))),
             OutlinedButton(onPressed: () {}, child: Text(t.share)),
@@ -80,7 +87,7 @@ class PreviewScreen extends StatelessWidget {
         ),
         _Section(
           t.previewStates,
-          _Columns([
+          Columns([
             const LoadingRows(rows: 2),
             StateMessage(kind: .empty, title: t.emptyTitle, body: t.emptyBody),
             StateMessage(
@@ -119,35 +126,7 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 32),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        Semantics(header: true, child: Text(title, style: context.text.titleMedium)),
-        child,
-      ],
-    ),
-  );
-}
-
-/// One column on a phone, two from tablet width.
-class _Columns extends StatelessWidget {
-  const _Columns(this.children);
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      const gap = 16.0;
-      final columns = constraints.maxWidth >= 600 ? 2 : 1;
-      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [for (final child in children) SizedBox(width: width, child: child)],
-      );
-    },
+    child: Section(title: title, child: child),
   );
 }
 
@@ -164,78 +143,9 @@ class _BalanceState extends State<_Balance> {
   bool _hidden = false;
 
   @override
-  Widget build(BuildContext context) {
-    final t = L10n.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          t.availableBalance,
-          style: context.text.bodySmall!.copyWith(color: context.colors.mutedText),
-        ),
-        Row(
-          spacing: 8,
-          children: [
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  _hidden ? 'Rp••••••' : formatRupiah(widget.amount),
-                  semanticsLabel: _hidden ? t.balanceHidden : null,
-                  style: context.text.displayLarge!.money,
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: _hidden ? t.showBalance : t.hideBalance,
-              onPressed: () => setState(() => _hidden = !_hidden),
-              icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// Money in and out differ by sign and label, never by color alone.
-class _Movement extends StatelessWidget {
-  const _Movement({required this.title, required this.amount, required this.incoming});
-
-  final String title;
-  final int amount;
-  final bool incoming;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = L10n.of(context);
-    final c = context.colors;
-    return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: context.text.bodyLarge),
-                  Text(
-                    incoming ? t.moneyIn : t.moneyOut,
-                    style: context.text.bodySmall!.copyWith(color: c.mutedText),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              '${incoming ? '+' : '-'}${formatRupiah(amount)}',
-              style: context.text.titleMedium!.money.copyWith(color: incoming ? c.success : c.text),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Balance(
+    amount: widget.amount,
+    hidden: _hidden,
+    onToggle: () => setState(() => _hidden = !_hidden),
+  );
 }

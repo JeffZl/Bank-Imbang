@@ -1,6 +1,9 @@
+import 'package:bank_imbang/api.dart';
 import 'package:bank_imbang/app.dart';
+import 'package:bank_imbang/lock.dart';
 import 'package:bank_imbang/session.dart';
 import 'package:bank_imbang/settings.dart';
+import 'package:bank_imbang/store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import 'fake_bank.dart';
 
 /// Real fonts, so text takes its true width and overflow tests mean something.
 Future<void> loadFonts() async {
@@ -55,6 +60,9 @@ Future<void> pumpBank(
   String location = '/home',
   double textScale = 1,
   SessionBackend? backend,
+  FakeBank? bank,
+  LocalStore? store,
+  DateTime Function()? clock,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -67,10 +75,16 @@ Future<void> pumpBank(
   addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
+      // A new key each time, so pumping again starts the app again.
+      key: UniqueKey(),
+      retry: (_, _) => null,
       overrides: [
         preferencesProvider.overrideWithValue(preferences),
         routerProvider.overrideWithValue(router),
         sessionBackendProvider.overrideWithValue(backend ?? FakeBackend()),
+        bankServerProvider.overrideWithValue(bank ?? FakeBank()),
+        storeProvider.overrideWithValue(store ?? MemoryStore()),
+        clockProvider.overrideWithValue(clock ?? () => DateTime.utc(2026, 1, 15, 4)),
       ],
       child: const BankApp(),
     ),

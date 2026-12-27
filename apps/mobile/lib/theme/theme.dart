@@ -98,5 +98,34 @@ ThemeData bankTheme(Brightness brightness) {
       ),
     ),
     textButtonTheme: TextButtonThemeData(style: buttonStyle),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: c.surface,
+      hintStyle: body.copyWith(color: c.mutedText),
+      labelStyle: body.copyWith(color: c.mutedText),
+      errorMaxLines: 4,
+      helperMaxLines: 4,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(BankSize.radius)),
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: c.controlBorder),
+        borderRadius: BorderRadius.circular(BankSize.radius),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      labelStyle: small.copyWith(color: c.text),
+      backgroundColor: c.surface,
+      selectedColor: c.primarySubtle,
+      checkmarkColor: c.primary,
+      side: BorderSide(color: c.controlBorder),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      shape: shape,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: shape,
+      contentTextStyle: body.copyWith(color: c.background),
+      backgroundColor: c.text,
+      actionTextColor: c.primarySubtle,
+    ),
   );
 }

@@ -46,9 +46,8 @@ const _publishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
 /// Null when the app was built without a server address.
 final sessionBackendProvider = Provider<SessionBackend?>(
-  (ref) => _url.isEmpty || _publishableKey.isEmpty
-      ? null
-      : _SupabaseBackend(Supabase.instance.client),
+  (ref) =>
+      _url.isEmpty || _publishableKey.isEmpty ? null : _SupabaseBackend(Supabase.instance.client),
 );
 
 /// The signed-in user's ID. Signs in the first time it is read. Riverpod's own

@@ -11,7 +11,9 @@ final preferencesProvider = Provider<SharedPreferencesWithCache>(
 );
 
 Future<SharedPreferencesWithCache> loadPreferences() => SharedPreferencesWithCache.create(
-  cacheOptions: const SharedPreferencesWithCacheOptions(allowList: {'locale', 'theme'}),
+  cacheOptions: const SharedPreferencesWithCacheOptions(
+    allowList: {'locale', 'theme', 'hide_balance'},
+  ),
 );
 
 final localeProvider = NotifierProvider<LocaleNotifier, Locale?>(LocaleNotifier.new);
@@ -45,5 +47,17 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   Future<void> choose(ThemeMode mode) async {
     state = mode;
     await ref.read(preferencesProvider).setString('theme', mode.name);
+  }
+}
+
+final hideBalanceProvider = NotifierProvider<HideBalanceNotifier, bool>(HideBalanceNotifier.new);
+
+class HideBalanceNotifier extends Notifier<bool> {
+  @override
+  bool build() => ref.watch(preferencesProvider).getBool('hide_balance') ?? false;
+
+  Future<void> toggle() async {
+    state = !state;
+    await ref.read(preferencesProvider).setBool('hide_balance', state);
   }
 }

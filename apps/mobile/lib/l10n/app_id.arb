@@ -28,7 +28,7 @@
   "errorBody": "Uang Anda tidak berkurang.",
   "retry": "Coba lagi",
   "offlineTitle": "Tidak ada koneksi",
-  "offlineBody": "Data terakhir pukul {time}. Transaksi tidak dapat dilakukan.",
+  "offlineBody": "Data terakhir: {time}. Transaksi tidak dapat dilakukan.",
   "@offlineBody": {
     "placeholders": {
       "time": {
@@ -81,23 +81,275 @@
   "typeTitle": "Judul layar",
   "typeBody": "Teks utama",
   "typeSmall": "Keterangan",
-  "previewTransferTo": "Transfer ke {name}",
-  "@previewTransferTo": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "previewTransferFrom": "Transfer dari {name}",
-  "@previewTransferFrom": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "sessionFailed": "Tidak dapat terhubung ke server simulasi.",
   "sessionRateLimited": "Terlalu banyak sesi baru dari jaringan ini. Coba lagi nanti.",
-  "sessionUnconfigured": "Server simulasi belum diatur di versi ini."
+  "sessionUnconfigured": "Server simulasi belum diatur di versi ini.",
+  "startTitle": "Coba bank ini dengan salinan milik Anda sendiri",
+  "startBody": "Salinan ini berisi 30 nasabah dan 90 hari transaksi. Semua tombol aman ditekan, dan salinan dihapus setelah 24 jam.",
+  "startDemo": "Mulai demo",
+  "starting": "Menyiapkan bank",
+  "codeTitle": "Punya kode dari situs staf?",
+  "codeBody": "Masukkan kode untuk masuk ke bank yang sama.",
+  "codeLabel": "Kode 6 karakter",
+  "join": "Gabung",
+  "joining": "Bergabung",
+  "codeNotFound": "Kode tidak ditemukan atau sudah kedaluwarsa.",
+  "codeUsedUp": "Kode ini sudah dipakai di 3 perangkat. Buat kode baru di situs staf.",
+  "tooManyAttempts": "Terlalu banyak kode salah. Coba lagi pukul {time}.",
+  "@tooManyAttempts": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "demoFull": "Semua 20 tempat simulasi terisi. Tempat berikutnya tersedia pukul {time}.",
+  "@demoFull": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "demoNotReady": "Simulasi sedang disiapkan. Coba lagi nanti.",
+  "requestFailed": "Permintaan gagal. Tidak ada yang berubah.",
+  "needConnection": "Tidak ada koneksi. Periksa internet Anda, lalu coba lagi.",
+  "personTitle": "Masuk sebagai siapa?",
+  "personBody": "Keduanya nasabah fiktif di bank Anda. Anda dapat berganti kapan saja di Profil.",
+  "loadFailedTitle": "Data tidak dapat dimuat",
+  "loadFailedBody": "Tidak ada yang berubah di rekening Anda.",
+  "greeting": "Halo, {name}",
+  "@greeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accounts": "Rekening",
+  "recentActivity": "Transaksi terbaru",
+  "seeAll": "Lihat semua",
+  "transfer": "Transfer",
+  "notifications": "Pemberitahuan",
+  "unreadCount": "{count} pemberitahuan baru",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productSavings": "Tabungan",
+  "productCurrent": "Giro",
+  "accountNumber": "Nomor rekening",
+  "ledgerBalance": "Saldo tercatat",
+  "heldBalance": "Ditahan",
+  "minimumBalance": "Saldo minimum",
+  "frozenNotice": "Rekening ini dibekukan. Uang masih bisa diterima, tetapi tidak bisa dikirim.",
+  "searchHint": "Cari nama atau catatan",
+  "filterAll": "Semua",
+  "filterIn": "Masuk",
+  "filterOut": "Keluar",
+  "loadMore": "Muat lebih banyak",
+  "loadMoreFailed": "Halaman berikutnya tidak dapat dimuat.",
+  "today": "Hari ini",
+  "yesterday": "Kemarin",
+  "noResultsTitle": "Tidak ada yang cocok",
+  "noResultsBody": "Ubah kata pencarian atau filter.",
+  "kindDeposit": "Setoran tunai",
+  "kindWithdrawal": "Penarikan tunai",
+  "kindReversal": "Pembatalan transaksi",
+  "transferTo": "Transfer ke {name}",
+  "@transferTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "transferFrom": "Transfer dari {name}",
+  "@transferFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bankCash": "Kas teller",
+  "recipientTitle": "Kirim ke siapa?",
+  "check": "Periksa",
+  "savedRecipients": "Penerima tersimpan",
+  "noRecipients": "Penerima tersimpan setelah transfer pertama.",
+  "removeRecipient": "Hapus {name} dari daftar",
+  "@removeRecipient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "amountTitle": "Berapa yang dikirim?",
+  "amountLabel": "Jumlah",
+  "noteLabel": "Catatan (opsional)",
+  "fromAccount": "Dari rekening",
+  "dailyLeft": "Sisa batas harian {amount}",
+  "@dailyLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "next": "Lanjut",
+  "back": "Kembali",
+  "reviewTitle": "Periksa sebelum mengirim",
+  "recipient": "Penerima",
+  "bank": "Bank",
+  "arrival": "Waktu tiba",
+  "arrivalNow": "Langsung",
+  "arrivalReview": "Setelah disetujui supervisor",
+  "reviewNotice": "Transfer sebesar ini perlu persetujuan supervisor. Uangnya ditahan sampai ada keputusan.",
+  "pinTitle": "Masukkan PIN",
+  "pinPrompt": "Untuk mengirim {amount} ke {name}",
+  "@pinPrompt": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "demoPin": "PIN demo: 123456",
+  "wrongPin": "PIN salah. Sisa {count} percobaan.",
+  "@wrongPin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pinLocked": "PIN salah tiga kali. Coba lagi pukul {time}.",
+  "@pinLocked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pinDigits": "{count} dari 6 angka diisi",
+  "@pinDigits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteDigit": "Hapus angka",
+  "doneTitle": "Transfer berhasil",
+  "heldTitle": "Transfer sedang ditinjau",
+  "heldBody": "Uang ditahan sampai supervisor memutuskan, paling lambat {time}. Jika tidak disetujui, uang kembali ke saldo Anda.",
+  "@heldBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownTitle": "Status belum diketahui",
+  "unknownBody": "Koneksi terputus sebelum ada jawaban untuk transfer {amount} ke {name}. Kami sedang memeriksa hasilnya. Tunggu sampai statusnya jelas.",
+  "@unknownBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checkNow": "Periksa sekarang",
+  "notSentTitle": "Transfer tidak terkirim",
+  "notSentBody": "Permintaan untuk mengirim {amount} ke {name} tidak sampai ke bank dan sudah dibatalkan. Uang Anda tidak berkurang.",
+  "@notSentBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "seeSlip": "Lihat bukti",
+  "done": "Selesai",
+  "close": "Tutup",
+  "errInvalidNumber": "Nomor rekening salah. Periksa lagi angkanya.",
+  "errRecipientNotFound": "Rekening tidak ditemukan di Bank Imbang.",
+  "errRecipientNotActive": "Rekening penerima tidak aktif.",
+  "errSameAccount": "Ini rekening Anda sendiri. Pilih penerima lain.",
+  "errDailyLimit": "Melebihi batas harian. Sisa hari ini {amount}.",
+  "@errDailyLimit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "errInsufficientFunds": "Saldo tersedia tidak cukup.",
+  "errAccountNotActive": "Rekening Anda tidak aktif, jadi tidak bisa mengirim uang.",
+  "errInvalidAmount": "Masukkan jumlah lebih dari Rp0.",
+  "slipTitle": "Bukti transaksi",
+  "slipNote": "Catatan",
+  "slipExpires": "Batas persetujuan",
+  "shareFailed": "Bukti tidak dapat dibagikan.",
+  "notifReceived": "{name} mengirim {amount}",
+  "@notifReceived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notifExpired": "Transfer {amount} ke {name} kedaluwarsa. Uang kembali ke saldo Anda.",
+  "@notifExpired": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifEmptyTitle": "Belum ada pemberitahuan",
+  "notifEmptyBody": "Uang masuk dan perubahan status transfer muncul di sini.",
+  "lockTitle": "Aplikasi terkunci",
+  "lockBody": "Masukkan PIN untuk membuka kembali.",
+  "lockOffline": "Tidak ada koneksi. PIN hanya dapat diperiksa oleh bank.",
+  "person": "Masuk sebagai",
+  "expiresAt": "Simulasi ini dihapus {time}.",
+  "@expiresAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "joinOther": "Pindah ke bank lain",
+  "transferSummary": "{amount} ke {name}",
+  "@transferSummary": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

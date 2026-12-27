@@ -17,6 +17,9 @@ Future<void> main() async {
   final preferences = await loadPreferences();
   runApp(
     ProviderScope(
+      // Failures are shown with a button. Retrying by itself is up to the
+      // connection and the transfer, which know when it is safe.
+      retry: (_, _) => null,
       overrides: [preferencesProvider.overrideWithValue(preferences)],
       child: const BankApp(),
     ),

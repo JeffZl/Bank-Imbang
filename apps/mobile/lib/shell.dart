@@ -1,10 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'bank_data.dart';
 import 'l10n/l10n.dart';
+import 'sandbox.dart';
 import 'theme/theme.dart';
 import 'widgets/brand.dart';
-import 'widgets/session_notice.dart';
+import 'widgets/offline_banner.dart';
 
 typedef _Destination = ({IconData icon, IconData activeIcon, String label});
 
@@ -52,7 +55,7 @@ class AppShell extends StatelessWidget {
         child: Column(
           children: [
             const _TopBar(),
-            const SessionNotice(),
+            const OfflineBanner(),
             Expanded(
               child: wide
                   ? Row(
@@ -84,20 +87,50 @@ class _TopBar extends StatelessWidget {
     ),
     child: Row(
       children: [
-        const BrandMark(),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            L10n.of(context).appName,
-            style: context.text.titleMedium,
-            overflow: TextOverflow.ellipsis,
+        Expanded(
+          child: Row(
+            children: [
+              const BrandMark(),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  L10n.of(context).appName,
+                  style: context.text.titleMedium,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const SimulationLabel(),
+            ],
           ),
         ),
-        const SizedBox(width: 12),
-        const SimulationLabel(),
+        const _Bell(),
       ],
     ),
   );
+}
+
+/// Opens the notifications, with the number of new ones.
+class _Bell extends ConsumerWidget {
+  const _Bell();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(sandboxProvider).value?.person == null) return const SizedBox(height: 44);
+    final t = L10n.of(context);
+    final unread = ref.watch(homeProvider.select((home) => home.value?.unread)) ?? 0;
+    return IconButton(
+      tooltip: unread == 0 ? t.notifications : '${t.notifications}: ${t.unreadCount(unread)}',
+      onPressed: () => context.push('/notifications'),
+      icon: Badge(
+        isLabelVisible: unread > 0,
+        label: Text('$unread'),
+        backgroundColor: context.colors.primary,
+        textColor: context.colors.onPrimary,
+        child: const Icon(Icons.notifications_outlined),
+      ),
+    );
+  }
 }
 
 class _BottomBar extends StatelessWidget {
@@ -133,11 +166,7 @@ class _SideRail extends StatelessWidget {
     ),
     child: SingleChildScrollView(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 4,
-        children: items,
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: items),
     ),
   );
 }

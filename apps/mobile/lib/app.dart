@@ -3,23 +3,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'bank_data.dart';
 import 'l10n/l10n.dart';
+import 'lock.dart';
+import 'sandbox.dart';
+import 'screens/account_screen.dart';
+import 'screens/activity_screen.dart';
+import 'screens/gate.dart';
+import 'screens/home_screen.dart';
+import 'screens/lock_screen.dart';
 import 'screens/not_ready_screen.dart';
+import 'screens/notifications_screen.dart';
 import 'screens/preview_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/slip_screen.dart';
+import 'screens/transfer_screen.dart';
 import 'settings.dart';
 import 'shell.dart';
 import 'theme/theme.dart';
+import 'transfer.dart';
 
 GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
   initialLocation: initialLocation,
   routes: [
     GoRoute(path: '/', redirect: (_, _) => '/home'),
+    _page('/transfer', (_) => const TransferScreen()),
+    _page('/notifications', (_) => const NotificationsScreen()),
+    _page('/slip/:id', (state) => SlipScreen(id: state.pathParameters['id']!)),
+    _page('/account/:id', (state) => AccountScreen(id: int.tryParse(state.pathParameters['id']!))),
     StatefulShellRoute.indexedStack(
       builder: (_, _, shell) => AppShell(shell: shell),
       branches: [
-        _branch('/home', (_) => NotReadyScreen(title: (t) => t.navHome)),
-        _branch('/activity', (_) => NotReadyScreen(title: (t) => t.navActivity)),
+        _branch('/home', (_) => const SandboxGate(child: HomeScreen())),
+        _branch('/activity', (_) => const SandboxGate(child: ActivityScreen())),
         _branch('/qr', (_) => NotReadyScreen(title: (t) => t.navQr)),
         _branch('/card', (_) => NotReadyScreen(title: (t) => t.navCard)),
         _branch('/profile', (_) => const ProfileScreen(), [
@@ -29,6 +45,12 @@ GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
       ],
     ),
   ],
+);
+
+/// A full screen above the tabs.
+GoRoute _page(String path, Widget Function(GoRouterState state) builder) => GoRoute(
+  path: path,
+  builder: (_, state) => SandboxGate(child: builder(state)),
 );
 
 StatefulShellBranch _branch(
@@ -45,6 +67,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
+final _messenger = GlobalKey<ScaffoldMessengerState>();
+
 class BankApp extends ConsumerWidget {
   const BankApp({super.key});
 
@@ -60,5 +84,61 @@ class BankApp extends ConsumerWidget {
     themeMode: ref.watch(themeModeProvider),
     themeAnimationDuration: BankMotion.normal,
     routerConfig: ref.watch(routerProvider),
+    scaffoldMessengerKey: _messenger,
+    builder: (_, child) => _AppFrame(child: child!),
   );
+}
+
+/// What runs on every screen: live updates, a transfer that still needs its
+/// answer, the lock, and the notice about something new.
+class _AppFrame extends ConsumerWidget {
+  const _AppFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref
+      ..watch(liveUpdatesProvider)
+      ..watch(transferProvider.select((_) => null))
+      ..listen(homeProvider.select((home) => home.value), (before, now) {
+        if (before == null || now == null || before.channel != now.channel) return;
+        if (now.unread > before.unread) _announce(context, ref, now.unread);
+      });
+
+    final locked = ref.watch(lockProvider).value;
+    final sandbox = ref.watch(sandboxProvider);
+    // Nothing is shown before it is known whether the app is locked.
+    if (locked == null) return ColoredBox(color: context.colors.background);
+    final cover = locked && sandbox.value?.person != null;
+    if (locked && sandbox.hasValue && sandbox.value?.person == null) {
+      // No person, so nothing to protect. The next one starts unlocked.
+      Future.microtask(ref.read(lockProvider.notifier).release);
+    }
+    return Stack(
+      children: [
+        // The screens stay as they were, but nothing can reach them.
+        ExcludeSemantics(
+          excluding: cover,
+          child: ExcludeFocus(excluding: cover, child: child),
+        ),
+        if (cover) Positioned.fill(child: Overlay.wrap(child: const LockScreen())),
+      ],
+    );
+  }
+
+  void _announce(BuildContext context, WidgetRef ref, int count) {
+    final t = L10n.of(context);
+    _messenger.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(t.unreadCount(count)),
+          action: SnackBarAction(
+            label: t.seeAll,
+            onPressed: () => ref.read(routerProvider).push('/notifications'),
+          ),
+        ),
+      );
+  }
 }

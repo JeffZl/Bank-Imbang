@@ -19,3 +19,16 @@ class ScreenBody extends StatelessWidget {
     ],
   );
 }
+
+/// Why something did not work, read aloud when it appears.
+class ErrorText extends StatelessWidget {
+  const ErrorText(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Text(message, style: context.text.bodyMedium!.copyWith(color: context.colors.error)),
+  );
+}

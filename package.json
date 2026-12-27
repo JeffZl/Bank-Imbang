@@ -29,6 +29,7 @@
     "db:config": "node scripts/db.mjs config",
     "db:config:live": "node scripts/db.mjs config live",
     "db:types": "node scripts/db.mjs types",
-    "demo:template": "node scripts/template.mjs"
+    "demo:template": "node scripts/template.mjs",
+    "test:android": "node scripts/android-test.mjs"
   }
 }

@@ -96,7 +96,7 @@ test("a copy holds everything in the template, ends today, and balances", async 
   // Only the bank, the dates, and the date inside a reference may differ.
   const digest = (name: string, bank: string) => sql.unsafe(`
     select count(*)::int as rows, md5(coalesce(string_agg(row::text, '' order by row::text), '')) as hash
-    from (select to_jsonb(t) - '{bank_id,business_date,opened_on,posted_at,created_at,resolved_at,at,reference}'::text[] as row
+    from (select to_jsonb(t) - '{bank_id,business_date,opened_on,posted_at,created_at,resolved_at,at,reference,requested_at,expires_at,decided_at,last_used_at,read_at}'::text[] as row
       from core.${name} as t where bank_id = '${bank}') as x`);
   for (const { name } of tables) {
     expect([...(await digest(name, copy))], name).toEqual([...(await digest(name, template))]);
@@ -108,6 +108,13 @@ test("a copy holds everything in the template, ends today, and balances", async 
       (select bool_and(j.reference like '%-' || to_char(j.business_date, 'YYYYMMDD') || '-%') from core.journals as j where j.bank_id = b.id) as references_match
     from core.banks as b where b.id = ${copy}`;
   expect({ ...dates }).toEqual({ today: true, ends_today: true, not_in_future: true, references_match: true });
+  // What is still open in the template must still be open in the copy.
+  const [open] = await sql`
+    select (select count(*)::int from core.holds where bank_id = ${copy} and resolved_at is null) as holds,
+      (select count(*)::int from core.approval_requests as q join core.banks as b on b.id = q.bank_id
+        where q.bank_id = ${copy} and q.status = 'pending' and q.expires_at = b.expires_at) as requests,
+      (select count(*)::int from core.notifications where bank_id = ${copy} and read_at is null) as unread`;
+  expect({ ...open }).toEqual({ holds: 1, requests: 1, unread: 2 });
   await sql.begin(async (tx) => {
     await tx`select set_config('app.bank_id', ${copy}, true)`;
     await tx`set local role bank_api`;
@@ -172,7 +179,8 @@ test("expired sandboxes close at once, and the 21st visitor is told when to retu
     expect(full.code).toBe("full");
     expect(new Date(full.freeAt!).getTime()).toBeGreaterThan(Date.now());
 
-    await tx`update core.banks set expires_at = now() where kind = 'sandbox'`;
+    // Only the ones made here: other tests are using their own sandboxes.
+    await tx`update core.banks set expires_at = now() where kind = 'sandbox' and created_at = now()`;
     expect(await as(first, "session_state()", tx)).toEqual({ code: "no_sandbox" });
     expect(await as(late, "start_sandbox()", tx)).toEqual({ code: "ok" });
     const [{ removed }] = await tx`select core.clean_up() as removed`;

@@ -13,7 +13,9 @@ void main() {
     for (final locale in ['id', 'en', 'zh']) {
       for (final theme in ['light', 'dark']) {
         for (final scale in [1.0, 2.0]) {
-          testWidgets('preview fits ${size.width} px, $locale, $theme, text x$scale', (tester) async {
+          testWidgets('preview fits ${size.width} px, $locale, $theme, text x$scale', (
+            tester,
+          ) async {
             await pumpBank(
               tester,
               size: size,

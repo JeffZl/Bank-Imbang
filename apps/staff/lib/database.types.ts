@@ -11,22 +11,58 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            "choose_person":
+            "activity":
+{ Args: { "p_account"?: number,"p_before_at"?: string,"p_before_id"?: string,"p_direction"?: string,"p_search"?: string }; Returns: Json
+                           },
+"check_pin":
+{ Args: { "p_pin": string }; Returns: Json
+                           },
+"choose_person":
 { Args: { "p_id": number,"p_kind": string }; Returns: Json
                            },
 "create_demo_code":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"find_recipient":
+{ Args: { "p_number": string }; Returns: Json
+                           },
+"home":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "join_sandbox":
 { Args: { "p_demo_code": string }; Returns: Json
+                           },
+"my_channel":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"read_notifications":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"remove_recipient":
+{ Args: { "p_id": number }; Returns: Json
+                           },
+"request_transfer":
+{ Args: { "p_amount": number,"p_from": number,"p_key": string,"p_note": string,"p_pin": string,"p_to_number": string }; Returns: Json
                            },
 "reset_sandbox":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"review_transfer":
+{ Args: { "p_amount": number,"p_from": number,"p_to_number": string }; Returns: Json
+                           },
 "session_state":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"settle_transfer":
+{ Args: { "p_key": string }; Returns: Json
+                           },
+"slip":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "start_sandbox":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"transfer_options":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "whoami":

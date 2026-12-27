@@ -18,7 +18,9 @@ function flatten(value: object, prefix = ""): Record<string, string> {
   }, {});
 }
 
-const placeholders = (text: string) => [...text.matchAll(/\{(\w+)/g)].map((m) => m[1]).sort();
+/** The names used in a text, once each. Plural forms repeat them: {count, plural, one{…}}. */
+const placeholders = (text: string) =>
+  [...new Set(Array.from(text.matchAll(/\{([a-z]\w*)[,}]/gi), (match) => match[1]))].sort();
 
 const apps = {
   staff: (language: string) => flatten(read(`apps/staff/messages/${language}.json`)),
