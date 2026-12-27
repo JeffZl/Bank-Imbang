@@ -17,6 +17,8 @@
   --bi-error: #b91c1c;
   --bi-on-error: #ffffff;
   --bi-error-subtle: #fbe9e7;
+  --bi-code-dark: #231a1f;
+  --bi-code-light: #ffffff;
   --bi-type-small: 0.75rem;
   --bi-type-body: 0.875rem;
   --bi-type-title: 1rem;
@@ -45,6 +47,8 @@
   --bi-error: #fca5a5;
   --bi-on-error: #231a1f;
   --bi-error-subtle: #3f1d1f;
+  --bi-code-dark: #231a1f;
+  --bi-code-light: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -66,5 +70,7 @@
     --bi-error: #fca5a5;
     --bi-on-error: #231a1f;
     --bi-error-subtle: #3f1d1f;
+    --bi-code-dark: #231a1f;
+    --bi-code-light: #ffffff;
   }
 }

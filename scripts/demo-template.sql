@@ -1,0 +1,160 @@
+-- Builds the template bank that every sandbox is copied from: 30 customers and
+-- 90 days of activity. Every rupiah moves through core.post_journal, as the
+-- restricted role the apps use. The seed is fixed, so each build is the same.
+do $$
+declare
+  c_days constant int := 90;
+  c_zone constant text := 'Asia/Jakarta';
+  c_names constant text[] := array[
+    'Budi Santoso', 'Sari Wijaya', 'Agus Pranoto', 'Dewi Lestariningsih', 'Eko Nurcahyo',
+    'Fitri Handayani', 'Galih Prakoso', 'Hana Maharani', 'Indra Kusnadi', 'Joko Purwadi',
+    'Kartika Ramadhani', 'Lukman Hidayat', 'Maya Anggraini', 'Nanda Firmansyah', 'Oki Setiabudi',
+    'Putri Melati', 'Raden Ayu Kusumaningtyas Wulandari', 'Rizky Maulana', 'Siti Nurhaliyah', 'Taufan Wibisono',
+    'Umi Kalsumawati', 'Vina Oktaviani', 'Wahyu Nugraheni', 'Yanti Suryaningsih', 'Yusuf Ramdani',
+    'Zahra Khairunnisa', 'Bambang Sutrisna', 'Citra Purnamasari', 'Dimas Aryaputra', 'Endang Sulastri'];
+  c_near_limit constant int := 5;   -- has sent Rp96 million of Rp100 million today
+  c_frozen constant int := 9;
+  v_bank uuid;
+  v_first date := (now() at time zone c_zone)::date - (c_days - 1);
+  v_day date;
+  v_at timestamptz;
+  v_customer bigint;
+  v_account bigint;
+  v_accounts bigint[] := '{}';
+  v_numbers text[] := '{}';
+  v_main bigint[] := '{}';
+  v_teller text;
+  v_fraud text;
+  v_n int := 0;
+  v_ops int;
+  v_pick float;
+  v_from int;
+  v_to int;
+  v_amount bigint;
+  v_diff bigint;
+  v_result jsonb;
+begin
+  perform setseed(0.42);
+  v_bank := core.new_bank('draft', v_first);
+  perform set_config('app.bank_id', v_bank::text, true);
+
+  insert into core.staff (bank_id, full_name, role) values
+    (v_bank, 'Ratna Kusumadewi', 'customer_service'), (v_bank, 'Bayu Adiputra', 'teller'),
+    (v_bank, 'Lina Hartati', 'supervisor'), (v_bank, 'Surya Darmawangsa', 'fraud_officer'),
+    (v_bank, 'Mega Puspitasari', 'loan_officer'), (v_bank, 'Hendra Wijanarko', 'finance'),
+    (v_bank, 'Tika Rahmawati', 'operations'), (v_bank, 'Arif Budiharjo', 'auditor');
+  select 'staff:' || id into v_teller from core.staff where bank_id = v_bank and role = 'teller';
+  select 'staff:' || id into v_fraud from core.staff where bank_id = v_bank and role = 'fraud_officer';
+
+  for i in 1 .. cardinality(c_names) loop
+    insert into core.customers (bank_id, cif, full_name, national_id, birth_date, playable)
+    values (v_bank, 'CIF' || lpad(i::text, 6, '0'), c_names[i],
+      '00' || lpad(floor(random() * 1e14)::bigint::text, 14, '0'),
+      date '1960-01-01' + floor(random() * 15000)::int, i <= 2)
+    returning id into v_customer;
+
+    set local role bank_api;
+    v_account := core.open_account(v_customer, 'savings');
+    v_main := v_main || v_account;
+    v_accounts := v_accounts || v_account;
+    if i > 2 and i % 4 = 0 then
+      v_accounts := v_accounts || core.open_account(v_customer, 'current');
+    end if;
+    reset role;
+  end loop;
+  select array_agg(a.number order by x.position) into v_numbers
+  from unnest(v_accounts) with ordinality as x (id, position)
+  join core.accounts as a on a.bank_id = v_bank and a.id = x.id;
+
+  -- Opening day: capital, cash for the counter, and everyone's first deposit.
+  v_at := (v_first + time '07:30') at time zone c_zone;
+  set local role bank_api;
+  v_result := core.post_request('template:capital', 'opening', 'OPN', array[
+    ('1110', null, 'debit', 20000000000), ('1010', null, 'debit', 5000000000),
+    ('3010', null, 'credit', 25000000000)]::core.entry[], 'system', v_at);
+  assert v_result ->> 'code' = 'ok', v_result::text;
+  v_result := core.post_request('template:teller-cash', 'vault_transfer', 'VLT', array[
+    ('1020', null, 'debit', 500000000), ('1010', null, 'credit', 500000000)]::core.entry[],
+    v_teller, v_at + interval '10 minutes');
+  assert v_result ->> 'code' = 'ok', v_result::text;
+  for i in 1 .. cardinality(v_accounts) loop
+    v_amount := case v_accounts[i]
+      when v_main[1] then 118000000 when v_main[2] then 16500000 when v_main[c_near_limit] then 148000000
+      else (30 + floor(random() * 300)::bigint) * 100000 end;
+    v_result := core.post_request('template:first-deposit:' || i, 'cash_deposit', 'DEP', array[
+      ('1020', null, 'debit', v_amount), (null, v_accounts[i], 'credit', v_amount)]::core.entry[],
+      v_teller, v_at + make_interval(mins => 30 + i * 5));
+    assert v_result ->> 'code' = 'ok', v_result::text;
+  end loop;
+  reset role;
+
+  for d in 1 .. c_days - 1 loop
+    v_day := v_first + d;
+    update core.banks set business_date = v_day where id = v_bank;
+    -- Quieter at weekends.
+    v_ops := case when extract(isodow from v_day) >= 6 then 12 else 24 end + floor(random() * 16)::int;
+    set local role bank_api;
+    for k in 1 .. v_ops loop
+      v_n := v_n + 1;
+      v_at := (v_day + time '08:00' + make_interval(secs => (k - random()) * 32400 / v_ops)) at time zone c_zone;
+      v_from := 1 + floor(random() * cardinality(v_accounts))::int;
+      v_to := 1 + floor(random() * cardinality(v_accounts))::int;
+      -- Mostly small amounts, now and then a few million.
+      v_amount := (2 + floor(random() ^ 3 * 600)::bigint) * 5000;
+      v_pick := random();
+      -- Refusals are fine here: some people do run out of money.
+      if v_pick < 0.7 then
+        v_result := core.transfer_internal('template:' || v_n, v_accounts[v_from], v_numbers[v_to], v_amount,
+          (array['', '', 'Makan siang', 'Patungan', 'Uang kos', 'Belanja', 'Arisan'])[1 + floor(random() * 7)::int],
+          'customer:' || (select customer_id from core.accounts where bank_id = v_bank and id = v_accounts[v_from]), v_at);
+      elsif v_pick < 0.88 then
+        v_result := core.post_request('template:' || v_n, 'cash_deposit', 'DEP', array[
+          ('1020', null, 'debit', v_amount * 2), (null, v_accounts[v_to], 'credit', v_amount * 2)]::core.entry[], v_teller, v_at);
+      else
+        v_result := core.post_request('template:' || v_n, 'cash_withdrawal', 'WDR', array[
+          (null, v_accounts[v_from], 'debit', v_amount), ('1020', null, 'credit', v_amount)]::core.entry[], v_teller, v_at);
+      end if;
+    end loop;
+    if d = c_days - 12 then
+      assert core.set_account_status(v_main[c_frozen], 'frozen', 'Pola transfer tidak biasa', v_fraud) = 'ok';
+    end if;
+    reset role;
+  end loop;
+
+  -- The last day: one customer close to the daily limit, and round balances for
+  -- the two people a visitor can be. Available is the ledger less Rp50.000.
+  set local role bank_api;
+  foreach v_amount in array array[20000000, 19500000, 21000000, 18000000, 17500000] loop
+    v_n := v_n + 1;
+    v_result := core.transfer_internal('template:' || v_n, v_main[c_near_limit], v_numbers[c_near_limit + 7],
+      v_amount - coalesce((
+        select case when v_amount = 20000000 then sum(t.amount) end from core.transfers as t
+        join core.accounts as a on a.bank_id = t.bank_id and a.id = t.from_account_id
+        join core.accounts as m on m.bank_id = a.bank_id and m.customer_id = a.customer_id and m.id = v_main[c_near_limit]
+        where t.bank_id = v_bank and t.business_date = v_day and t.status = 'completed'), 0)::bigint,
+      'Pembayaran barang', 'customer:' || (select customer_id from core.accounts
+        where bank_id = v_bank and id = v_main[c_near_limit]), v_at + make_interval(mins => v_n % 50));
+    assert v_result ->> 'code' = 'ok', v_result::text;
+  end loop;
+  for i in 1 .. 2 loop
+    select (array[125800000, 18300000])[i] - ledger into v_diff
+    from core.account_balances where bank_id = v_bank and account_id = v_main[i];
+    if v_diff <> 0 then
+      v_result := core.post_request('template:round:' || i,
+        case when v_diff > 0 then 'cash_deposit' else 'cash_withdrawal' end,
+        case when v_diff > 0 then 'DEP' else 'WDR' end, array[
+          ('1020', null, case when v_diff > 0 then 'debit' else 'credit' end, abs(v_diff)),
+          (null, v_main[i], case when v_diff > 0 then 'credit' else 'debit' end, abs(v_diff))]::core.entry[],
+        v_teller, v_at + interval '55 minutes');
+      assert v_result ->> 'code' = 'ok', v_result::text;
+    end if;
+  end loop;
+  assert (select bool_and(ok) and count(*) = 6 from core.check_books()), 'the template books do not balance';
+  reset role;
+
+  -- Replace the previous template only now that the new one is right.
+  perform core.delete_bank(id) from core.banks where kind = 'template';
+  delete from core.idempotency_keys where bank_id = v_bank;
+  update core.banks set kind = 'template' where id = v_bank;
+end;
+$$;

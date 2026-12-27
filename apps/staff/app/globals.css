@@ -38,6 +38,8 @@
   --color-destructive: var(--bi-error);
   --color-destructive-foreground: var(--bi-on-error);
   --color-destructive-subtle: var(--bi-error-subtle);
+  --color-code-dark: var(--bi-code-dark);
+  --color-code-light: var(--bi-code-light);
 
   /* The four staff sizes: 12, 14, 16, 20. */
   --text-xs: var(--bi-type-small);

@@ -6,7 +6,13 @@ A core banking simulator: a mobile app for customers and a website for bank staf
 
 ## Status
 
-Phase 1 of 9 is built: the shared design, navigation, three languages, and anonymous sign-in. No banking features exist yet.
+Phases 1 and 2 of 9 are built.
+
+- **Design:** shared theme, navigation, and three languages in both apps.
+- **Ledger:** double-entry journals, balances, holds, reversals, and book checks, all inside Postgres. It has no screens yet.
+- **Sandboxes:** each visitor gets a private copy of a bank with 30 customers and 90 days of activity, deleted after 24 hours.
+
+On the staff website you can start a sandbox, choose a role, create a code for the customer app, and start over. The customer app cannot join a sandbox yet.
 
 ## Run it
 
@@ -15,6 +21,8 @@ You need Node.js 22 or newer, pnpm, Flutter 3.50 or newer, and Chrome.
 ```
 pnpm install
 # copy the three .env.example files and fill them in (here, apps/staff, apps/mobile)
+pnpm db:push        # create the database in your development project
+pnpm demo:template  # build the bank that sandboxes are copied from
 pnpm staff     # staff website at http://localhost:3100
 pnpm mobile    # customer app in Chrome
 ```

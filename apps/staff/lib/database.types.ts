@@ -11,7 +11,25 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            "whoami":
+            "choose_person":
+{ Args: { "p_id": number,"p_kind": string }; Returns: Json
+                           },
+"create_demo_code":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"join_sandbox":
+{ Args: { "p_demo_code": string }; Returns: Json
+                           },
+"reset_sandbox":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"session_state":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"start_sandbox":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"whoami":
 { Args: Record<PropertyKey, never>; Returns: {
               "is_anonymous": boolean,"user_id": string
             }[]

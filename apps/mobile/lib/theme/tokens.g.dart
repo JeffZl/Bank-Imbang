@@ -19,6 +19,8 @@ class BankColors {
     required this.error,
     required this.onError,
     required this.errorSubtle,
+    required this.codeDark,
+    required this.codeLight,
   });
 
   final Color background;
@@ -37,6 +39,8 @@ class BankColors {
   final Color error;
   final Color onError;
   final Color errorSubtle;
+  final Color codeDark;
+  final Color codeLight;
 
   static const light = BankColors(
     background: Color(0xFFFAF7F2),
@@ -55,6 +59,8 @@ class BankColors {
     error: Color(0xFFB91C1C),
     onError: Color(0xFFFFFFFF),
     errorSubtle: Color(0xFFFBE9E7),
+    codeDark: Color(0xFF231A1F),
+    codeLight: Color(0xFFFFFFFF),
   );
 
   static const dark = BankColors(
@@ -74,6 +80,8 @@ class BankColors {
     error: Color(0xFFFCA5A5),
     onError: Color(0xFF231A1F),
     errorSubtle: Color(0xFF3F1D1F),
+    codeDark: Color(0xFF231A1F),
+    codeLight: Color(0xFFFFFFFF),
   );
 }
 

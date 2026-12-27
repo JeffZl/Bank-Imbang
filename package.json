@@ -28,6 +28,7 @@
     "db:push:live": "node scripts/db.mjs push live",
     "db:config": "node scripts/db.mjs config",
     "db:config:live": "node scripts/db.mjs config live",
-    "db:types": "node scripts/db.mjs types"
+    "db:types": "node scripts/db.mjs types",
+    "demo:template": "node scripts/template.mjs"
   }
 }

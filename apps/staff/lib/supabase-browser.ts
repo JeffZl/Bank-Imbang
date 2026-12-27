@@ -1,6 +1,17 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "@/lib/database.types";
+import type { Reply } from "@/lib/sandbox";
 import { connect, SessionError, type SessionBackend } from "@/lib/session";
+
+type Api = Database["api"]["Functions"];
+
+function getClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) throw new SessionError("unconfigured");
+  // The library keeps one client per page and returns it again.
+  return createBrowserClient<Database, "api">(url, key, { db: { schema: "api" } });
+}
 
 function toProblem(error: { status?: number; code?: string }): SessionError {
   if (!navigator.onLine) return new SessionError("offline");
@@ -11,10 +22,7 @@ function toProblem(error: { status?: number; code?: string }): SessionError {
 }
 
 function createBackend(): SessionBackend {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) throw new SessionError("unconfigured");
-  const supabase = createBrowserClient<Database, "api">(url, key, { db: { schema: "api" } });
+  const supabase = getClient();
   return {
     async hasSession() {
       const { data } = await supabase.auth.getSession();
@@ -46,4 +54,18 @@ export function connectOnce(): Promise<string> {
     throw error instanceof SessionError ? error : new SessionError("failed");
   });
   return current;
+}
+
+/** Calls an api function that answers with a code. Never throws. */
+export async function callApi<T = object>(
+  name: Exclude<keyof Api, "whoami">,
+  args?: Record<string, string | number>,
+): Promise<Reply<T>> {
+  try {
+    const { data, error } = await getClient().rpc(name, args as never);
+    if (error || data === null) return { code: "failed" };
+    return data as unknown as Reply<T>;
+  } catch {
+    return { code: "failed" };
+  }
 }

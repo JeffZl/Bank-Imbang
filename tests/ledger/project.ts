@@ -14,7 +14,7 @@ function required(name: string): string {
 
 export const url = required("SUPABASE_URL");
 const key = required("SUPABASE_PUBLISHABLE_KEY");
-const databaseUrl = required("DEV_DATABASE_URL");
+export const databaseUrl = required("DEV_DATABASE_URL");
 const live = process.env.SUPABASE_LIVE_REF;
 
 const ref = new URL(url).hostname.split(".")[0];
@@ -25,7 +25,7 @@ if (!databaseUrl.includes(ref)) {
   throw new Error("SUPABASE_URL and DEV_DATABASE_URL are different projects.");
 }
 
-export const sql = postgres(databaseUrl, { max: 4, connect_timeout: 45, ssl: "require" });
+export const sql = postgres(databaseUrl, { max: 1, connect_timeout: 45, ssl: "require" });
 
 /** A separate visitor each time, like a new browser. */
 export function newVisitor() {

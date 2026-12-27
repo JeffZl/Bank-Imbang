@@ -2,53 +2,24 @@
 
 import { PlugZap } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useSandbox } from "@/components/sandbox-provider";
 import { Button } from "@/components/ui/button";
-import type { SessionProblem } from "@/lib/session";
-import { connectOnce } from "@/lib/supabase-browser";
 
-/** Signs the visitor in, and says so only when that does not work. */
+/** Says so when signing in does not work. The offline banner covers a lost connection. */
 export function SessionNotice() {
   const t = useTranslations("Session");
-  const [state, setState] = useState<"connecting" | "ready" | SessionProblem>("connecting");
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    connectOnce().then(
-      () => active && setState("ready"),
-      (error) => active && setState(error.problem),
-    );
-    return () => {
-      active = false;
-    };
-  }, [attempt]);
-
-  // The offline banner already covers a lost connection. Try again when it returns.
-  useEffect(() => {
-    if (state !== "offline") return;
-    const retry = () => setAttempt((n) => n + 1);
-    window.addEventListener("online", retry);
-    return () => window.removeEventListener("online", retry);
-  }, [state]);
-
-  const failed = state === "failed" || state === "rate_limited" || state === "unconfigured";
+  const { session, retry } = useSandbox();
+  const failed = session === "failed" || session === "rate_limited" || session === "unconfigured";
   return (
-    <div role="status" data-session={state}>
+    <div role="status" data-session={session}>
       {failed ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-destructive-subtle px-4 py-2 text-destructive">
           <p className="flex min-w-0 items-center gap-2">
             <PlugZap className="size-4 shrink-0" aria-hidden />
-            {t(state)}
+            {t(session)}
           </p>
-          {state === "unconfigured" ? null : (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setState("connecting");
-                setAttempt((n) => n + 1);
-              }}
-            >
+          {session === "unconfigured" ? null : (
+            <Button variant="outline" onClick={retry}>
               {t("retry")}
             </Button>
           )}

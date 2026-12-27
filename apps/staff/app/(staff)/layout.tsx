@@ -3,13 +3,19 @@ import { useTranslations } from "next-intl";
 import { BrandMark } from "@/components/brand";
 import { BottomBar, Sidebar } from "@/components/navigation";
 import { OfflineBanner } from "@/components/offline-banner";
+import { PersonButton } from "@/components/person-button";
 import { Preferences } from "@/components/preferences";
+import { SandboxProvider } from "@/components/sandbox-provider";
 import { SessionNotice } from "@/components/session-notice";
 import { SimulationLabel } from "@/components/simulation-label";
 import { getTheme } from "@/lib/theme";
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
-  return <Shell theme={await getTheme()}>{children}</Shell>;
+  return (
+    <SandboxProvider>
+      <Shell theme={await getTheme()}>{children}</Shell>
+    </SandboxProvider>
+  );
 }
 
 function Shell({
@@ -30,11 +36,13 @@ function Shell({
       </a>
       <header className="sticky top-0 z-10 col-span-full border-b bg-surface">
         <div className="flex h-12 items-center gap-3 px-4">
-          <Link href="/tasks" className="flex min-h-11 items-center gap-2 text-base font-bold">
+          <Link href="/tasks" className="flex min-h-11 shrink-0 items-center gap-2 text-base font-bold">
             <BrandMark />
-            {t("name")}
+            {/* On phones the mark stands alone, so the role beside it fits. */}
+            <span className="max-sm:sr-only">{t("name")}</span>
           </Link>
           <SimulationLabel />
+          <PersonButton />
         </div>
         <OfflineBanner />
         <SessionNotice />
