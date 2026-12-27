@@ -1,0 +1,23 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.next/
+.vercel/
+.temp/
+supabase/.temp/
+supabase/.branches/
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+.idea/
+*.iml
+
+# Claude and other coding-assistant files stay on this computer
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/

@@ -1,0 +1,33 @@
+{
+  "name": "bankimbang",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@expo-google-fonts/public-sans": "^0.4.2",
+    "@playwright/test": "^1.66.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "@types/node": "^24",
+    "postgres": "^4.3.0",
+    "supabase": "^3.8.0",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "staff": "pnpm --filter staff dev",
+    "mobile": "cd apps/mobile && flutter run -d chrome --dart-define-from-file=.env",
+    "mobile:serve": "cd apps/mobile && flutter run -d web-server --web-hostname localhost --web-port 5000 --dart-define-from-file=.env",
+    "check": "node scripts/check.mjs",
+    "test:ledger": "vitest run --config vitest.ledger.config.ts",
+    "test:e2e": "playwright test",
+    "tokens": "node scripts/tokens.mjs",
+    "db:push": "node scripts/db.mjs push",
+    "db:push:live": "node scripts/db.mjs push live",
+    "db:config": "node scripts/db.mjs config",
+    "db:config:live": "node scripts/db.mjs config live",
+    "db:types": "node scripts/db.mjs types"
+  }
+}

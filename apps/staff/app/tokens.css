@@ -1,0 +1,70 @@
+/* Generated from design/tokens.json by `pnpm tokens`. Do not edit. */
+:root {
+  color-scheme: light;
+  --bi-background: #faf7f2;
+  --bi-surface: #ffffff;
+  --bi-border: #e6ded6;
+  --bi-control-border: #8c7b83;
+  --bi-text: #231a1f;
+  --bi-muted-text: #66575f;
+  --bi-primary: #5b2145;
+  --bi-on-primary: #ffffff;
+  --bi-primary-subtle: #f3e6ee;
+  --bi-success: #166534;
+  --bi-success-subtle: #e3f1e7;
+  --bi-waiting: #92400e;
+  --bi-waiting-subtle: #fbefd5;
+  --bi-error: #b91c1c;
+  --bi-on-error: #ffffff;
+  --bi-error-subtle: #fbe9e7;
+  --bi-type-small: 0.75rem;
+  --bi-type-body: 0.875rem;
+  --bi-type-title: 1rem;
+  --bi-type-heading: 1.25rem;
+  --bi-radius: 6px;
+  --bi-touch: 44px;
+  --bi-motion-fast: 150ms;
+  --bi-motion-normal: 200ms;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bi-background: #171215;
+  --bi-surface: #211a1e;
+  --bi-border: #3b3036;
+  --bi-control-border: #86747d;
+  --bi-text: #f5f0f2;
+  --bi-muted-text: #b5a6ad;
+  --bi-primary: #e3a9cb;
+  --bi-on-primary: #231a1f;
+  --bi-primary-subtle: #3d2634;
+  --bi-success: #86efac;
+  --bi-success-subtle: #16301f;
+  --bi-waiting: #fcd34d;
+  --bi-waiting-subtle: #3a2a0c;
+  --bi-error: #fca5a5;
+  --bi-on-error: #231a1f;
+  --bi-error-subtle: #3f1d1f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bi-background: #171215;
+    --bi-surface: #211a1e;
+    --bi-border: #3b3036;
+    --bi-control-border: #86747d;
+    --bi-text: #f5f0f2;
+    --bi-muted-text: #b5a6ad;
+    --bi-primary: #e3a9cb;
+    --bi-on-primary: #231a1f;
+    --bi-primary-subtle: #3d2634;
+    --bi-success: #86efac;
+    --bi-success-subtle: #16301f;
+    --bi-waiting: #fcd34d;
+    --bi-waiting-subtle: #3a2a0c;
+    --bi-error: #fca5a5;
+    --bi-on-error: #231a1f;
+    --bi-error-subtle: #3f1d1f;
+  }
+}

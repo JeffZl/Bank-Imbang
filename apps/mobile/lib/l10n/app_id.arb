@@ -1,0 +1,103 @@
+{
+  "@@locale": "id",
+  "appName": "Bank Imbang",
+  "simulation": "SIMULASI",
+  "simulationNotice": "Bank ini fiktif dan uangnya tidak nyata. Jangan masukkan data pribadi atau data bank asli.",
+  "navHome": "Beranda",
+  "navActivity": "Aktivitas",
+  "navQr": "QR",
+  "navCard": "Kartu",
+  "navProfile": "Profil",
+  "language": "Bahasa",
+  "languageDevice": "Ikuti perangkat",
+  "theme": "Tampilan",
+  "themeSystem": "Ikuti perangkat",
+  "themeLight": "Terang",
+  "themeDark": "Gelap",
+  "statusCompleted": "Selesai",
+  "statusHeld": "Sedang ditinjau",
+  "statusProcessing": "Diproses",
+  "statusRejected": "Ditolak",
+  "statusReturned": "Dikembalikan",
+  "statusExpired": "Kedaluwarsa",
+  "statusFrozen": "Dibekukan",
+  "loading": "Memuat",
+  "notReadyTitle": "Fitur ini belum tersedia",
+  "notReadyBody": "Fitur ini belum ada di versi ini.",
+  "errorTitle": "Transfer gagal",
+  "errorBody": "Uang Anda tidak berkurang.",
+  "retry": "Coba lagi",
+  "offlineTitle": "Tidak ada koneksi",
+  "offlineBody": "Data terakhir pukul {time}. Transaksi tidak dapat dilakukan.",
+  "@offlineBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "slipFrom": "Dari",
+  "slipTo": "Ke",
+  "slipFee": "Biaya",
+  "slipTotal": "Total",
+  "slipTime": "Waktu",
+  "slipReference": "Referensi",
+  "free": "Gratis",
+  "moneyIn": "Uang masuk",
+  "moneyOut": "Uang keluar",
+  "availableBalance": "Saldo tersedia",
+  "hideBalance": "Sembunyikan saldo",
+  "showBalance": "Tampilkan saldo",
+  "balanceHidden": "Saldo disembunyikan",
+  "sendAmount": "Kirim {amount}",
+  "@sendAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sendingAmount": "Mengirim {amount}",
+  "@sendingAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "share": "Bagikan bukti",
+  "cancel": "Batal",
+  "emptyTitle": "Belum ada transaksi",
+  "emptyBody": "Transfer pertama Anda akan muncul di sini.",
+  "previewTitle": "Pratinjau desain",
+  "previewIntro": "Hanya ada saat pengembangan. Semua data di layar ini contoh tetap.",
+  "previewSlip": "Slip",
+  "previewBalance": "Saldo dan transaksi",
+  "previewButtons": "Tombol",
+  "previewStatuses": "Label status",
+  "previewStates": "Keadaan layar",
+  "previewType": "Huruf",
+  "typeBalance": "Saldo",
+  "typeTitle": "Judul layar",
+  "typeBody": "Teks utama",
+  "typeSmall": "Keterangan",
+  "previewTransferTo": "Transfer ke {name}",
+  "@previewTransferTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewTransferFrom": "Transfer dari {name}",
+  "@previewTransferFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionFailed": "Tidak dapat terhubung ke server simulasi.",
+  "sessionRateLimited": "Terlalu banyak sesi baru dari jaringan ini. Coba lagi nanti.",
+  "sessionUnconfigured": "Server simulasi belum diatur di versi ini."
+}

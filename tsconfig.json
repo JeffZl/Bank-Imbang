@@ -1,0 +1,16 @@
+{
+  "$comment": "Tests and tool settings at the root. The staff website has its own file.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "paths": { "@/*": ["./apps/staff/*"] }
+  },
+  "include": ["tests/**/*.ts", "*.config.ts"]
+}

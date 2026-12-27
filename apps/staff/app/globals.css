@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./tokens.css";
+
+/* Colors switch through the variables in tokens.css. This variant exists only
+   for shadcn components that carry their own dark: classes. */
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+@theme inline {
+  /* Clear Tailwind's palette and type scale so only design tokens work. */
+  --color-*: initial;
+  --text-*: initial;
+
+  --color-background: var(--bi-background);
+  --color-foreground: var(--bi-text);
+  --color-surface: var(--bi-surface);
+  --color-card: var(--bi-surface);
+  --color-card-foreground: var(--bi-text);
+  --color-popover: var(--bi-surface);
+  --color-popover-foreground: var(--bi-text);
+  --color-primary: var(--bi-primary);
+  --color-primary-foreground: var(--bi-on-primary);
+  --color-primary-subtle: var(--bi-primary-subtle);
+  --color-secondary: var(--bi-primary-subtle);
+  --color-secondary-foreground: var(--bi-primary);
+  --color-accent: var(--bi-primary-subtle);
+  --color-accent-foreground: var(--bi-primary);
+  --color-muted: var(--bi-background);
+  --color-muted-foreground: var(--bi-muted-text);
+  --color-border: var(--bi-border);
+  --color-input: var(--bi-control-border);
+  --color-ring: var(--bi-primary);
+  --color-success: var(--bi-success);
+  --color-success-subtle: var(--bi-success-subtle);
+  --color-waiting: var(--bi-waiting);
+  --color-waiting-subtle: var(--bi-waiting-subtle);
+  --color-destructive: var(--bi-error);
+  --color-destructive-foreground: var(--bi-on-error);
+  --color-destructive-subtle: var(--bi-error-subtle);
+
+  /* The four staff sizes: 12, 14, 16, 20. */
+  --text-xs: var(--bi-type-small);
+  --text-xs--line-height: 1rem;
+  --text-sm: var(--bi-type-body);
+  --text-sm--line-height: 1.25rem;
+  --text-base: var(--bi-type-title);
+  --text-base--line-height: 1.5rem;
+  --text-xl: var(--bi-type-heading);
+  --text-xl--line-height: 1.75rem;
+
+  --radius-sm: calc(var(--bi-radius) - 2px);
+  --radius-md: var(--bi-radius);
+  --radius-lg: var(--bi-radius);
+  --radius-xl: var(--bi-radius);
+
+  --font-sans: var(--font-public-sans), "Noto Sans SC Variable", system-ui, sans-serif;
+  --default-transition-duration: var(--bi-motion-fast);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    /* Keep the root at the browser size: every rem in the app depends on it. */
+    @apply bg-background font-sans text-foreground;
+  }
+  body {
+    @apply min-h-dvh text-sm;
+  }
+  :focus-visible {
+    outline: 2px solid var(--bi-primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .money {
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

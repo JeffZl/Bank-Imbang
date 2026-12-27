@@ -1,0 +1,41 @@
+import {
+  CircleCheck,
+  CircleX,
+  Clock,
+  Hourglass,
+  LoaderCircle,
+  Snowflake,
+  Undo2,
+  type LucideIcon,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
+
+const styles = {
+  completed: { icon: CircleCheck, className: "bg-success-subtle text-success" },
+  held: { icon: Hourglass, className: "bg-waiting-subtle text-waiting" },
+  processing: { icon: LoaderCircle, className: "bg-waiting-subtle text-waiting" },
+  rejected: { icon: CircleX, className: "bg-destructive-subtle text-destructive" },
+  returned: { icon: Undo2, className: "bg-primary-subtle text-primary" },
+  expired: { icon: Clock, className: "bg-background text-muted-foreground" },
+  frozen: { icon: Snowflake, className: "bg-destructive-subtle text-destructive" },
+} satisfies Record<string, { icon: LucideIcon; className: string }>;
+
+export type Status = keyof typeof styles;
+export const statuses = Object.keys(styles) as Status[];
+
+export function StatusLabel({ status }: { status: Status }) {
+  const t = useTranslations("Status");
+  const { icon: Icon, className } = styles[status];
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
+        className,
+      )}
+    >
+      <Icon className="size-3.5 shrink-0" aria-hidden />
+      {t(status)}
+    </span>
+  );
+}

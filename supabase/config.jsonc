@@ -1,0 +1,19 @@
+{
+  // Settings for the cloud projects. `pnpm db:config` pushes only what is
+  // written here and leaves every other project setting alone.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "bankimbang",
+  "api": {
+    // The apps reach the `api` schema only. `core` and `public` stay private.
+    "schemas": ["api"],
+    "extra_search_path": ["extensions"],
+    "max_rows": 1000
+  },
+  "db": { "major_version": 17 },
+  "auth": {
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": true,
+    // Visitors never have an email or password.
+    "email": { "enabled": false }
+  }
+}
