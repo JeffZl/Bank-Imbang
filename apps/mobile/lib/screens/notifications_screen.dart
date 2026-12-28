@@ -54,8 +54,10 @@ class _Notification extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final data = item['data'] as Json;
-    final name = data['name'] as String;
-    final amount = formatRupiah(data['amount'] as int);
+    // Only what is about money has these two.
+    final name = data['name'] as String? ?? '';
+    final amount = formatRupiah(data['amount'] as int? ?? 0);
+    final slip = item['slip'];
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       tileColor: item['unread'] as bool ? context.colors.primarySubtle : null,
@@ -63,15 +65,33 @@ class _Notification extends StatelessWidget {
         'transfer_received' => t.notifReceived(name, amount),
         'transfer_approved' => t.notifApproved(amount, name),
         'transfer_rejected' => t.notifRejected(amount, name),
+        'transfer_delivered' => t.notifDelivered(name, amount),
+        'transfer_refused' => t.notifRefused(name, amount),
         'transfer_returned' when data['direction'] == 'in' => t.notifReturnedIn(amount, name),
         'transfer_returned' => t.notifReturnedOut(amount, name),
+        'schedule_paid' => t.notifSchedulePaid(amount, name),
+        'schedule_failed' => t.notifScheduleFailed(amount, name, _reason(t, data['reason'])),
+        'card_blocked' => t.notifCardBlocked,
+        'card_unblocked' => t.notifCardUnblocked,
         _ => t.notifExpired(amount, name),
       }, style: context.text.bodyLarge),
       subtitle: Text(
         formatDateTime(context, DateTime.parse(item['at'] as String)),
         style: context.text.bodySmall!.copyWith(color: context.colors.mutedText),
       ),
-      onTap: () => context.push('/slip/${item['slip']}'),
+      onTap: () => switch (item['kind']) {
+        'card_blocked' || 'card_unblocked' => context.go('/card'),
+        _ when slip != null => context.push('/slip/$slip'),
+        _ => context.push('/schedules'),
+      },
     );
   }
+
+  static String _reason(L10n t, Object? code) => switch (code) {
+    'insufficient_funds' => t.errInsufficientFunds,
+    'account_not_active' => t.errAccountNotActive,
+    'recipient_not_active' => t.errRecipientNotActive,
+    'daily_limit' || 'own_limit' => t.scheduleLimitReached,
+    _ => t.errorBody,
+  };
 }

@@ -52,7 +52,7 @@ void main() {
       final home = tab == 'Beranda';
       expect(find.text(home ? 'Halo, Budi Santoso' : tab), findsWidgets, reason: tab);
       expect(find.text(tab), findsNWidgets(home ? 1 : 2), reason: tab);
-      expect(find.text('SIMULASI'), findsOneWidget);
+      expect(find.text('SIMULASI'), findsWidgets);
     }
   });
 

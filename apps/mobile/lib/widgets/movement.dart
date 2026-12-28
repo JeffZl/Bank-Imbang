@@ -47,6 +47,11 @@ class Movement extends StatelessWidget {
     'cash_withdrawal' => t.kindWithdrawal,
     'reversal' => t.kindReversal,
     'account_close' => t.kindClosing,
+    'transfer_return' => t.kindReturn(item.party ?? ''),
+    'bill_payment' => t.kindBill(item.party ?? ''),
+    'card_purchase' => t.kindPurchase(item.party ?? ''),
+    'goal_in' => t.kindGoalIn(item.party ?? ''),
+    'goal_out' => t.kindGoalOut(item.party ?? ''),
     _ => item.incoming ? t.transferFrom(item.party ?? '') : t.transferTo(item.party ?? ''),
   };
 

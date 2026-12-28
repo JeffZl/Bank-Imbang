@@ -16,7 +16,7 @@ import '../widgets/pin_pad.dart';
 import '../widgets/screen.dart';
 import '../widgets/states.dart';
 
-/// The way to both screens, on the profile.
+/// The way to these screens, on the profile.
 class SecurityLinks extends StatelessWidget {
   const SecurityLinks({super.key});
 
@@ -36,6 +36,7 @@ class SecurityLinks extends StatelessWidget {
         child: Column(
           children: [
             link(t.changePin, Icons.pin_outlined, '/change-pin'),
+            link(t.dailyLimit, Icons.speed_outlined, '/daily-limit'),
             link(t.devices, Icons.devices_outlined, '/devices'),
           ],
         ),

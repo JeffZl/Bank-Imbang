@@ -7,7 +7,7 @@ export type PersonRef =
   | { kind: "customer"; id: number; name: string }
   | { kind: "system" };
 
-export type Product = "savings" | "current";
+export type Product = "savings" | "current" | "goal";
 export type AccountStatus = "pending" | "active" | "frozen" | "dormant" | "closed";
 
 export type AccountRef = {
@@ -19,6 +19,10 @@ export type AccountRef = {
   name: string;
   available: number;
 };
+
+/** Someone at another bank. */
+export type OtherParty = { name: string; number: string; bank: string };
+export type TransferMethod = "instant" | "clearing" | "high_value";
 
 export type RequestKind =
   | "transfer"
@@ -46,7 +50,10 @@ export type BankRequest = {
   journalId: number | null;
   data: { direction?: "open" | "top_up" | "return"; reason?: string; expected?: number; counted?: number };
   from: AccountRef | null;
-  to: AccountRef | null;
+  to: AccountRef | OtherParty | null;
+  /** Only for transfers. */
+  transferKind?: "internal" | TransferMethod;
+  fee?: number;
   note: string | null;
   account: AccountRef | null;
   target: { id: number; reference: string; kind: JournalKind } | null;
@@ -60,9 +67,25 @@ export type JournalKind =
   | "cash_withdrawal"
   | "transfer"
   | "reversal"
-  | "account_close";
+  | "account_close"
+  | "transfer_out"
+  | "transfer_settled"
+  | "transfer_return"
+  | "transfer_in"
+  | "bill_payment"
+  | "card_purchase"
+  | "goal_in"
+  | "goal_out";
 export const journalKinds = [
   "transfer",
+  "transfer_out",
+  "transfer_settled",
+  "transfer_return",
+  "transfer_in",
+  "bill_payment",
+  "card_purchase",
+  "goal_in",
+  "goal_out",
   "cash_deposit",
   "cash_withdrawal",
   "vault_transfer",
@@ -106,6 +129,8 @@ type JournalLink = { id: number; reference: string };
 export type Journal = JournalRow & {
   approvedBy: PersonRef | null;
   note: string | null;
+  /** The other half of a transfer that went through clearing. */
+  clearing: { status: "waiting" | "sent" | "accepted" | "rejected"; bank: string; sent: JournalLink | null; closed: JournalLink | null } | null;
   reversalOf: JournalLink | null;
   reversedBy: JournalLink | null;
   /** For finance: "ok" when a reversal can be requested, or why not. */
@@ -139,6 +164,9 @@ export type StaffHome = {
   journalsToday?: number;
   newAccounts?: AccountRef[];
   frozen?: AccountRef[];
+  waitingForBatch?: number;
+  stuck?: ClearingItem[];
+  schedulesDue?: number;
   openCases?: number;
   cases?: FraudCase[];
 };
@@ -175,10 +203,15 @@ export type Customer = {
   /** Only for those who may know why: the fraud case that waits for a decision. */
   openCase: number | null;
   dailyLeft: number;
+  /** What the customer allows themselves in one day. Null: no limit of their own. */
+  ownLimit: number | null;
+  card: Card | null;
   accounts: {
     id: number;
     number: string;
     product: Product;
+    /** The name of a savings goal. */
+    goal: string | null;
     status: AccountStatus;
     ledger: number;
     held: number;
@@ -191,12 +224,42 @@ export type Customer = {
     action:
       | "customer.registered" | "account.opened" | "account.status"
       | "pin.locked" | "pin.changed" | "pin.reset"
-      | "device.added" | "device.removed";
+      | "device.added" | "device.removed"
+      | "card.blocked" | "card.unblocked" | "card.limits" | "limit.changed";
     by: PersonRef;
     account: string | null;
     after: { status?: AccountStatus; product?: Product; reason?: string } | null;
   }[];
 };
+
+export type Card = {
+  /** Only the last four digits. */
+  number: string;
+  expiresOn: string;
+  status: "active" | "blocked";
+  blockedBy: "customer" | "staff" | null;
+  limitEach: number;
+  limitDaily: number;
+  usedToday: number;
+  account: string;
+};
+
+export type Schedule = {
+  id: number;
+  kind: "internal" | "instant" | "clearing";
+  amount: number;
+  note: string;
+  repeat: "once" | "weekly" | "monthly";
+  nextDate: string | null;
+  status: "active" | "finished" | "cancelled";
+  lastDate: string | null;
+  /** "ok", "held", or why it was refused. */
+  lastCode: string | null;
+  lastTransferId: number | null;
+  from: Omit<AccountRef, "available">;
+  to: { name: string; number: string; bank: string | null };
+};
+export type Schedules = { at: string; date: string; canAct: boolean; due: Schedule[]; next: Schedule[]; ran: Schedule[] };
 
 export type Activity = {
   id: string;
@@ -267,7 +330,7 @@ export type FraudCase = {
     id: number;
     rule: FraudRule;
     at: string;
-    transfers: { id: number; amount: number; at: string; status: Activity["status"]; to: string; posted: boolean }[];
+    transfers: { id: number; amount: number; at: string; status: Activity["status"]; to: string; toBank: string | null; posted: boolean }[];
   }[];
 };
 
@@ -286,6 +349,36 @@ export type AuditEntry = {
   target: { kind: string; id: number; label?: string; customerId?: number; role?: Role };
   before: Record<string, string | number | null> | null;
   after: Record<string, string | number | null> | null;
+};
+
+export type ClearingItem = {
+  id: number;
+  kind: TransferMethod;
+  amount: number;
+  fee: number;
+  /** "stuck" was sent, but the other bank took too long to answer. */
+  status: "waiting" | "sent" | "stuck" | "accepted" | "rejected";
+  from: AccountRef;
+  to: OtherParty;
+  createdAt: string;
+  sentAt: string | null;
+  answeredAt: string | null;
+  askedAt: string | null;
+  askedBy: PersonRef | null;
+  asking: boolean;
+  batch: string | null;
+  journalId: number;
+  closingJournalId: number | null;
+};
+export type Clearing = {
+  at: string;
+  canAct: boolean;
+  balance: number;
+  explained: number;
+  open: ClearingItem[];
+  closed: ClearingItem[];
+  incoming: { id: number; amount: number; at: string; from: OtherParty; to: AccountRef; journalId: number }[];
+  batches: { id: number; reference: string; at: string; items: number; total: number; by: PersonRef }[];
 };
 
 export type ProofRun = {

@@ -41,11 +41,13 @@ export function useRequestText() {
     const { kind, data } = request;
     const person = "name" in request.requestedBy ? request.requestedBy.name : "";
     return {
-      title: kind === "vault_transfer" ? t(`vault_${data.direction ?? "open"}`) : t(kind),
+      title: kind === "vault_transfer" ? t(`vault_${data.direction ?? "open"}`)
+        : kind === "transfer" && request.transferKind && request.transferKind !== "internal" ? t("transfer_out") : t(kind),
       subject: request.from?.name ?? request.account?.name ?? request.target?.reference ?? person,
       why: t(
         kind === "reversal" ? "whyReversal" : kind === "vault_transfer" ? "whyVault" : kind === "drawer_close" ? "whyDrawer"
-          : kind === "unfreeze" ? "whyUnfreeze" : kind === "close_account" ? "whyClosing" : "whyAmount",
+          : kind === "unfreeze" ? "whyUnfreeze" : kind === "close_account" ? "whyClosing"
+          : request.transferKind === "high_value" ? "whyHighValue" : "whyAmount",
       ),
     };
   };

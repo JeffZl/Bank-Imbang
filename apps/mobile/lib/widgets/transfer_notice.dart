@@ -2,14 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api.dart';
 import '../l10n/l10n.dart';
 import '../messages.dart';
 import '../money.dart';
 import '../transfer.dart';
 import 'states.dart';
 
-/// On the home screen: a transfer without an answer, or the answer that came
-/// after the visitor left the transfer screen.
+/// On the home screen: a request without an answer, or the answer that came
+/// after the visitor left its screen.
 class TransferNotice extends ConsumerWidget {
   const TransferNotice({super.key});
 
@@ -25,39 +26,44 @@ class TransferNotice extends ConsumerWidget {
       message = StateMessage(
         kind: .waiting,
         title: t.unknownTitle,
-        body: t.unknownBody(formatRupiah(pending.amount), pending.name),
+        body: t.unknownBody(requestWords(t, pending).what),
         action: OutlinedButton(onPressed: notifier.settle, child: Text(t.checkNow)),
       );
-    } else if ((state.transfer, state.result) case (final transfer?, final result?)) {
-      final amount = formatRupiah(transfer.amount);
+    } else if ((state.request, state.result) case (final request?, final result?)) {
+      final words = requestWords(t, request);
+      final transferId = result['transferId'];
+      final slip = result['slip'] as Json?;
       message = switch (result['code']) {
         'ok' || 'held' => StateMessage(
-          kind: result['code'] == 'ok' ? .done : .waiting,
-          title: result['code'] == 'ok' ? t.doneTitle : t.heldTitle,
-          body: t.transferSummary(amount, transfer.name),
+          kind: result['code'] == 'ok' && slip?['status'] != 'processing' ? .done : .waiting,
+          title: slip == null
+              ? (result['code'] == 'ok' ? words.done : t.heldTitle)
+              : transferOutcome(context, slip).title,
+          body: t.transferSummary(formatRupiah(request.amount), request.name),
           action: Wrap(
             spacing: 8,
             children: [
-              OutlinedButton(
-                onPressed: () {
-                  notifier.dismiss();
-                  context.push('/slip/t${result['transferId']}');
-                },
-                child: Text(t.seeSlip),
-              ),
+              if (slip != null || transferId != null)
+                OutlinedButton(
+                  onPressed: () {
+                    notifier.dismiss();
+                    context.push('/slip/${slip?['id'] ?? 't$transferId'}');
+                  },
+                  child: Text(t.seeSlip),
+                ),
               close,
             ],
           ),
         ),
         'not_sent' => StateMessage(
           kind: .error,
-          title: t.notSentTitle,
-          body: t.notSentBody(amount, transfer.name),
+          title: words.notSent,
+          body: t.notSentBody(words.what),
           action: close,
         ),
         _ => StateMessage(
           kind: .error,
-          title: t.errorTitle,
+          title: words.failed,
           body: '${replyMessage(context, result)} ${t.errorBody}',
           action: close,
         ),

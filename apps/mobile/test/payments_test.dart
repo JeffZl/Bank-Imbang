@@ -1,0 +1,334 @@
+import 'package:bank_imbang/widgets/qr_code.dart';
+import 'package:bank_imbang/widgets/slip.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fake_bank.dart';
+import 'helpers.dart';
+
+/// Bills, QR, goals, the card, and schedules make the same promise as a
+/// transfer: a lost connection never pays twice, and the app never guesses.
+void main() {
+  setUpAll(loadFonts);
+
+  const start = 125750000;
+
+  Future<void> open(WidgetTester tester, FakeBank bank, String location, [MemoryStore? store]) =>
+      pumpBank(
+        tester,
+        saved: {'locale': 'en'},
+        bank: bank,
+        store: store,
+        location: location,
+        size: const Size(420, 2200),
+      );
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> enterPin(WidgetTester tester, [String pin = '123456']) async {
+    for (final digit in pin.split('')) {
+      await tester.tap(find.widgetWithText(OutlinedButton, digit));
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  /// Every way to pay, up to the moment the request goes out.
+  final ways =
+      <
+        String,
+        ({String location, Future<void> Function(WidgetTester) send, int cost, String done})
+      >{
+        'a bill': (
+          location: '/bills',
+          send: (tester) async {
+            await tap(tester, find.text('Listrik Contoh'));
+            await tap(tester, find.text('Pay Rp201.500'));
+            await enterPin(tester);
+          },
+          cost: 201500,
+          done: 'Payment complete',
+        ),
+        'phone credit': (
+          location: '/bills',
+          send: (tester) async {
+            await tap(tester, find.text('Rp50.000'));
+            await tap(tester, find.text('Pay Rp50.000'));
+            await enterPin(tester);
+          },
+          cost: 50000,
+          done: 'Payment complete',
+        ),
+        'a scanned code': (
+          location: '/scan',
+          send: (tester) async {
+            await tap(tester, find.text('CAMERA'));
+            await tap(tester, find.text('Continue'));
+            await tap(tester, find.text('Send Rp75.000'));
+            await enterPin(tester);
+          },
+          cost: 75000,
+          done: 'Transfer complete',
+        ),
+        'a goal': (
+          location: '/goals/1',
+          send: (tester) async {
+            await tap(tester, find.widgetWithText(FilledButton, 'Put aside'));
+            await tester.enterText(find.byType(TextField), '300000');
+            await tester.pump();
+            await tap(tester, find.text('Continue'));
+            await tap(tester, find.text('Put aside Rp300.000'));
+            await enterPin(tester);
+          },
+          cost: 300000,
+          done: 'Money put aside',
+        ),
+        'a purchase': (
+          location: '/card/purchase',
+          send: (tester) async {
+            await tap(tester, find.text('Kopi Contoh'));
+            await tester.tap(find.text('Pay Rp38.000'));
+            await tester.pump(const Duration(milliseconds: 100));
+          },
+          cost: 38000,
+          done: 'Purchase complete',
+        ),
+      };
+
+  for (final MapEntry(key: name, value: way) in ways.entries) {
+    testWidgets('$name shows its slip', (tester) async {
+      final bank = FakeBank();
+      await open(tester, bank, way.location);
+      await way.send(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(way.done), findsOneWidget);
+      expect(find.byType(Slip), findsOneWidget);
+      expect(bank.sent, hasLength(1));
+      expect(bank.available, start - way.cost);
+    });
+
+    testWidgets('$name with a lost answer is settled, never paid twice', (tester) async {
+      final bank = FakeBank()..fault = .answerLost;
+      final store = MemoryStore();
+      await open(tester, bank, way.location, store);
+      await way.send(tester);
+      expect(find.text('Status not known yet'), findsOneWidget);
+      expect(find.textContaining('Pay Rp'), findsNothing);
+      expect(find.text('Try again'), findsNothing);
+
+      // Also when the app is closed in the meantime.
+      bank.offline = true;
+      await open(tester, bank, '/home', store);
+      expect(find.text('Status not known yet'), findsOneWidget);
+      bank.offline = false;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.text(way.done), findsOneWidget);
+      expect(bank.sent, hasLength(1));
+      expect(bank.available, start - way.cost);
+    });
+
+    testWidgets('$name that never arrived is proven so', (tester) async {
+      final bank = FakeBank()..fault = .late;
+      await open(tester, bank, way.location);
+      await way.send(tester);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No money left your account'), findsOneWidget);
+      expect(bank.deliverLate(), {'code': 'not_sent'});
+      expect(bank.available, start);
+    });
+  }
+
+  testWidgets('while one payment has no answer, no other can start', (tester) async {
+    final bank = FakeBank()..fault = .answerLost;
+    final store = MemoryStore();
+    await open(tester, bank, '/bills', store);
+    await ways['a bill']!.send(tester);
+    bank.offline = true;
+    for (final location in ['/transfer', '/goals/1', '/card/purchase', '/schedules/new']) {
+      await open(tester, bank, location, store);
+      expect(find.text('Status not known yet'), findsOneWidget, reason: location);
+      expect(find.byType(FilledButton), findsNothing, reason: location);
+    }
+  });
+
+  testWidgets('a wrong PIN keeps the bill open and the key', (tester) async {
+    final bank = FakeBank();
+    await open(tester, bank, '/bills');
+    await tap(tester, find.text('Listrik Contoh'));
+    await tap(tester, find.text('Pay Rp201.500'));
+    await enterPin(tester, '111111');
+    await tester.pumpAndSettle();
+    expect(find.text('Wrong PIN. 2 attempts left.'), findsOneWidget);
+    await enterPin(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Payment complete'), findsOneWidget);
+    expect(bank.sent, hasLength(1));
+  });
+
+  testWidgets('a refused purchase says why, and that no money left', (tester) async {
+    final bank = FakeBank();
+    await open(tester, bank, '/card/purchase');
+    await tap(tester, find.text('Elektronik Contoh'));
+    await tap(tester, find.text('Pay Rp7.250.000'));
+    expect(find.textContaining('Above the limit per purchase, Rp5.000.000'), findsOneWidget);
+    expect(find.textContaining('No money has left your account'), findsOneWidget);
+    expect(bank.available, start);
+  });
+
+  testWidgets('a code is read, typed or scanned, and anything else is refused', (tester) async {
+    await open(tester, FakeBank(), '/scan');
+    await tester.enterText(find.byType(TextField), '00020101021126570011');
+    await tester.pump();
+    await tap(tester, find.text('Check'));
+    expect(find.textContaining('This is not a Bank Imbang code'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'IMBANG:1058568088');
+    await tester.pump();
+    await tap(tester, find.text('Check'));
+    // The recipient is known, the amount is still theirs to choose.
+    expect(find.text('Sari Wijaya'), findsOneWidget);
+    expect(find.text('How much?'), findsOneWidget);
+  });
+
+  testWidgets('the own code can carry an amount', (tester) async {
+    await open(tester, FakeBank(), '/qr');
+    expect(find.byType(QrCodeView), findsOneWidget);
+    expect(find.text('IMBANG:1084880218'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '45000');
+    await tester.pump();
+    await tap(tester, find.text('Make code'));
+    expect(find.text('IMBANG:1084880218:45000'), findsOneWidget);
+  });
+
+  testWidgets('a schedule shows its dates first, and is made once', (tester) async {
+    final bank = FakeBank()..fault = .answerLost;
+    await open(tester, bank, '/schedules/new');
+    await tap(tester, find.text('Sari Wijaya'));
+    await tester.enterText(find.byType(TextField).first, '25000000');
+    await tester.pump();
+    await tap(tester, find.text('Continue'));
+    expect(find.textContaining('must be below Rp25.000.000'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '350000');
+    await tester.pump();
+    await tap(tester, find.text('Continue'));
+    expect(find.text('Every month'), findsOneWidget);
+    expect(find.text('Feb 28, 2026\nMar 31, 2026'), findsOneWidget);
+    await tap(tester, find.text('Schedule Rp350.000'));
+    await enterPin(tester);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Scheduled transfer created'), findsOneWidget);
+    expect(bank.sent.single, containsPair('p_repeat', 'monthly'));
+    expect(bank.sent.single, containsPair('p_date', '2026-01-15'));
+    expect(bank.available, start);
+  });
+
+  testWidgets('a schedule is cancelled only after asking', (tester) async {
+    final bank = FakeBank();
+    await open(tester, bank, '/schedules');
+    await tap(tester, find.byTooltip('Cancel the schedule to Sari Wijaya'));
+    await tap(tester, find.text('Keep it'));
+    expect(bank.calls, isNot(contains('cancel_schedule')));
+    await tap(tester, find.byTooltip('Cancel the schedule to Sari Wijaya'));
+    await tap(tester, find.text('Cancel schedule'));
+    expect(find.text('Nothing scheduled'), findsOneWidget);
+  });
+
+  testWidgets('closing a goal returns everything', (tester) async {
+    final bank = FakeBank();
+    await open(tester, bank, '/goals/1');
+    await tap(tester, find.widgetWithText(OutlinedButton, 'Close goal'));
+    await tap(tester, find.widgetWithText(FilledButton, 'Close goal'));
+    await enterPin(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Goal closed'), findsOneWidget);
+    expect(bank.sent.single, containsPair('p_amount', null));
+    expect(bank.available, start + 1250000);
+  });
+
+  testWidgets('a goal is created, and trying again keeps its key', (tester) async {
+    final bank = FakeBank()..hasGoal = false;
+    await open(tester, bank, '/goals');
+    await tap(tester, find.widgetWithText(FilledButton, 'New goal'));
+    await tester.enterText(find.byType(TextField).first, 'Laptop');
+    await tester.enterText(find.byType(TextField).last, '9000000');
+    await tester.pump();
+    await tap(tester, find.widgetWithText(FilledButton, 'New goal'));
+    expect(find.text('Rp1.250.000'), findsOneWidget);
+  });
+
+  testWidgets('the card blocks at once, and opens with the PIN', (tester) async {
+    final bank = FakeBank();
+    await open(tester, bank, '/card');
+    expect(find.text('0000 0014 8191 5356'), findsOneWidget);
+    await tap(tester, find.text('Block card'));
+    expect(find.text('Blocked'), findsOneWidget);
+    expect(find.text('Try a purchase'), findsNothing);
+    await tap(tester, find.text('Unblock card'));
+    await enterPin(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('The card works again'), findsOneWidget);
+    await tap(tester, find.text('Done'));
+    expect(find.text('Try a purchase'), findsOneWidget);
+  });
+
+  testWidgets('a card that the bank blocked has no way to open it here', (tester) async {
+    final bank = FakeBank();
+    bank.card = {...bank.card!, 'status': 'blocked', 'blockedBy': 'staff'};
+    await open(tester, bank, '/card');
+    expect(find.textContaining('Only they can unblock it'), findsOneWidget);
+    expect(find.text('Unblock card'), findsNothing);
+  });
+
+  testWidgets('limits that are too high come back with the maximum', (tester) async {
+    final bank = FakeBank();
+    await open(tester, bank, '/card/limits');
+    await tester.enterText(find.byType(TextField).first, '11000000');
+    await tester.pump();
+    await tap(tester, find.text('Continue'));
+    await enterPin(tester);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('At most Rp10.000.000 per purchase'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '9000000');
+    await tester.pump();
+    await tap(tester, find.text('Continue'));
+    await enterPin(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Card limits changed'), findsOneWidget);
+    expect(bank.card, containsPair('limitEach', 9000000));
+  });
+
+  testWidgets('the daily limit is set and turned off again', (tester) async {
+    final bank = FakeBank();
+    await open(tester, bank, '/daily-limit');
+    expect(find.text('Not set'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '2000000');
+    await tester.pump();
+    await tap(tester, find.text('Set limit'));
+    await enterPin(tester);
+    await tester.pumpAndSettle();
+    expect(bank.dailyLimit, 2000000);
+    await open(tester, bank, '/daily-limit');
+    await tap(tester, find.text('Turn the limit off'));
+    await enterPin(tester);
+    await tester.pumpAndSettle();
+    expect(bank.dailyLimit, isNull);
+  });
+
+  testWidgets('a field is named by its label, not by the text around it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final (location, label) in [
+      ('/daily-limit', 'New limit per day'),
+      ('/scan', 'Or type the code'),
+      ('/qr', 'Amount (optional)'),
+    ]) {
+      await open(tester, FakeBank(), location);
+      expect(tester.getSemantics(find.byType(TextField)).label, label, reason: location);
+    }
+    semantics.dispose();
+  });
+}

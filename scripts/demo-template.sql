@@ -15,9 +15,16 @@ begin
 end;
 $$;
 
+-- An account number: nine digits and their check digit.
+create function pg_temp.numbered(p_digits text) returns text language sql as $$
+  select p_digits || core.luhn_digit(p_digits);
+$$;
+grant execute on function pg_temp.numbered(text) to bank_api;
+
 -- Builds the template bank that every sandbox is copied from: 30 customers and
 -- 90 days of activity. Every rupiah moves through core.post_journal, as the
 -- restricted role the apps use. The seed is fixed, so each build is the same.
+
 do $$
 declare
   c_days constant int := 90;
@@ -33,6 +40,7 @@ declare
   c_frozen constant int := 9;
   c_shortage constant int := 61;   -- the day a drawer was Rp20.000 short
   c_waiting constant int := 14;     -- waits for a supervisor to approve Rp40 million
+  c_stuck constant int := 17;       -- the other bank never answered; the next one waits for a batch
   v_bank uuid;
   v_first date := (now() at time zone c_zone)::date - (c_days - 1);
   v_day date;
@@ -53,6 +61,8 @@ declare
   v_from int;
   v_to int;
   v_amount bigint;
+  v_actor text;
+  v_operations text;
   v_sent bigint;
   v_offset int := 0;
   v_diff bigint;
@@ -69,6 +79,7 @@ begin
     (v_bank, 'Tika Rahmawati', 'operations'), (v_bank, 'Arif Budiharjo', 'auditor');
   select id into v_teller from core.staff where bank_id = v_bank and role = 'teller';
   select id into v_supervisor from core.staff where bank_id = v_bank and role = 'supervisor';
+  select 'staff:' || id into v_operations from core.staff where bank_id = v_bank and role = 'operations';
   select 'staff:' || id into v_fraud from core.staff where bank_id = v_bank and role = 'fraud_officer';
 
   for i in 1 .. cardinality(c_names) loop
@@ -87,6 +98,9 @@ begin
     end if;
     reset role;
   end loop;
+  set local role bank_api;
+  perform core.add_companies();
+  reset role;
   select array_agg(a.number order by x.position) into v_numbers
   from unnest(v_accounts) with ordinality as x (id, position)
   join core.accounts as a on a.bank_id = v_bank and a.id = x.id;
@@ -166,6 +180,28 @@ begin
         v_result := core.counter_cash('template:' || v_n, 'cash_withdrawal', v_accounts[v_from], v_amount, v_teller, v_at);
       end if;
     end loop;
+    -- Now and then, money goes to other banks or comes from them.
+    v_n := v_n + 1;
+    v_from := 13 + d % 15;
+    v_actor := 'customer:' || (select customer_id from core.accounts where bank_id = v_bank and id = v_main[v_from]);
+    if d % 3 = 1 then
+      v_result := core.send_transfer('template:' || v_n, v_main[v_from], 'instant', 'sungai', pg_temp.numbered('71000' || 1000 + d),
+        (1 + d % 9) * 250000, (array['', 'Sewa', 'Belanja'])[1 + d % 3], v_actor, v_at + interval '1 minute');
+      if v_result ->> 'code' = 'ok' then
+        -- One in eight comes back.
+        assert core.answer_transfer((v_result ->> 'transferId')::bigint, d % 8 <> 0, v_at + interval '61 seconds') = 'ok';
+      end if;
+    elsif d % 3 = 2 then
+      v_result := core.send_transfer('template:' || v_n, v_main[v_from], 'clearing', 'karang', pg_temp.numbered('72000' || 1000 + d),
+        (1 + d % 5) * 400000, '', v_actor, v_at + interval '1 minute');
+      if v_result ->> 'code' = 'ok' and d < c_days - 1 then
+        assert core.send_batch(v_operations, v_at + interval '10 minutes') ->> 'code' = 'ok';
+        assert core.answer_transfer((v_result ->> 'transferId')::bigint, true, v_at + interval '11 minutes') = 'ok';
+      end if;
+    else
+      v_result := core.receive_transfer('template:' || v_n, v_numbers[1 + d % 25], (1 + d % 8) * 300000, 'rimba',
+        pg_temp.numbered('73000' || 1000 + d), 'Honor', 'system', v_at + interval '1 minute');
+    end if;
     if d = c_days - 12 then
       assert core.set_account_status(v_main[c_frozen], 'frozen', 'Pola transfer tidak biasa', v_fraud, v_at) = 'ok';
     end if;
@@ -181,6 +217,31 @@ begin
     'customer:' || (select customer_id from core.accounts where bank_id = v_bank and id = v_main[1]),
     v_at + interval '1 minute');
   assert v_result ->> 'code' = 'ok', v_result::text;
+  -- What the two playable people have besides an account: a card, bills, a goal,
+  -- and scheduled transfers. Others have some too, and one cannot be paid.
+  for i in 1 .. 2 loop
+    select customer_id into v_customer from core.accounts where bank_id = v_bank and id = v_main[i];
+    perform core.add_extras(v_customer, v_main[i]);
+    v_result := core.card_purchase('template:card:' || i, v_customer, 'kopi');
+    assert v_result ->> 'code' = 'ok', v_result::text;
+    v_result := core.create_goal('template:goal:' || i, v_customer, (array['Liburan ke Bromo', 'Laptop baru'])[i],
+      (array[5000000, 9000000])[i]);
+    v_result := core.move_goal('template:saved:' || i, v_customer, (v_result ->> 'goalId')::bigint, v_main[i], 'in',
+      (array[1250000, 900000])[i]);
+    assert v_result ->> 'code' = 'ok', v_result::text;
+  end loop;
+  select id into v_account from core.accounts as a join core.account_balances as b on b.bank_id = a.bank_id and b.account_id = a.id
+  where a.bank_id = v_bank and a.id = any (v_main[15:30]) order by b.ledger, a.id limit 1;
+  for i in 1 .. 4 loop
+    v_from := (array[v_main[1], v_main[1], v_main[11], v_account])[i];
+    select customer_id into v_customer from core.accounts where bank_id = v_bank and id = v_from;
+    v_result := core.create_schedule('template:schedule:' || i, v_customer, v_from,
+      case when i = 2 then 'instant' else 'internal' end, case when i = 2 then 'sungai' end,
+      case i when 1 then v_numbers[2] when 2 then pg_temp.numbered('710000001') else (select number from core.accounts where bank_id = v_bank and id = v_main[12]) end,
+      (array[100000, 1500000, 350000, 24900000])[i], (array['Uang jajan', 'Kos', 'Arisan', 'Pelunasan'])[i],
+      (array['weekly', 'monthly', 'monthly', 'once'])[i], v_day + case when i = 2 then 5 else 0 end);
+    assert v_result ->> 'code' = 'ok', v_result::text;
+  end loop;
   for i in 1 .. 2 loop
     select (array[125800000, 18300000])[i] - ledger into v_diff
     from core.account_balances where bank_id = v_bank and account_id = v_main[i];
@@ -209,6 +270,15 @@ begin
     'Uang muka ruko', 'customer:' || (select customer_id from core.accounts
       where bank_id = v_bank and id = v_main[c_waiting]), v_at + interval '56 minutes');
   assert v_result ->> 'code' = 'held', v_result::text;
+  -- One transfer that the other bank never answered, and one for the next batch.
+  v_result := core.send_transfer('template:stuck', v_main[c_stuck], 'instant', 'sungai', pg_temp.numbered('710000005'),
+    3500000, 'Uang muka motor', 'customer:' || (select customer_id from core.accounts
+      where bank_id = v_bank and id = v_main[c_stuck]), v_at + interval '57 minutes');
+  assert v_result ->> 'code' = 'ok', v_result::text;
+  v_result := core.send_transfer('template:batch', v_main[c_stuck + 1], 'clearing', 'karang', pg_temp.numbered('720000117'),
+    1750000, 'Kontrakan', 'customer:' || (select customer_id from core.accounts
+      where bank_id = v_bank and id = v_main[c_stuck + 1]), v_at + interval '58 minutes');
+  assert v_result ->> 'code' = 'ok', v_result::text;
   assert (select count(*) = 1 and bool_and(l.rule = 'near_limit' and cardinality(l.transfers) = 3)
     from core.fraud_alerts as l where l.bank_id = v_bank), 'the template needs exactly one fraud alert';
   assert (select bool_and(ok) and count(*) = 7 from core.check_books()), 'the template books do not balance';

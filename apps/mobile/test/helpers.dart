@@ -4,6 +4,7 @@ import 'package:bank_imbang/lock.dart';
 import 'package:bank_imbang/session.dart';
 import 'package:bank_imbang/settings.dart';
 import 'package:bank_imbang/store.dart';
+import 'package:bank_imbang/widgets/scanner.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,6 +85,13 @@ Future<void> pumpBank(
         sessionBackendProvider.overrideWithValue(backend ?? FakeBackend()),
         bankServerProvider.overrideWithValue(bank ?? FakeBank()),
         storeProvider.overrideWithValue(store ?? MemoryStore()),
+        // No camera here. A tap stands for a code in front of it.
+        scannerProvider.overrideWithValue(
+          (onCode) => TextButton(
+            onPressed: () => onCode('IMBANG:1058568088:75000'),
+            child: const Text('CAMERA'),
+          ),
+        ),
         clockProvider.overrideWithValue(clock ?? () => DateTime.utc(2026, 1, 15, 4)),
       ],
       child: const BankApp(),

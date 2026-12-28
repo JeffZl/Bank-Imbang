@@ -32,10 +32,10 @@ export const navigation = [
   { key: "fraud", href: "/fraud", icon: ShieldAlert, group: "work", ready: true },
   { key: "loans", href: "/loans", icon: HandCoins, group: "work", ready: false },
   { key: "ledger", href: "/ledger", icon: BookOpenText, group: "books", ready: true },
-  { key: "clearing", href: "/clearing", icon: ArrowLeftRight, group: "books", ready: false },
+  { key: "clearing", href: "/clearing", icon: ArrowLeftRight, group: "books", ready: true },
   { key: "proof", href: "/proof", icon: BadgeCheck, group: "books", ready: true },
   { key: "audit", href: "/audit", icon: ScrollText, group: "books", ready: true },
-  { key: "operations", href: "/operations", icon: Settings2, group: "books", ready: false },
+  { key: "operations", href: "/operations", icon: Settings2, group: "books", ready: true },
 ] as const;
 
 const more = { key: "more", href: "/more", icon: Ellipsis } as const;

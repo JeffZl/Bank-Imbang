@@ -182,3 +182,64 @@ class Choices<T> extends StatelessWidget {
     ),
   );
 }
+
+/// Rows on one surface with lines between them.
+class RowList extends StatelessWidget {
+  const RowList(this.children, {super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (final (i, child) in children.indexed) ...[if (i > 0) const Divider(), child],
+      ],
+    ),
+  );
+}
+
+/// What something is on the left, its amount on the right.
+class TapRow extends StatelessWidget {
+  const TapRow({
+    required this.title,
+    required this.amount,
+    this.details = const [],
+    this.child,
+    this.onTap,
+    super.key,
+  });
+
+  final String title;
+  final String amount;
+  final List<String> details;
+
+  /// Below the details, such as a status.
+  final Widget? child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = context.text.bodySmall!.copyWith(color: context.colors.mutedText);
+    return MergeSemantics(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: AmountRow(
+            amount: Text(amount, style: context.text.titleMedium!.money),
+            trailing: onTap == null
+                ? null
+                : Icon(Icons.chevron_right, color: context.colors.mutedText),
+            children: [
+              Text(title, style: context.text.bodyLarge),
+              for (final detail in details) Text(detail, style: muted.money),
+              ?child,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

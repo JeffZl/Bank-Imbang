@@ -8,11 +8,13 @@ A core banking simulator: a mobile app for customers and a website for bank staf
 
 ## Status
 
-Phases 1 to 5 of 9 are built. It is not online yet, so for now you run it yourself (see [Run it](#run-it)).
+Phases 1 to 6 of 9 are built. It is not online yet, so for now you run it yourself (see [Run it](#run-it)).
 
 - **Ledger:** double-entry journals, balances, holds, reversals, and book checks, all inside Postgres.
 - **Sandboxes:** each visitor gets a private copy of a bank with 30 customers and 90 days of activity, deleted after 24 hours.
 - **Customer app** (web and Android): balances, activity, transfers with a PIN, receipts, live notifications, connected devices, and opening an account for an invented person.
+- **Everyday payments:** QR codes, bills, phone credit, scheduled transfers, savings goals, a virtual debit card, and a daily limit customers choose themselves.
+- **Other banks:** transfers in three ways, a simulator that answers with success, delay, rejection, or silence, and a page that explains every rupiah in clearing.
 - **Staff website:** customers, counter, cash drawers and vault, live approvals, fraud cases, journals, trial balance, and the audit log. Each role sees its own work, and the database refuses everything else.
 - **Proof page:** 1,000 real transfers at once, five taps on one button, and a check of the whole books.
 
@@ -54,12 +56,41 @@ Every movement of money is one journal whose debits equal its credits. Customer 
 |---|---|---|
 | Cash deposit of Rp500.000 | Teller cash 500.000 | Budi's savings 500.000 |
 | Budi sends Sari Rp100.000 | Budi's savings 100.000 | Sari's savings 100.000 |
+| Budi sends Rp1.000.000 to another bank, fee Rp2.500 | Budi's savings 1.002.500 | Outgoing clearing 1.000.000, fee income 2.500 |
+| The other bank accepts | Outgoing clearing 1.000.000 | Central bank account 1.000.000 |
+| Or it refuses | Outgoing clearing 1.000.000, fee income 2.500 | Budi's savings 1.002.500 |
 
 - One function, `core.post_journal`, is the only way to move money. It locks the accounts in ID order, checks status, balance, and limits after locking, then writes the journal and the balances in one transaction.
 - The database refuses a journal that does not balance. A trigger checks it when the transaction commits.
 - Posted journals cannot be edited or deleted. A mistake is fixed by a second, opposite journal.
 - Amounts are whole rupiah in `bigint`, never a float.
 - Every request carries a key. Repeating it returns the first result.
+
+## Other banks and clearing
+
+Bank Sungai, Bank Karang, and Bank Rimba are fictional, and a simulator in the database answers for them. Money that leaves waits in a clearing account until the other bank answers, so it is never just missing.
+
+| Way | How it works | Fee | Amount |
+|---|---|---|---|
+| Instan | Sent at once, any time | Rp2.500 | Up to Rp250 million |
+| Kliring | Waits for the batch that operations sends | Rp2.900 | Up to Rp1 billion |
+| Nilai Besar | 08:00 to 16:00, always needs a supervisor | Rp25.000 | From Rp100 million |
+
+- The account a transfer goes to decides how the bank answers. The customer app lists one recipient for each ending.
+- **No answer is never treated as a no.** The money stays in clearing, the transfer shows up as stuck, and operations asks the other bank again. Returning it earlier could pay twice.
+- The same answer twice, or two at once, counts once. A refusal returns the amount and the fee, also to a frozen account.
+- The Clearing page shows the ledger's balance beside the transfers behind it. The two must be equal, and the proof page checks it too.
+
+## Everyday payments
+
+- **QR:** customers show their own code or scan one. Codes start with `IMBANG:` and are not valid QRIS.
+- **Bills and phone credit:** the companies are fictional and hold accounts at Bank Imbang, so a payment is one ordinary journal.
+- **Scheduled transfers:** once, weekly, or monthly, below Rp25 million. Operations runs what is due with a button, once for each date even if pressed twice. A schedule without enough balance fails with its reason and moves no money.
+- **Savings goals:** each goal is an account of its own, so the money put aside is in the ledger like any other.
+- **Card:** the number is wrong on purpose and works in no real shop. Customers can block it and set limits. When customer service blocks it, only they can unblock it.
+- **Own daily limit:** covers transfers, QR, and bills, and needs the PIN to change.
+
+Bills and QR payments use the same saved key as transfers, so a lost connection never pays twice.
 
 ## See the proof
 
@@ -129,18 +160,18 @@ Results on 28 December 2026, against a small Supabase project in Ireland, tested
 | Check | Result |
 |---|---|
 | Shared unit tests | 77 passed |
-| Customer app tests | 396 passed |
-| Browser tests for the staff website | 92 passed |
-| Database tests | 75 passed |
+| Customer app tests | 777 passed |
+| Browser tests for the staff website | 95 passed |
+| Database tests | 115 passed |
 | 1,000 transfers from one browser, 50 at a time | 838 posted, 162 refused for low balance, 8.9 seconds, customers' total unchanged |
 | The same transfer sent five times at once | 1 journal |
-| Rp50 million story | the supervisor sees the request after 0.8 seconds, the phone shows the approval after 0.7 seconds |
+| Rp50 million story | the supervisor sees the request after 0.8 to 1.4 seconds, the phone shows the approval after 0.5 to 1.1 seconds (once in 11 tries it took 5.5) |
 
 The limits of this small server: a new sandbox takes about 1.5 to 3 seconds. Five visitors who start at the same moment wait up to 14 seconds, and a start that passes 8 seconds can fail and has to be repeated. During the 1,000 transfers, another sandbox kept working, typically answering in 0.6 seconds and in 3 seconds at worst.
 
-What the tests cover most: thousands of random operations followed by every book check, two transfers that together exceed the balance, opposite transfers at the same time, one key sent in parallel, each fraud rule just below, at, and above its number, and every database function tried by all eight roles, a customer, and someone who is nobody. A new function that is missing from that list fails the test.
+What the tests cover most: thousands of random operations, transfers to other banks, bills, goals, and card purchases included, followed by every book check, two transfers that together exceed the balance, opposite transfers at the same time, one key sent in parallel, each fraud rule just below, at, and above its number, and every database function tried by all eight roles, a customer, and someone who is nobody. A new function that is missing from that list fails the test.
 
-Still open: the lost connection test on a real phone has not been repeated since the staff website and the fraud rules were added, and the Chinese banking terms need a check by a fluent reader.
+Still open: the lost connection test on a real phone has not been repeated since the staff website, the fraud rules, and payments were added, scanning a code with a phone's camera is untested (in Chrome it works with a simulated camera), and the Chinese banking terms need a check by a fluent reader.
 
 ## What a real bank adds
 
@@ -154,6 +185,8 @@ This project shows how the books work. It leaves out most of what keeps a real b
 - **Regulation:** a license, reporting, deposit insurance, and checks against money laundering.
 - **Independent audits** of the code, the books, and the people.
 
-## Fonts
+## Fonts and libraries
 
 Public Sans and Noto Sans SC are used under the SIL Open Font License 1.1.
+
+QR codes are read in the browser by [ZXing](https://github.com/zxing-js/library) 0.23.0 under the Apache License 2.0. The app serves its own copy, so scanning loads nothing from another company.

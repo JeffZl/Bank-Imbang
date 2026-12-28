@@ -13,7 +13,7 @@ import { useBank, useBankPages } from "@/components/bank/use-bank";
 import { useSandbox } from "@/components/sandbox-provider";
 import { StatusLabel } from "@/components/status-label";
 import { Button } from "@/components/ui/button";
-import type { Activity, Customer, Product } from "@/lib/bank";
+import type { Activity, Card, Customer, Product } from "@/lib/bank";
 import { callApi } from "@/lib/supabase-browser";
 
 /** Everything about one customer. Opening this page is recorded. */
@@ -47,6 +47,7 @@ export function CustomerPage({ id }: { id: number }) {
             </div>
             <div className="grid grid-cols-1 gap-8">
               <Personal customer={data} />
+              {data.card ? <CardPanel customer={data} card={data.card} /> : null}
               <History customer={data} />
             </div>
           </div>
@@ -68,12 +69,69 @@ function Personal({ customer }: { customer: Customer }) {
             [t("birthDate"), dates.date(customer.birthDate)],
             [t("nationalId"), <span key="id" className="tabular-nums">{customer.nationalId}</span>],
             [t("dailyLeft"), <Money key="left" value={customer.dailyLeft} />],
+            [t("ownLimit"), customer.ownLimit === null ? t("noOwnLimit") : <Money key="own" value={customer.ownLimit} />],
           ]}
         />
         {customer.playable ? (
           <p className="text-xs text-muted-foreground">{t(customer.demoPin === false ? "ownPin" : "playable")}</p>
         ) : null}
         {customer.role === "customer_service" && customer.playable ? <ResetPin customer={customer.id} /> : null}
+      </Panel>
+    </Section>
+  );
+}
+
+/** Whoever blocked the card opens it again. The customer cannot undo the bank's block. */
+function CardPanel({ customer, card }: { customer: Customer; card: Card }) {
+  const t = useTranslations("Customers");
+  const dates = useDates();
+  const codeText = useCodeText();
+  const { decide } = useMoney();
+  const [asking, setAsking] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const blocked = card.status === "blocked";
+  const canAct = customer.role === "customer_service" && !(blocked && card.blockedBy === "customer");
+  async function submit(reason: string) {
+    const reply = await decide("block_customer_card", { p_customer: customer.id, p_blocked: !blocked, p_reason: reason });
+    setAsking(false);
+    setMessage(reply.code === "ok" ? null : codeText(reply.code));
+  }
+  return (
+    <Section title={t("card")}>
+      <Panel className="grid gap-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-semibold tabular-nums">{t("cardEnds", { number: card.number })}</p>
+          <StatusLabel status={card.status} />
+        </div>
+        <Details
+          rows={[
+            [t("cardExpires"), dates.date(card.expiresOn)],
+            [t("cardAccount"), <span key="account" className="tabular-nums">{card.account}</span>],
+            [t("cardEach"), <Money key="each" value={card.limitEach} />],
+            [t("cardDaily"), <Money key="daily" value={card.limitDaily} />],
+            [t("cardUsed"), <Money key="used" value={card.usedToday} />],
+          ]}
+        />
+        {blocked ? <p className="text-muted-foreground">{t(card.blockedBy === "staff" ? "cardByStaff" : "cardByCustomer")}</p> : null}
+        {!canAct ? null : asking ? (
+          <ReasonForm
+            id="card-reason"
+            label={t(blocked ? "unblockReason" : "blockReason")}
+            hint={t(blocked ? "unblockHint" : "blockHint")}
+            submit={t(blocked ? "unblockCard" : "blockCard")}
+            cancel={t("cancel")}
+            destructive={!blocked}
+            onSubmit={submit}
+            onCancel={() => setAsking(false)}
+          />
+        ) : (
+          <Button variant="outline" className="justify-self-start" onClick={() => { setMessage(null); setAsking(true); }}>
+            {t(blocked ? "unblockCard" : "blockCard")}
+          </Button>
+        )}
+        <p role="status" className="empty:hidden">
+          {message}
+        </p>
       </Panel>
     </Section>
   );
@@ -108,7 +166,8 @@ function Accounts({ customer, onOpened }: { customer: Customer; onOpened: () => 
           {customer.accounts.map((account) => (
             <li key={account.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b p-4 last:border-b-0">
               <div className="grid gap-1">
-                <p className="font-semibold">{product(account.product)}</p>
+                <p className="font-semibold wrap-break-word">{account.goal ?? product(account.product)}</p>
+                {account.goal ? <p className="text-xs text-muted-foreground">{product("goal")}</p> : null}
                 <p className="text-xs text-muted-foreground tabular-nums">{account.number}</p>
                 {account.status === "active" ? null : <StatusLabel status={account.status} />}
               </div>
@@ -221,7 +280,10 @@ function AccountAction({ role, account }: { role: Customer["role"]; account: Cus
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const action =
-    role === "fraud_officer" && account.status === "active"
+    // A goal belongs to its owner, who closes it in the app.
+    account.product === "goal"
+      ? null
+      : role === "fraud_officer" && account.status === "active"
       ? "freeze"
       : role === "fraud_officer" && account.status === "frozen"
         ? "unfreeze"
@@ -341,6 +403,10 @@ const otherEvents = {
   "pin.reset": "event_pin_reset",
   "device.added": "event_device",
   "device.removed": "event_device_removed",
+  "card.blocked": "event_card_blocked",
+  "card.unblocked": "event_card_unblocked",
+  "card.limits": "event_card_limits",
+  "limit.changed": "event_limit",
 } as const;
 
 function History({ customer }: { customer: Customer }) {

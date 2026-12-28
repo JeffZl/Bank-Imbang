@@ -8,45 +8,47 @@ import 'bank_data.dart';
 import 'sandbox.dart';
 import 'store.dart';
 
-/// A transfer that was sent, or may have been.
-class PendingTransfer {
-  const PendingTransfer({
+/// What a request does. Each has its own words, never its own way of sending.
+enum MoneyAction { transfer, schedule, bill, topUp, purchase, goalIn, goalOut, goalClose }
+
+/// A request that moves money, or will. It was sent, or may have been.
+class MoneyRequest {
+  const MoneyRequest({
     required this.key,
-    required this.from,
-    required this.number,
-    required this.name,
+    required this.action,
     required this.amount,
-    required this.note,
+    required this.name,
+    this.function = '',
+    this.args = const {},
   });
 
-  PendingTransfer.fromJson(Json json)
+  /// What was saved is only asked about, never sent again, so it does not say
+  /// how to send it.
+  MoneyRequest.fromJson(Json json)
     : key = json['key'] as String,
-      from = json['from'] as int,
-      number = json['number'] as String,
-      name = json['name'] as String,
+      action = MoneyAction.values.asNameMap()[json['action']] ?? .transfer,
       amount = json['amount'] as int,
-      note = json['note'] as String;
+      name = json['name'] as String,
+      function = '',
+      args = const {};
 
   /// The idempotency key. Stays the same until the server gives a final answer.
   final String key;
-  final int from;
-  final String number;
-  final String name;
+  final MoneyAction action;
   final int amount;
-  final String note;
 
-  Json toJson() => {
-    'key': key,
-    'from': from,
-    'number': number,
-    'name': name,
-    'amount': amount,
-    'note': note,
-  };
+  /// Who receives the money, or the name of the goal.
+  final String name;
+
+  /// The server's function, and what it needs besides the key and the PIN.
+  final String function;
+  final Json args;
+
+  Json toJson() => {'key': key, 'action': action.name, 'amount': amount, 'name': name};
 }
 
 /// A random version 4 UUID.
-String newTransferKey() {
+String newRequestKey() {
   final random = Random.secure();
   final hex = [
     for (var i = 0; i < 16; i++)
@@ -66,16 +68,16 @@ String newTransferKey() {
 }
 
 class TransferState {
-  const TransferState({this.pending, this.sending = false, this.transfer, this.result});
+  const TransferState({this.pending, this.sending = false, this.request, this.result});
 
-  /// Sent, but without a final answer. No other transfer may start.
-  final PendingTransfer? pending;
+  /// Sent, but without a final answer. No other request may start.
+  final MoneyRequest? pending;
 
   /// Still waiting for the first answer.
   final bool sending;
 
-  /// The last finished transfer and the server's answer to it.
-  final PendingTransfer? transfer;
+  /// The last finished request and the server's answer to it.
+  final MoneyRequest? request;
   final Json? result;
 
   /// Nobody knows yet whether the money moved.
@@ -86,11 +88,12 @@ final transferProvider = AsyncNotifierProvider<TransferNotifier, TransferState>(
   TransferNotifier.new,
 );
 
-/// Sends transfers so that a lost connection can never send one twice.
+/// Sends everything that moves money, so that a lost connection can never send
+/// it twice.
 ///
 /// The key is saved on the device before anything is sent. When no answer comes,
 /// the server is asked to settle that key: it either tells what happened or
-/// makes sure that nothing ever will. Only then can another transfer start.
+/// makes sure that nothing ever will. Only then can another request start.
 class TransferNotifier extends AsyncNotifier<TransferState> {
   static const _saved = 'pending';
   static const _retryAfter = Duration(seconds: 5);
@@ -108,36 +111,33 @@ class TransferNotifier extends AsyncNotifier<TransferState> {
     if (saved == null) return const TransferState();
     // The app was closed before the answer came.
     _timer = Timer(Duration.zero, settle);
-    return TransferState(pending: PendingTransfer.fromJson(saved));
+    return TransferState(pending: MoneyRequest.fromJson(saved));
   }
 
   /// Returns the server's answer, or the code "unknown".
-  Future<Json> send(PendingTransfer transfer, String pin) async {
+  Future<Json> send(MoneyRequest request, [String? pin]) async {
     final channel = _channel;
     if (state.value == null || channel == null) return const {'code': 'failed'};
     if (state.value!.pending != null) return const {'code': 'unknown'};
-    state = AsyncData(TransferState(pending: transfer, sending: true));
+    state = AsyncData(TransferState(pending: request, sending: true));
     try {
       // First on the device, then to the server. Never the other way round.
-      await _writeSaved(channel, transfer);
+      await _writeSaved(channel, request);
     } on Object {
       state = const AsyncData(TransferState());
       return const {'code': 'failed'};
     }
     try {
-      final reply = await ref.read(bankProvider).call('request_transfer', {
-        'p_key': transfer.key,
-        'p_from': transfer.from,
-        'p_to_number': transfer.number,
-        'p_amount': transfer.amount,
-        'p_note': transfer.note,
-        'p_pin': pin,
+      final reply = await ref.read(bankProvider).call(request.function, {
+        'p_key': request.key,
+        ...request.args,
+        'p_pin': ?pin,
       });
-      await _finish(channel, transfer, reply);
+      await _finish(channel, request, reply);
       return reply;
     } on ApiException {
       if (ref.mounted && channel == _channel) {
-        state = AsyncData(TransferState(pending: transfer));
+        state = AsyncData(TransferState(pending: request));
         _timer = Timer(const Duration(seconds: 1), settle);
       }
       return const {'code': 'unknown'};
@@ -147,13 +147,13 @@ class TransferNotifier extends AsyncNotifier<TransferState> {
   /// Asks for the final answer to the pending transfer. Keeps trying.
   Future<void> settle() async {
     final channel = _channel;
-    final transfer = state.value?.pending;
-    if (channel == null || transfer == null || state.value!.sending || _settling) return;
+    final request = state.value?.pending;
+    if (channel == null || request == null || state.value!.sending || _settling) return;
     _settling = true;
     _timer?.cancel();
     try {
-      final reply = await ref.read(bankProvider).call('settle_transfer', {'p_key': transfer.key});
-      await _finish(channel, transfer, reply);
+      final reply = await ref.read(bankProvider).call('settle_transfer', {'p_key': request.key});
+      await _finish(channel, request, reply);
     } on ApiException {
       if (ref.mounted && channel == _channel) _timer = Timer(_retryAfter, settle);
     } finally {
@@ -166,7 +166,7 @@ class TransferNotifier extends AsyncNotifier<TransferState> {
     if (state.value?.result != null) state = const AsyncData(TransferState());
   }
 
-  Future<void> _finish(String channel, PendingTransfer transfer, Json reply) async {
+  Future<void> _finish(String channel, MoneyRequest request, Json reply) async {
     try {
       await _writeSaved(channel, null);
     } on Object {
@@ -182,7 +182,7 @@ class TransferNotifier extends AsyncNotifier<TransferState> {
     state = AsyncData(
       noResult.contains(reply['code'])
           ? const TransferState()
-          : TransferState(transfer: transfer, result: reply),
+          : TransferState(request: request, result: reply),
     );
     refreshBankData(ref);
   }
@@ -192,13 +192,13 @@ class TransferNotifier extends AsyncNotifier<TransferState> {
   Future<Json?> _readSaved() async =>
       (await ref.read(storeProvider).readJson(_saved))?[_channel] as Json?;
 
-  Future<void> _writeSaved(String channel, PendingTransfer? transfer) async {
+  Future<void> _writeSaved(String channel, MoneyRequest? request) async {
     final store = ref.read(storeProvider);
     final bank = channel.split(':customer:').first;
     final all = await store.readJson(_saved) ?? {};
     all
       ..removeWhere((saved, _) => saved == channel || !saved.startsWith('$bank:'))
-      ..addAll({channel: ?transfer?.toJson()});
+      ..addAll({channel: ?request?.toJson()});
     await store.writeJson(_saved, all);
   }
 }

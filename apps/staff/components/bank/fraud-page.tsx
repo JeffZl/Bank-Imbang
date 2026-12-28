@@ -178,7 +178,7 @@ function CaseDetail({ item, answer }: { item: FraudCase; answer?: Partial<Answer
                 const content = (
                   <>
                     <span className="grid min-w-0">
-                      <span className="truncate">{transfer.to}</span>
+                      <span className="truncate">{transfer.toBank ? `${transfer.to}, ${transfer.toBank}` : transfer.to}</span>
                       <span className="text-xs text-muted-foreground">{dates.dateTime(transfer.at)}</span>
                     </span>
                     <span className="grid shrink-0 justify-items-end gap-1">

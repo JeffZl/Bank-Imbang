@@ -18,7 +18,11 @@ typedef SlipData = ({
   String time,
   String? reference,
   String note,
+  String noteLabel,
   String? expires,
+
+  /// How it was sent or paid. Null for a plain transfer here.
+  String? method,
   TransferStatus status,
 });
 
@@ -78,12 +82,13 @@ class Slip extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Column(
               children: [
+                if (data.method case final method?) DetailRow(t.slipMethod, method),
                 DetailRow(t.slipFee, data.fee == 0 ? t.free : formatRupiah(data.fee)),
                 DetailRow(t.slipTotal, formatRupiah(data.total), strong: true),
                 DetailRow(t.slipTime, data.time),
                 if (data.expires case final expires?) DetailRow(t.slipExpires, expires),
                 if (data.reference case final reference?) DetailRow(t.slipReference, reference),
-                if (data.note.isNotEmpty) DetailRow(t.slipNote, data.note),
+                if (data.note.isNotEmpty) DetailRow(data.noteLabel, data.note),
               ],
             ),
           ),

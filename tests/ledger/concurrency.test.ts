@@ -106,11 +106,20 @@ test("one journal is reversed only once, however many ask", async () => {
 
 test("thousands of random operations in parallel leave the books right", async () => {
   const bank = await bankWith(12, 5_000_000);
+  // Everyone gets a card, bills, a goal, and a weekly transfer that is due now.
+  await call(db, bank, "(select 1 from core.add_companies())");
+  for (const [i, a] of bank.accounts.entries()) {
+    await call(db, bank, `(select 1 from core.add_extras(${a.customer}, ${a.id}))`);
+    await call(db, bank, `core.create_goal('random-goal:${i}', ${a.customer}, 'Tujuan', 1000000)`);
+    await call(db, bank, `core.create_schedule('random-schedule:${i}', ${a.customer}, ${a.id}, 'internal', null,
+      '${bank.accounts[(i + 5) % 12].number}', ${1_000 + i}, '', 'weekly', (select business_date from core.banks where id = '${bank.id}'))`);
+  }
   // Each connection commits after every operation, like separate requests.
   const run = (worker: number) => `
     do $$
     declare
       ids bigint[] := array[${bank.accounts.map((a) => a.id)}];
+      customers bigint[] := array[${bank.accounts.map((a) => a.customer)}];
       numbers text[] := array['${bank.accounts.map((a) => a.number).join("','")}'];
       r jsonb; h record; x int; y int; amount bigint; pick float; done int := 0; refused int := 0;
     begin
@@ -120,7 +129,29 @@ test("thousands of random operations in parallel leave the books right", async (
       for i in 1 .. 500 loop
         x := 1 + floor(random() * 12); y := 1 + floor(random() * 12);
         amount := 1 + floor(random() * 900000); pick := random(); r := null;
-        if pick < 0.6 then
+        if pick < 0.12 then
+          r := core.send_transfer('random:${worker}:' || i, ids[x], case when random() < 0.6 then 'instant' else 'clearing' end,
+            'sungai', '7100000012', amount, '', 'system');
+        elsif pick < 0.2 then
+          -- In account order, like the simulator, though each answer is its own step.
+          select transfer_id into y from core.clearing_items where status = 'sent' order by random() limit 1;
+          if y is not null then perform core.answer_transfer(y, random() < 0.6); end if;
+        elsif pick < 0.21 then
+          perform core.send_batch('staff:1');
+        elsif pick < 0.25 then
+          r := core.receive_transfer('random:${worker}:' || i, numbers[y], amount, 'sungai', '7100000012', '', 'system');
+        elsif pick < 0.28 then
+          r := core.card_purchase('random:${worker}:' || i, customers[x], (array['kopi', 'toko', 'elektronik'])[1 + y % 3]);
+        elsif pick < 0.31 then
+          r := core.top_up('random:${worker}:' || i, customers[x], ids[x], 25000);
+        elsif pick < 0.33 then
+          r := core.pay_bill('random:${worker}:' || i, customers[x], (select id from core.bills where customer_id = customers[x] order by random() limit 1), ids[x]);
+        elsif pick < 0.4 then
+          r := core.move_goal('random:${worker}:' || i, customers[x], (select id from core.goals where customer_id = customers[x]), ids[x],
+            case when random() < 0.6 then 'in' else 'out' end, amount);
+        elsif pick < 0.41 then
+          perform core.run_schedules('staff:1');
+        elsif pick < 0.65 then
           r := core.transfer_internal('random:${worker}:' || i, ids[x], numbers[y], amount, '', 'system');
         elsif pick < 0.72 then
           r := core.post_request('random:${worker}:' || i, 'cash_deposit', 'DEP', array[
@@ -165,6 +196,20 @@ test("thousands of random operations in parallel leave the books right", async (
   // Both paths must really have been used.
   expect(done).toBeGreaterThan(1_500);
   expect(refused).toBeGreaterThan(100);
+  const [items] = await sql`select count(*) filter (where status = 'accepted')::int as accepted,
+    count(*) filter (where status = 'rejected')::int as rejected, count(*) filter (where status in ('waiting', 'sent'))::int as open
+    from core.clearing_items where bank_id = ${bank.id}`;
+  console.log(`other banks: ${items.accepted} accepted, ${items.rejected} rejected, ${items.open} still in clearing`);
+  expect(Math.min(items.accepted, items.rejected, items.open)).toBeGreaterThan(0);
+  const [kinds] = await sql`select count(*) filter (where kind = 'bill_payment')::int as bills, count(*) filter (where kind = 'card_purchase')::int as purchases,
+    count(*) filter (where kind = 'goal_in')::int as saved, count(*) filter (where kind = 'goal_out')::int as taken from core.journals where bank_id = ${bank.id}`;
+  console.log("everyday payments:", { ...kinds });
+  expect(Math.min(...Object.values(kinds))).toBeGreaterThan(0);
+  // One payment per bill and per scheduled date, however often it was tried.
+  const [twice] = await sql`select (select count(*) - count(distinct request_key) from core.transfers where bank_id = ${bank.id})::int as keys,
+    (select count(*) from core.transfers where bank_id = ${bank.id} and request_key like 'schedule:%')::int as scheduled`;
+  expect(twice.keys).toBe(0);
+  expect(twice.scheduled).toBeLessThanOrEqual(12);
   expect(await brokenChecks(bank)).toEqual([]);
   expect(Math.min(...(await balances(bank)))).toBeGreaterThanOrEqual(0);
 });
@@ -221,11 +266,12 @@ test("tellers and supervisors working at the same time leave every drawer right"
   );
   const [seen] = await sql`
     select count(*) filter (where status = 'closed')::int as closed,
-      (select count(distinct status)::int from core.approval_requests where bank_id = ${bank.id}) as outcomes
+      (select array_agg(distinct status) from core.approval_requests where bank_id = ${bank.id}) as outcomes
     from core.cash_drawers where bank_id = ${bank.id}`;
   console.log(`${totals.reduce((a, b) => a + b, 0)} steps at the counter, ${seen.closed} drawers closed`);
   expect(seen.closed).toBeGreaterThan(3);
-  expect(seen.outcomes).toBeGreaterThanOrEqual(3);
+  // What else happens, such as one left waiting, depends on who was faster.
+  expect(seen.outcomes).toEqual(expect.arrayContaining(["approved", "rejected"]));
   expect(await brokenChecks(bank)).toEqual([]);
 });
 

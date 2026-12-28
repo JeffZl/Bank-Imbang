@@ -35,7 +35,9 @@ class PreviewScreen extends StatelessWidget {
       time: '15/01/2026 10:42 WIB',
       reference: null,
       note: '',
+      noteLabel: '',
       expires: '15/01/2026 12:42 WIB',
+      method: null,
       status: TransferStatus.held,
     );
     const SlipData completed = (
@@ -47,7 +49,9 @@ class PreviewScreen extends StatelessWidget {
       time: '15/01/2026 11:08 WIB',
       reference: 'TRF-20260115-000517',
       note: 'Uang kos',
+      noteLabel: 'Catatan',
       expires: null,
+      method: null,
       status: TransferStatus.completed,
     );
     return ScreenBody(

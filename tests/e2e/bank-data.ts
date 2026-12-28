@@ -14,6 +14,8 @@ const pageOf: Record<string, string> = {
   ledger_entries: "ledger",
   journal: "journal",
   fraud_cases: "fraud",
+  clearing: "clearing",
+  scheduled_payments: "operations",
   audit_log: "audit",
 };
 
@@ -101,6 +103,12 @@ export const requests = [
     account: account(4, long, "frozen"),
     data: { reason: "Sudah dikonfirmasi lewat telepon" },
   }),
+  request(7, {
+    transferKind: "high_value",
+    fee: 25_000,
+    amount: 1_250_000_000,
+    to: { name: long, number: "7200000029", bank: "Bank Karang" },
+  }),
   request(4, {
     kind: "reversal",
     requestedBy: { kind: "staff", id: 6, name: "Dewi Anggraini", role: "finance" },
@@ -116,7 +124,7 @@ const decided = [
 ];
 
 const transfer = (id: number, status: Bank.Activity["status"]) => ({
-  id, amount: 24_000_000, at, status, to: long, posted: status === "completed",
+  id, amount: 24_000_000, at, status, to: long, toBank: id % 2 ? "Bank Karang" : null, posted: status === "completed",
 });
 export const fraudCase = (id: number, over: Partial<Bank.FraudCase> = {}): Bank.FraudCase => ({
   id,
@@ -164,10 +172,42 @@ const auditEntries = [
   entry(6, "journal.posted", { kind: "journal", id: 1, label: "DEP-20260115-000481" }, { kind: "cash_deposit", amount: 500_000 }),
   entry(7, "session.person", { kind: "staff", id: 2, label: "Bayu Adiputra", role: "teller" }),
   entry(8, "proof.finished", { kind: "proof", id: 1 }, { kind: "load", succeeded: 941, refused: 59 }),
+  entry(9, "schedules.run", { kind: "schedules", id: 0 }, { succeeded: 12, refused: 1 }),
+  entry(10, "limit.changed", who, { daily: 1_250_000_000 }, { daily: null }),
+  entry(11, "limit.changed", who, { daily: null }, { daily: 1_250_000_000 }),
+  entry(12, "card.limits", who, { each: 9_000_000, daily: 20_000_000 }, { each: 5_000_000, daily: 10_000_000 }),
   ...["request.approved", "request.rejected", "request.expired", "journal.reversed", "account.opened", "case.cleared", "case.frozen",
-    "customer.registered", "pin.locked", "pin.changed", "pin.reset", "device.added", "device.removed", "transfer.expired", "proof.started",
+    "customer.registered", "pin.locked", "pin.changed", "pin.reset", "device.added", "device.removed", "transfer.expired", "proof.started", "batch.sent", "transfer.asked", "card.blocked", "card.unblocked",
   ].map((action, i) => entry(20 + i, action, who)),
 ];
+
+export const clearingItem = (id: number, status: Bank.ClearingItem["status"], over: Partial<Bank.ClearingItem> = {}): Bank.ClearingItem => ({
+  id, status, kind: (["instant", "clearing", "high_value"] as const)[id % 3], amount: 1_250_000_000, fee: 2_500, from: account(1, long),
+  to: { name: long, number: "7300000044", bank: "Bank Rimba" }, createdAt: at, sentAt: status === "waiting" ? null : at,
+  answeredAt: status === "accepted" || status === "rejected" ? at : null, askedAt: null, askedBy: null, asking: false, batch: null,
+  journalId: 1, closingJournalId: null, ...over,
+});
+const clearing: Bank.Clearing = {
+  at, canAct: false, balance: 6_250_000_000, explained: 6_250_000_000,
+  open: [clearingItem(1, "stuck"), clearingItem(2, "sent", { asking: true }), clearingItem(3, "sent"), clearingItem(4, "waiting"), clearingItem(5, "waiting")],
+  closed: [clearingItem(6, "accepted"), clearingItem(7, "rejected")],
+  incoming: [{ id: 8, amount: 1_250_000_000, at, from: { name: long, number: "7100000088", bank: "Bank Sungai" }, to: account(1, long), journalId: 1 }],
+  batches: [{ id: 1, reference: "KLR-20260115-000001", at, items: 12, total: 11_250_000_000, by: { kind: "staff", id: 7, name: "Raden Ayu Kusumaningtyas", role: "operations" } }],
+};
+
+const schedule = (id: number, over: Partial<Bank.Schedule> = {}): Bank.Schedule => ({
+  id, kind: "internal", amount: 24_999_999, note: "", repeat: "monthly", nextDate: "2026-01-15", status: "active", lastDate: null, lastCode: null,
+  lastTransferId: null, from: account(1, long), to: { name: long, number: "1086548932", bank: null }, ...over,
+});
+const schedules: Bank.Schedules = {
+  at, date: "2026-01-15", canAct: false,
+  due: [schedule(1), schedule(2, { kind: "instant", to: { name: long, number: "7300000044", bank: "Bank Rimba" }, repeat: "once" })],
+  next: [schedule(3, { nextDate: "2026-02-28", kind: "clearing", to: { name: long, number: "7300000044", bank: "Bank Karang" } })],
+  ran: [
+    schedule(4, { lastDate: "2026-01-14", lastCode: "ok", lastTransferId: 1, repeat: "weekly", nextDate: "2026-01-21" }),
+    schedule(5, { lastDate: "2026-01-14", lastCode: "insufficient_funds", repeat: "once", nextDate: null, status: "finished" }),
+  ],
+};
 
 const drawer: Bank.Drawer = {
   id: 1,
@@ -215,6 +255,7 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
         ...(["supervisor", "teller", "finance", "customer_service", "fraud_officer"].includes(role) ? { requests: requests.slice(0, 2) } : {}),
         ...(role === "teller" ? { drawer } : {}),
         ...(role === "finance" ? { journalsToday: 27 } : {}),
+        ...(role === "operations" ? { waitingForBatch: 2, stuck: [clearingItem(1, "stuck")], schedulesDue: 3 } : {}),
         ...(role === "customer_service" ? { newAccounts: [account(1, long)] } : {}),
         ...(role === "fraud_officer" ? { frozen: [account(4, long, "frozen")], openCases: 1, cases: [fraudCase(1)] } : {}),
       }),
@@ -260,10 +301,16 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
         demoPin: true,
         openCase: ["fraud_officer", "supervisor", "auditor"].includes(role) ? 1 : null,
         dailyLeft: 100_000_000,
-        accounts: (["active", "frozen"] as const).map((status, id) => ({
+        ownLimit: 1_250_000_000,
+        card: {
+          number: "5356", expiresOn: "2029-01-15", status: "blocked", blockedBy: "staff", limitEach: 10_000_000, limitDaily: 20_000_000,
+          usedToday: 7_250_000, account: "1086548931",
+        },
+        accounts: (["active", "frozen", "active"] as const).map((status, id) => ({
           id,
           number: "1086548931",
-          product: id ? "current" : "savings",
+          product: (["savings", "current", "goal"] as const)[id],
+          goal: id === 2 ? "Liburan keluarga ke Bromo dan Banyuwangi" : null,
           status,
           ledger: 1_250_000_000,
           held: 50_000_000,
@@ -272,6 +319,7 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
         requests: requests.slice(0, 1),
         history: [
           { id: 1, at, action: "account.status", by: supervisor, account: "1086548931", after: { status: "frozen", reason: "Diminta nasabah" } },
+          { id: 4, at, action: "card.blocked", by: supervisor, account: null, after: { reason: "Kartu hilang di stasiun" } },
           { id: 3, at, action: "pin.changed", by: { kind: "customer", id: 1, name: long }, account: null, after: null },
           { id: 2, at, action: "customer.registered", by: { kind: "system" }, account: null, after: null },
         ],
@@ -326,6 +374,7 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
         ...row(1, "transfer"),
         approvedBy: supervisor,
         note: "Uang muka ruko",
+        clearing: { status: "rejected", bank: "Bank Karang", sent: null, closed: { id: 2, reference: "RTN-20260115-000482" } },
         reversalOf: null,
         reversedBy: null,
         reversal: role === "finance" ? "ok" : null,
@@ -351,6 +400,8 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
     review_count: () => ok({ expected: 492_415_000, counted: 100_000, difference: -492_315_000 }),
     fraud_cases: ({ p_open }) =>
       ok({ items: p_open ? [fraudCase(1)] : decidedCases, next: null, canDecide: role === "fraud_officer", rules: numbers, frozen: [account(4, long, "frozen")] }),
+    clearing: () => ok({ ...clearing, canAct: role === "operations" }),
+    scheduled_payments: () => ok({ ...schedules, canAct: role === "operations" }),
     audit_log: () => ok({ items: auditEntries, next: 99 }),
     proof: () => ok(proof),
     check_books: () =>

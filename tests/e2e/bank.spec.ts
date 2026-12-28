@@ -35,6 +35,12 @@ const pages: [number, string][] = [
   [person.finance, "/ledger/accounts/1020"],
   [person.finance, "/journals/1"],
   [person.operations, "/tasks"],
+  [person.operations, "/clearing"],
+  [person.operations, "/clearing?view=incoming"],
+  [person.supervisor, "/clearing?view=closed"],
+  [person.operations, "/operations"],
+  [person.auditor, "/operations"],
+  [person.supervisor, "/approvals?id=7"],
   // Not for this role: it says so and offers to switch.
   [person.operations, "/counter"],
   [person.operations, "/proof"],
@@ -236,6 +242,68 @@ test("customer service resets a PIN and asks to close an account", async ({ page
   await expect(page.getByText("The customer has no other active account")).toBeVisible();
   // Nobody but fraud, supervisors, and auditors hears about a case.
   await expect(page.getByText("A fraud case is waiting")).toHaveCount(0);
+});
+
+test("operations sends the batch, asks about silence, and receives money once", async ({ page, server }) => {
+  server.person = person.operations;
+  await setCookies(page, { locale: "en" });
+  let lost = true;
+  server.answer = (name) => {
+    if (name === "send_batch" || name === "ask_bank" || name === "settle_request") return { code: "ok" };
+    // The first answer is lost. The page asks what happened instead of sending again.
+    if (name === "simulate_incoming") return lost ? ((lost = false), null) : { code: "ok" };
+  };
+  await page.goto("/clearing");
+  await expect(page.getByText("Every rupiah in clearing belongs to a transfer.")).toBeVisible();
+  await page.getByRole("button", { name: "Send batch of Rp2.500.000.000" }).click();
+  await expect.poll(() => server.calls.filter((call) => call.name === "send_batch")).toHaveLength(1);
+  await page.getByRole("button", { name: "Ask again" }).click();
+  await expect.poll(() => server.calls.find((call) => call.name === "ask_bank")?.args).toEqual({ p_transfer: 1 });
+  await page.getByRole("link", { name: "Incoming" }).click();
+  await page.getByLabel("Receiving account number").fill("1086548931");
+  await page.getByRole("button", { name: "Receive the transfer" }).click();
+  await expect(page.getByText("The incoming transfer is posted.")).toBeVisible();
+  expect(server.calls.filter((call) => call.name === "simulate_incoming")).toHaveLength(1);
+  // Others may look, but not act.
+  server.person = person.auditor;
+  await page.goto("/clearing");
+  await expect(page.getByText("Only operations sends batches")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Send batch|Ask again/ })).toHaveCount(0);
+});
+
+test("operations runs what is due, and hears how it went", async ({ page, server }) => {
+  server.person = person.operations;
+  await setCookies(page, { locale: "en" });
+  server.answer = (name) => (name === "run_schedules" ? { code: "ok", done: 1, failed: 1, left: 0 } : undefined);
+  await page.goto("/tasks");
+  await expect(page.getByText("3 scheduled transfers today")).toBeVisible();
+  await page.getByRole("link", { name: "Open operations" }).click();
+  await page.getByRole("button", { name: "Run 2 transfers" }).click();
+  await expect(page.getByText("1 sent, 1 not sent.")).toBeVisible();
+  expect(server.calls.filter((call) => call.name === "run_schedules")).toHaveLength(1);
+  // Why the last one failed is in words, not a code.
+  await expect(page.getByText("Not enough balance. No money has moved.")).toBeVisible();
+  server.person = person.auditor;
+  await page.goto("/operations");
+  await expect(page.getByText("Only operations runs scheduled transfers.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Run/ })).toHaveCount(0);
+});
+
+test("customer service unblocks a card it blocked, with a reason", async ({ page, server }) => {
+  server.person = person.service;
+  await setCookies(page, { locale: "en" });
+  server.answer = (name) => (name === "block_customer_card" ? { code: "ok" } : undefined);
+  await page.goto("/customers/1");
+  await expect(page.getByText("Ends in 5356")).toBeVisible();
+  await page.getByRole("button", { name: "Unblock card" }).click();
+  await page.getByLabel("Reason for unblocking").fill("Card found again");
+  await page.getByRole("button", { name: "Unblock card" }).click();
+  await expect.poll(() => server.calls.find((call) => call.name === "block_customer_card")?.args)
+    .toEqual({ p_customer: 1, p_blocked: false, p_reason: "Card found again" });
+  server.person = person.teller;
+  await page.goto("/customers/1");
+  await expect(page.getByText("Ends in 5356")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unblock card" })).toHaveCount(0);
 });
 
 test("the audit log can be narrowed down", async ({ page, server }) => {

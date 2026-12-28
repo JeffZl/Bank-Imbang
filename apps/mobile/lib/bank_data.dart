@@ -29,6 +29,25 @@ class Account {
   final int minimum;
 }
 
+/// A sum put aside for one purpose. What is left and how far it is comes from
+/// the server.
+class Goal {
+  Goal.fromJson(Json json)
+    : id = json['id'] as int,
+      name = json['name'] as String,
+      target = json['target'] as int,
+      saved = json['saved'] as int,
+      left = json['left'] as int,
+      percent = json['percent'] as int;
+
+  final int id;
+  final String name;
+  final int target;
+  final int saved;
+  final int left;
+  final int percent;
+}
+
 class ActivityItem {
   ActivityItem.fromJson(Json json)
     : id = json['id'] as String,
@@ -67,7 +86,9 @@ class Home {
       channel = json['channel'] as String,
       available = json['available'] as int,
       unread = json['unread'] as int,
-      accounts = [for (final a in json['accounts'] as List) Account.fromJson(a as Json)],
+      accounts = accountsOf(json),
+      goals = goalsOf(json),
+      upcoming = [for (final u in json['upcoming'] as List? ?? const []) u as Json],
       recent = _items(json['recent']);
 
   /// When the server answered.
@@ -77,8 +98,20 @@ class Home {
   final int available;
   final int unread;
   final List<Account> accounts;
+  final List<Goal> goals;
+
+  /// Bills and scheduled transfers, soonest first.
+  final List<Json> upcoming;
   final List<ActivityItem> recent;
 }
+
+List<Account> accountsOf(Json json) => [
+  for (final a in json['accounts'] as List) Account.fromJson(a as Json),
+];
+
+List<Goal> goalsOf(Json json) => [
+  for (final g in json['goals'] as List? ?? const []) Goal.fromJson(g as Json),
+];
 
 /// Waits for a chosen person. Without one it stops here and asks nothing: the
 /// answer would reload the sandbox, which would ask again, without end.
@@ -211,6 +244,25 @@ final slipProvider = FutureProvider.autoDispose.family<Json, String>((ref, id) a
   return reply['slip'] as Json;
 });
 
+/// What one function of the server says about this customer.
+Future<Json> _ask(Ref ref, String function, [Json args = const {}]) async {
+  await readySandbox(ref);
+  final reply = await ref.read(bankProvider).call(function, args);
+  if (reply['code'] != 'ok') throw const ApiException(.failed);
+  return reply;
+}
+
+final billsProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'bills'));
+final goalsProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'goals'));
+final schedulesProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'schedules'));
+final cardProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'card'));
+final dailyLimitProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'daily_limit'));
+
+/// The code that others scan to pay into one account.
+final qrProvider = FutureProvider.autoDispose.family<Json, ({int account, int? amount})>(
+  (ref, code) => _ask(ref, 'my_qr', {'p_account': code.account, 'p_amount': code.amount}),
+);
+
 /// Opening the list marks everything in it as read.
 final notificationsProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
   await readySandbox(ref);
@@ -234,7 +286,12 @@ void refreshBankData(Ref ref) {
   ref.invalidate(activityProvider);
   ref
     ..invalidate(slipProvider)
-    ..invalidate(notificationsProvider);
+    ..invalidate(notificationsProvider)
+    ..invalidate(billsProvider)
+    ..invalidate(goalsProvider)
+    ..invalidate(schedulesProvider)
+    ..invalidate(cardProvider)
+    ..invalidate(dailyLimitProvider);
 }
 
 /// Loads new data when the server says that something changed.

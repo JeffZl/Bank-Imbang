@@ -10,7 +10,7 @@ import { Money, useCodeText, useDates, usePersonText, useProductText, useRequest
 import { StatusLabel } from "@/components/status-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { AccountRef, BankRequest } from "@/lib/bank";
+import type { AccountRef, BankRequest, OtherParty } from "@/lib/bank";
 import { formatRupiah } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -80,6 +80,19 @@ function AccountLine({ label, account }: { label: string; account: AccountRef })
   );
 }
 
+/** A recipient at another bank has no page here. */
+function OtherLine({ label, party }: { label: string; party: OtherParty }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-semibold">{party.name}</p>
+      <p className="text-xs text-muted-foreground tabular-nums">
+        {party.bank} {party.number}
+      </p>
+    </div>
+  );
+}
+
 /** One request with everything needed to decide it. */
 export function RequestDetail({ request, canDecide }: { request: BankRequest; canDecide: boolean }) {
   const t = useTranslations("Requests");
@@ -87,8 +100,10 @@ export function RequestDetail({ request, canDecide }: { request: BankRequest; ca
   const dates = useDates();
   const person = usePersonText();
   const codeText = useCodeText();
+  const methods = useTranslations("Transfers");
   const { title, why } = text(request);
-  const { from, to, account, data } = request;
+  const { from, to, account, data, transferKind } = request;
+  const elsewhere = transferKind && transferKind !== "internal";
   const source = from ?? account;
   return (
     <Panel>
@@ -104,12 +119,14 @@ export function RequestDetail({ request, canDecide }: { request: BankRequest; ca
         <div className="grid gap-3 border-b p-4">
           {source ? <AccountLine label={t(from ? "from" : "account")} account={source} /> : null}
           {source && to ? <ArrowDown aria-hidden className="size-4 text-primary" /> : null}
-          {to ? <AccountLine label={t("to")} account={to} /> : null}
+          {to ? "bank" in to ? <OtherLine label={t("to")} party={to} /> : <AccountLine label={t("to")} account={to} /> : null}
         </div>
       ) : null}
       <div className="border-b p-4">
         <Details
           rows={[
+            [t("method"), elsewhere ? methods(transferKind) : null],
+            [t("fee"), elsewhere && request.fee ? <Money value={request.fee} /> : null],
             [t("note"), request.note],
             [t(request.kind === "reversal" ? "reversalReason" : "requestReason"), data.reason],
             [

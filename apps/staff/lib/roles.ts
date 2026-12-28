@@ -22,6 +22,8 @@ export const pageRoles = {
   ledger: ["finance", "auditor"],
   journal: ["finance", "teller", "supervisor", "customer_service", "fraud_officer", "loan_officer", "operations", "auditor"],
   fraud: ["fraud_officer", "supervisor", "auditor"],
+  clearing: ["operations", "finance", "supervisor", "auditor"],
+  operations: ["operations", "auditor"],
   proof: roles,
   audit: ["auditor"],
   register: ["customer_service"],

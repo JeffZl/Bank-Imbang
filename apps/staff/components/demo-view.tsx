@@ -141,7 +141,7 @@ export function DemoView() {
               <iframe
                 title={t("phone")}
                 src={`${phoneUrl}/#/join/${ready.code}`}
-                allow="web-share; clipboard-write"
+                allow="web-share; clipboard-write; camera"
                 className="size-full rounded-md border bg-surface"
               />
             ) : (

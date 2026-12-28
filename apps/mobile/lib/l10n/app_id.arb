@@ -22,8 +22,6 @@
   "statusExpired": "Kedaluwarsa",
   "statusFrozen": "Dibekukan",
   "loading": "Memuat",
-  "notReadyTitle": "Fitur ini belum tersedia",
-  "notReadyBody": "Fitur ini belum ada di versi ini.",
   "errorTitle": "Transfer gagal",
   "errorBody": "Uang Anda tidak berkurang.",
   "retry": "Coba lagi",
@@ -258,26 +256,20 @@
     }
   },
   "unknownTitle": "Status belum diketahui",
-  "unknownBody": "Koneksi terputus sebelum ada jawaban untuk transfer {amount} ke {name}. Kami sedang memeriksa hasilnya. Tunggu sampai statusnya jelas.",
+  "unknownBody": "Koneksi terputus sebelum ada jawaban untuk {what}. Kami sedang memeriksa hasilnya. Tunggu sampai statusnya jelas.",
   "@unknownBody": {
     "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "name": {
+      "what": {
         "type": "String"
       }
     }
   },
   "checkNow": "Periksa sekarang",
   "notSentTitle": "Transfer tidak terkirim",
-  "notSentBody": "Permintaan untuk mengirim {amount} ke {name} tidak sampai ke bank dan sudah dibatalkan. Uang Anda tidak berkurang.",
+  "notSentBody": "Permintaan {what} tidak sampai ke bank dan sudah dibatalkan. Uang Anda tidak berkurang.",
   "@notSentBody": {
     "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "name": {
+      "what": {
         "type": "String"
       }
     }
@@ -286,7 +278,7 @@
   "done": "Selesai",
   "close": "Tutup",
   "errInvalidNumber": "Nomor rekening salah. Periksa lagi angkanya.",
-  "errRecipientNotFound": "Rekening tidak ditemukan di Bank Imbang.",
+  "errRecipientNotFound": "Rekening ini tidak ada di bank yang dipilih.",
   "errRecipientNotActive": "Rekening penerima tidak aktif.",
   "errSameAccount": "Ini rekening Anda sendiri. Pilih penerima lain.",
   "errDailyLimit": "Melebihi batas harian. Sisa hari ini {amount}.",
@@ -451,5 +443,608 @@
   "simulateBody": "Bank lebih berhati-hati dengan perangkat yang belum dikenal. Jadikan perangkat ini baru, lalu kirim transfer besar.",
   "simulateNewDevice": "Simulasikan perangkat baru",
   "kindClosing": "Penutupan rekening",
-  "newDeviceTitle": "Perangkat ini dianggap baru"
+  "newDeviceTitle": "Perangkat ini dianggap baru",
+  "errAmountTooSmall": "Paling sedikit {amount} untuk cara ini.",
+  "@errAmountTooSmall": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "errAmountTooLarge": "Paling banyak {amount} sekali kirim.",
+  "@errAmountTooLarge": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "errOutsideHours": "Nilai Besar hanya bisa dikirim pukul {opens} sampai {closes} WIB.",
+  "@errOutsideHours": {
+    "placeholders": {
+      "opens": {
+        "type": "String"
+      },
+      "closes": {
+        "type": "String"
+      }
+    }
+  },
+  "demoRecipients": "Coba bank lain",
+  "demoRecipientsBody": "Bank-bank ini fiktif. Setiap penerima menunjukkan akhir yang berbeda.",
+  "demoAccept": "Diterima dalam hitungan detik",
+  "demoSlow": "Lambat, sekitar satu menit",
+  "demoReject": "Ditolak, uang kembali",
+  "demoSilent": "Tidak menjawab, staf harus menanyakan",
+  "transferMethod": "Cara kirim",
+  "kindInstant": "Instan",
+  "kindClearing": "Kliring",
+  "kindHighValue": "Nilai Besar",
+  "methodDetail": "Biaya {fee}. {arrival}.",
+  "@methodDetail": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      },
+      "arrival": {
+        "type": "String"
+      }
+    }
+  },
+  "methodFrom": "Mulai {amount}, pukul {opens} sampai {closes} WIB",
+  "@methodFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "opens": {
+        "type": "String"
+      },
+      "closes": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivalSeconds": "Dalam hitungan detik",
+  "arrivalBatch": "Setelah batch berikutnya dikirim",
+  "methodMaximum": "Paling banyak {amount} sekali kirim",
+  "@methodMaximum": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "processingTitle": "Transfer sedang diproses",
+  "processingSent": "Uang sudah keluar dari saldo Anda dan menunggu jawaban {bank}. Tidak perlu mengirim lagi.",
+  "@processingSent": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "processingBatch": "Uang sudah keluar dari saldo Anda dan akan dikirim ke {bank} bersama batch berikutnya. Tidak perlu mengirim lagi.",
+  "@processingBatch": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "refusedTitle": "Ditolak bank tujuan",
+  "refusedBody": "{amount}, termasuk biaya, sudah kembali ke saldo Anda.",
+  "@refusedBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "kindReturn": "Uang kembali, transfer ke {name}",
+  "@kindReturn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "slipMethod": "Cara kirim",
+  "notifDelivered": "{name} sudah menerima {amount} dari Anda.",
+  "@notifDelivered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRefused": "Bank tujuan menolak transfer ke {name}. {amount}, termasuk biaya, sudah kembali ke saldo Anda.",
+  "@notifRefused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "whatTransfer": "transfer {amount} ke {name}",
+  "@whatTransfer": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatSchedule": "transfer terjadwal {amount} ke {name}",
+  "@whatSchedule": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatBill": "pembayaran {amount} ke {name}",
+  "@whatBill": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatTopUp": "pulsa {amount} di {name}",
+  "@whatTopUp": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatPurchase": "belanja {amount} di {name}",
+  "@whatPurchase": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatGoalIn": "menabung {amount} untuk {name}",
+  "@whatGoalIn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatGoalOut": "mengambil {amount} dari {name}",
+  "@whatGoalOut": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notSentOther": "Permintaan tidak terkirim",
+  "failedOther": "Tidak berhasil",
+  "doneBill": "Pembayaran berhasil",
+  "donePurchase": "Belanja berhasil",
+  "doneGoalIn": "Uang sudah ditabung",
+  "doneGoalOut": "Uang sudah kembali ke rekening",
+  "doneGoalClose": "Tujuan sudah ditutup",
+  "doneSchedule": "Transfer terjadwal sudah dibuat",
+  "workingAmount": "Memproses {amount}",
+  "@workingAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pinPromptPay": "Untuk membayar {amount} ke {name}",
+  "@pinPromptPay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payReview": "Periksa sebelum lanjut",
+  "payAmount": "Bayar {amount}",
+  "@payAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "bills": "Tagihan",
+  "billsUnpaid": "Belum dibayar",
+  "billsPaid": "Sudah dibayar",
+  "billsNone": "Semua tagihan sudah dibayar.",
+  "billElectricity": "Listrik",
+  "billAccount": "Rekening tagihan",
+  "billNumber": "Nomor pelanggan",
+  "billDue": "Paling lambat {date}",
+  "@billDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "company": "Perusahaan",
+  "topUp": "Pulsa",
+  "topUpBody": "Untuk nomor simulasi {number} di {company}. Tidak ada nomor telepon asli di sini.",
+  "@topUpBody": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "company": {
+        "type": "String"
+      }
+    }
+  },
+  "kindBill": "Bayar {name}",
+  "@kindBill": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kindPurchase": "Belanja di {name}",
+  "@kindPurchase": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kindGoalIn": "Menabung untuk {name}",
+  "@kindGoalIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kindGoalOut": "Diambil dari {name}",
+  "@kindGoalOut": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errBillPaid": "Tagihan ini sudah dibayar.",
+  "errOwnLimit": "Melebihi batas harian yang Anda pasang. Sisa hari ini {amount}.",
+  "@errOwnLimit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "schedules": "Transfer terjadwal",
+  "scheduleNew": "Buat jadwal",
+  "scheduleNone": "Belum ada jadwal",
+  "scheduleNoneBody": "Kirim uang otomatis sekali, tiap minggu, atau tiap bulan.",
+  "scheduleRuns": "Petugas operasional menjalankan jadwal hari ini dari website staf.",
+  "scheduleEnded": "Sudah berakhir",
+  "scheduleRepeat": "Seberapa sering",
+  "repeatOnce": "Sekali",
+  "repeatWeekly": "Setiap minggu",
+  "repeatMonthly": "Setiap bulan",
+  "repeatMonthlyNote": "Setiap bulan. Tanggal 31 menjadi hari terakhir di bulan yang lebih pendek.",
+  "scheduleFirst": "Tanggal pertama",
+  "scheduleNext": "Berikutnya",
+  "scheduleAfter": "Setelah itu",
+  "scheduleOn": "Berikutnya {date}",
+  "@scheduleOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleLast": "Terakhir {date}",
+  "@scheduleLast": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleLastOk": "terkirim",
+  "scheduleLastFailed": "tidak terkirim",
+  "scheduleCancelled": "Dibatalkan",
+  "scheduleCancel": "Batalkan jadwal ke {name}",
+  "@scheduleCancel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleCancelTitle": "Batalkan jadwal ini?",
+  "scheduleCancelBody": "{amount} ke {name} tidak akan dikirim lagi. Uang yang sudah terkirim tidak berubah.",
+  "@scheduleCancelBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleKeep": "Tetap jalankan",
+  "scheduleConfirm": "Batalkan jadwal",
+  "scheduleCreate": "Jadwalkan {amount}",
+  "@scheduleCreate": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "schedulePin": "Untuk menjadwalkan {amount} ke {name}",
+  "@schedulePin": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errTooLargeToSchedule": "Transfer terjadwal harus di bawah {amount}.",
+  "@errTooLargeToSchedule": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "errInvalidDate": "Pilih tanggal dari hari ini sampai satu tahun ke depan.",
+  "errTooManySchedules": "Jadwal sudah terlalu banyak. Batalkan salah satu dulu.",
+  "notifSchedulePaid": "Transfer terjadwal {amount} ke {name} sudah dijalankan.",
+  "@notifSchedulePaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifScheduleFailed": "Transfer terjadwal {amount} ke {name} tidak terkirim. {reason}",
+  "@notifScheduleFailed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleLimitReached": "Batas harian sudah tercapai.",
+  "goals": "Tujuan menabung",
+  "goalNew": "Buat tujuan",
+  "goalNone": "Belum ada tujuan",
+  "goalNoneBody": "Sisihkan uang untuk satu tujuan, terpisah dari saldo sehari-hari.",
+  "goalName": "Nama tujuan",
+  "goalTarget": "Target",
+  "goalSaved": "Terkumpul",
+  "goalLeft": "Kurang",
+  "goalProgress": "{percent}% dari {target}",
+  "@goalProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAdd": "Tabung",
+  "goalTake": "Ambil",
+  "goalClose": "Tutup tujuan",
+  "goalCloseBody": "Semua uang di tujuan ini kembali ke rekening Anda, lalu tujuannya ditutup.",
+  "goalAddAmount": "Tabung {amount}",
+  "@goalAddAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "goalTakeAmount": "Ambil {amount}",
+  "@goalTakeAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "goalPinIn": "Untuk menabung {amount} ke {name}",
+  "@goalPinIn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "goalPinOut": "Untuk mengambil {amount} dari {name}",
+  "@goalPinOut": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "goalPinClose": "Untuk menutup {name}",
+  "@goalPinClose": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "toAccount": "Ke rekening",
+  "errTooManyGoals": "Tujuan sudah lima. Tutup salah satu dulu.",
+  "errNameRequired": "Beri nama tujuan ini.",
+  "errGoalNotFound": "Tujuan ini sudah ditutup.",
+  "cardActive": "Aktif",
+  "cardBlocked": "Diblokir",
+  "cardName": "Kartu debit virtual",
+  "cardNumber": "Nomor kartu",
+  "cardExpires": "Berlaku sampai {date}",
+  "@cardExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardNotReal": "Nomor ini sengaja dibuat salah, jadi tidak bisa dipakai di toko mana pun.",
+  "cardAccount": "Uang diambil dari",
+  "cardLimitEach": "Batas sekali belanja",
+  "cardLimitDaily": "Batas belanja per hari",
+  "cardUsed": "Terpakai hari ini",
+  "cardBlock": "Blokir kartu",
+  "cardUnblock": "Buka blokir",
+  "cardBlockedBody": "Kartu tidak bisa dipakai belanja. Uang di rekening Anda tetap aman.",
+  "cardBlockedByBank": "Layanan nasabah memblokir kartu ini. Hanya mereka yang bisa membukanya lagi.",
+  "cardUnblocked": "Kartu bisa dipakai lagi",
+  "cardNone": "Belum ada kartu",
+  "cardNoneBody": "Nasabah ini belum punya kartu.",
+  "cardLimits": "Ubah batas",
+  "cardLimitsSaved": "Batas kartu sudah diubah",
+  "cardLimitMaximum": "Paling banyak {amount}",
+  "@cardLimitMaximum": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tryPurchase": "Coba belanja",
+  "tryPurchaseBody": "Pilih toko fiktif. Tokonya meminta uang lewat kartu Anda, tanpa PIN.",
+  "cardUsedFor": "Kartu",
+  "errCardBlocked": "Kartu ini diblokir.",
+  "errCardLimitEach": "Melebihi batas sekali belanja, {amount}.",
+  "@errCardLimitEach": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "errCardLimitDaily": "Melebihi batas belanja hari ini. Sisa {amount}.",
+  "@errCardLimitDaily": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "errInvalidLimit": "Batas harian harus lebih dari Rp0 dan tidak lebih kecil dari batas sekali belanja.",
+  "errLimitTooHigh": "Batas terlalu tinggi. Paling banyak {each} sekali belanja dan {daily} per hari.",
+  "@errLimitTooHigh": {
+    "placeholders": {
+      "each": {
+        "type": "String"
+      },
+      "daily": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCardBlocked": "Layanan nasabah memblokir kartu Anda.",
+  "notifCardUnblocked": "Layanan nasabah membuka blokir kartu Anda.",
+  "dailyLimit": "Batas harian saya",
+  "dailyLimitBody": "Batas ini berlaku untuk semua transfer, QR, dan tagihan. Kartu punya batas sendiri.",
+  "dailyLimitNow": "Batas sekarang",
+  "dailyLimitOff": "Tidak dipasang",
+  "dailyLimitUsed": "Terpakai hari ini",
+  "dailyLimitBank": "Batas bank untuk transfer sesama Imbang",
+  "dailyLimitNew": "Batas baru per hari",
+  "dailyLimitSave": "Pasang batas",
+  "dailyLimitRemove": "Matikan batas",
+  "dailyLimitSaved": "Batas harian sudah diubah",
+  "settingSavedBody": "Perubahan berlaku mulai sekarang.",
+  "ownLeft": "Sisa batas harian Anda {amount}",
+  "@ownLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "qrMine": "Kode QR saya",
+  "qrMineBody": "Orang lain memindai kode ini untuk mengirim uang ke Anda.",
+  "qrNotReal": "Hanya untuk aplikasi Bank Imbang. Ini bukan QRIS.",
+  "qrAmount": "Jumlah (opsional)",
+  "qrApply": "Buat kode",
+  "qrImage": "Kode QR untuk rekening {number}",
+  "@qrImage": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "qrPay": "Bayar dengan QR",
+  "qrScanTitle": "Pindai kode QR",
+  "qrType": "Atau ketik kodenya",
+  "qrNoCamera": "Kamera tidak bisa dipakai",
+  "qrNoCameraBody": "Izinkan kamera di pengaturan, atau ketik teks di bawah kode QR.",
+  "errInvalidQr": "Ini bukan kode Bank Imbang. Kode kami dimulai dengan IMBANG:",
+  "upcoming": "Pembayaran berikutnya",
+  "qrCopy": "Salin kode",
+  "qrCopied": "Kode disalin"
 }

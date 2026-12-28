@@ -33,6 +33,9 @@ class FakeBank implements BankServer {
 
   /// The status of a slip that is opened or loaded again.
   String slipStatus = 'completed';
+
+  /// Set for a transfer to another bank: waiting, sent, accepted, or rejected.
+  String? clearing;
   Json? startReply;
 
   /// Holds back the answer to a transfer until it completes.
@@ -41,13 +44,46 @@ class FakeBank implements BankServer {
   final sent = <Json>[];
   final events = StreamController<String?>.broadcast();
   final _keys = <String, Json>{};
-  Json? _late;
+  (String, Json)? _late;
+
+  /// Everything that carries a key.
+  static const _money = {
+    'request_transfer',
+    'create_schedule',
+    'pay_bill',
+    'top_up',
+    'try_purchase',
+    'move_goal',
+  };
+
+  /// Null for a customer without a card.
+  Json? card = {
+    'number': '0000001481915356',
+    'expiresOn': '2029-01-15',
+    'status': 'active',
+    'blockedBy': null,
+    'limitEach': 5000000,
+    'limitDaily': 10000000,
+    'usedToday': 38000,
+    'account': '1084880218',
+  };
+  int? dailyLimit;
+  bool billPaid = false;
+  bool scheduleActive = true;
+  int saved = 1250000;
+  bool hasGoal = true;
 
   final people = [
     {'id': 1, 'name': 'Budi Santoso'},
     {'id': 2, 'name': 'Sari Wijaya'},
   ];
-  static const sari = {'id': 7, 'name': 'Sari Wijaya', 'number': '1058568088'};
+  static const sari = {'id': 7, 'name': 'Sari Wijaya', 'number': '1058568088', 'bank': null};
+  static const elsewhere = {
+    'id': 8,
+    'name': 'Raden Ayu Kusumaningtyas Wulandari',
+    'number': '7100000012',
+    'bank': 'sungai',
+  };
 
   String get channel => '$bank:customer:$person';
 
@@ -58,27 +94,27 @@ class FakeBank implements BankServer {
   Future<Json> call(String function, Json args) async {
     calls.add(function);
     if (offline) throw const ApiException(.offline);
-    if (function == 'request_transfer') {
+    if (_money.contains(function)) {
       switch (fault) {
         case .none:
           break;
         case .requestLost:
           throw const ApiException(.offline);
         case .answerLost:
-          _transfer(args);
+          _answer(function, args);
           throw const ApiException(.offline);
         case .late:
-          _late = args;
+          _late = (function, args);
           throw const ApiException(.offline);
       }
     }
     final reply = _answer(function, args);
-    if (function == 'request_transfer') await gate?.future;
+    if (_money.contains(function)) await gate?.future;
     return reply;
   }
 
   /// The delayed request reaches the bank after all.
-  Json deliverLate() => _transfer(_late!);
+  Json deliverLate() => _answer(_late!.$1, _late!.$2);
 
   Json _answer(String function, Json args) => switch (function) {
     'session_state' =>
@@ -115,6 +151,17 @@ class FakeBank implements BankServer {
       'available': available,
       'unread': unread,
       'accounts': accounts,
+      'goals': goals,
+      'upcoming': [
+        {
+          'kind': 'schedule',
+          'id': 1,
+          'name': elsewhere['name'],
+          'amount': 24999999,
+          'date': '2026-01-15',
+        },
+        {'kind': 'bill', 'id': 1, 'name': 'Listrik Contoh', 'amount': 201500, 'date': '2026-01-20'},
+      ],
       'recent': [item(1, party: 'Sari Wijaya'), item(2, incoming: true, status: 'completed')],
     },
     'activity' => {
@@ -129,24 +176,177 @@ class FakeBank implements BankServer {
       'code': 'ok',
       'at': '2026-01-15T03:42:00Z',
       'accounts': accounts,
-      'recipients': [sari],
+      'recipients': [sari, elsewhere],
+      'banks': [
+        {'code': 'sungai', 'name': 'Bank Sungai'},
+        {'code': 'karang', 'name': 'Bank Karang'},
+        {'code': 'rimba', 'name': 'Bank Rimba'},
+      ],
+      'kinds': [
+        {'kind': 'instant', 'fee': 2500, 'minimum': null, 'maximum': 250000000, 'open': true},
+        {'kind': 'clearing', 'fee': 2900, 'minimum': null, 'maximum': 1000000000, 'open': true},
+        {
+          'kind': 'high_value',
+          'fee': 25000,
+          'minimum': 100000000,
+          'maximum': null,
+          'open': false,
+          'opensAt': '08:00',
+          'closesAt': '16:00',
+        },
+      ],
+      'demoRecipients': [
+        for (final (i, outcome) in ['accept', 'slow', 'reject', 'silent'].indexed)
+          {
+            'bank': const ['sungai', 'karang', 'rimba', 'rimba'][i],
+            'number': '710000001$i',
+            'name': 'Okta Rahayu',
+            'outcome': outcome,
+          },
+      ],
       'dailyLimit': 100000000,
       'dailyLeft': 100000000,
+      'ownLeft': dailyLimit,
+      'today': '2026-01-15',
       'reviewFrom': 25000000,
     },
     'find_recipient' =>
-      args['p_number'] == sari['number'] ? {'code': 'ok', ...sari} : {'code': 'invalid_number'},
+      args['p_bank'] == null && args['p_number'] == sari['number']
+          ? {'code': 'ok', ...sari}
+          : args['p_bank'] == 'sungai' && args['p_number'] == elsewhere['number']
+          ? {'code': 'ok', ...elsewhere}
+          : {'code': 'invalid_number'},
     'review_transfer' =>
       (args['p_amount'] as int) > available
           ? {'code': 'insufficient_funds', 'available': available}
+          : args['p_kind'] == 'high_value'
+          ? {'code': 'outside_hours', 'opensAt': '08:00', 'closesAt': '16:00'}
           : {
               'code': 'ok',
-              'fee': 0,
-              'total': args['p_amount'],
+              'fee': _fee(args),
+              'total': (args['p_amount'] as int) + _fee(args),
               'review': (args['p_amount'] as int) >= 25000000,
               'name': sari['name'],
             },
     'request_transfer' => _transfer(args),
+    'my_qr' => {
+      'code': 'ok',
+      'text': 'IMBANG:1084880218${args['p_amount'] == null ? '' : ':${args['p_amount']}'}',
+      'number': '1084880218',
+      'amount': args['p_amount'],
+      'name': 'Raden Ayu Kusumaningtyas Wulandari',
+    },
+    'read_qr' => switch (args['p_text']) {
+      'IMBANG:1058568088' => {'code': 'ok', ...sari, 'amount': null},
+      'IMBANG:1058568088:75000' => {'code': 'ok', ...sari, 'amount': 75000},
+      _ => {'code': 'invalid_qr'},
+    },
+    'review_schedule' =>
+      (args['p_amount'] as int) >= 25000000
+          ? {'code': 'too_large_to_schedule', 'below': 25000000}
+          : {
+              'code': 'ok',
+              'fee': _fee(args),
+              'total': (args['p_amount'] as int) + _fee(args),
+              'name': sari['name'],
+              'dates': ['2026-01-31', '2026-02-28', '2026-03-31'],
+            },
+    'create_schedule' => _once(args, () => {'code': 'ok', 'scheduleId': 9}),
+    'schedules' => {
+      'code': 'ok',
+      'items': [
+        for (final (i, code) in [null, 'ok', 'insufficient_funds'].indexed)
+          {
+            'id': i + 1,
+            'kind': i == 0 ? 'instant' : 'internal',
+            'amount': 24999999,
+            'note': i == 0 ? 'Uang sewa kos bulanan' : '',
+            'repeat': const ['monthly', 'weekly', 'once'][i],
+            'nextDate': i < 2 && scheduleActive ? '2026-01-31' : null,
+            'status': i == 2
+                ? 'finished'
+                : scheduleActive
+                ? 'active'
+                : 'cancelled',
+            'lastDate': code == null ? null : '2026-01-14',
+            'lastCode': code,
+            'lastTransferId': code == 'ok' ? 4 : null,
+            'to': i == 0 ? {...elsewhere, 'bank': 'Bank Sungai'} : sari,
+          },
+      ],
+    },
+    'cancel_schedule' => () {
+      scheduleActive = false;
+      return {'code': 'ok'};
+    }(),
+    'bills' => {
+      'code': 'ok',
+      'accounts': accounts,
+      'unpaid': [
+        if (!billPaid) bill(1, 'Listrik Contoh', 'electricity', 199000, 2500),
+        bill(2, 'Kampus Contoh', 'account', 1300000, 1000),
+      ],
+      'paid': [
+        if (billPaid) {...bill(1, 'Listrik Contoh', 'electricity', 199000, 2500), 'transferId': 5},
+      ],
+      'topUp': {
+        'company': 'Seluler Contoh',
+        'number': 'SC-205385',
+        'choices': [
+          for (final amount in [25000, 50000, 100000, 200000])
+            {'amount': amount, 'fee': 0, 'total': amount},
+        ],
+      },
+    },
+    'pay_bill' => _once(args, () {
+      billPaid = true;
+      return _pay(201500, 'bill', 'Listrik Contoh');
+    }),
+    'top_up' => _once(args, () => _pay(args['p_amount'] as int, 'bill', 'Seluler Contoh')),
+    'card' => {
+      'code': 'ok',
+      'card': card,
+      'name': 'Raden Ayu Kusumaningtyas Wulandari',
+      'maxEach': 10000000,
+      'maxDaily': 20000000,
+      'shops': [
+        {'code': 'kopi', 'name': 'Kopi Contoh', 'price': 38000},
+        {'code': 'elektronik', 'name': 'Elektronik Contoh', 'price': 7250000},
+      ],
+    },
+    'block_card' => _setCard({'status': 'blocked', 'blockedBy': 'customer'}),
+    'unblock_card' =>
+      _pin(args['p_pin'] as String) ?? _setCard({'status': 'active', 'blockedBy': null}),
+    'set_card_limits' =>
+      (args['p_each'] as int) > 10000000
+          ? {'code': 'limit_too_high', 'maxEach': 10000000, 'maxDaily': 20000000}
+          : _pin(args['p_pin'] as String) ??
+                _setCard({'limitEach': args['p_each'], 'limitDaily': args['p_daily']}),
+    'try_purchase' => _once(
+      args,
+      () => args['p_shop'] == 'kopi'
+          ? _pay(38000, 'card', 'Kopi Contoh')
+          : {'code': 'card_limit_each', 'maximum': 5000000},
+    ),
+    'goals' => {'code': 'ok', 'goals': goals, 'accounts': accounts, 'maximum': 5},
+    'create_goal' => () {
+      hasGoal = true;
+      return {'code': 'ok', 'goalId': 1};
+    }(),
+    'move_goal' => _once(args, () => _moveGoal(args)),
+    'daily_limit' => {
+      'code': 'ok',
+      'limit': dailyLimit,
+      'used': 499000,
+      'left': dailyLimit,
+      'bankLimit': 100000000,
+    },
+    'set_daily_limit' =>
+      _pin(args['p_pin'] as String) ??
+          () {
+            dailyLimit = args['p_limit'] as int?;
+            return {'code': 'ok'};
+          }(),
     'settle_transfer' => _keys.putIfAbsent(args['p_key'] as String, () => {'code': 'not_sent'}),
     'check_pin' => _pin(args['p_pin'] as String) ?? {'code': 'ok'},
     'change_pin' => _change(args),
@@ -167,7 +367,7 @@ class FakeBank implements BankServer {
     },
     'slip' => {
       'code': 'ok',
-      'slip': slip(sent.lastOrNull?['p_amount'] as int? ?? 150000, slipStatus),
+      'slip': slip(sent.lastOrNull?['p_amount'] as int? ?? 150000, slipStatus, clearing: clearing),
     },
     'read_notifications' => {
       'code': 'ok',
@@ -179,6 +379,8 @@ class FakeBank implements BankServer {
           'transfer_approved',
           'transfer_rejected',
           'transfer_returned',
+          'transfer_delivered',
+          'transfer_refused',
         ].indexed)
           {
             'id': i,
@@ -191,6 +393,27 @@ class FakeBank implements BankServer {
             'slip': 't1',
             'at': '2026-01-15T03:42:00Z',
             'unread': kind == 'transfer_received',
+          },
+        for (final (i, (kind, reason)) in [
+          ('schedule_paid', 'ok'),
+          ('schedule_failed', 'insufficient_funds'),
+          ('schedule_failed', 'own_limit'),
+          ('card_blocked', null),
+          ('card_unblocked', null),
+        ].indexed)
+          {
+            'id': 20 + i,
+            'kind': kind,
+            'data': {
+              if (reason != null) ...{
+                'name': 'Raden Ayu Kusumaningtyas Wulandari',
+                'amount': 24999999,
+                'reason': reason,
+              },
+            },
+            'slip': reason == 'ok' ? 't1' : null,
+            'at': '2026-01-15T03:42:00Z',
+            'unread': false,
           },
       ],
     },
@@ -246,15 +469,107 @@ class FakeBank implements BankServer {
     if (_keys[key] case final first?) return first;
     if (_pin(args['p_pin'] as String) case final refusal?) return refusal;
     final amount = args['p_amount'] as int;
-    available -= amount;
+    available -= amount + _fee(args);
     sent.add(args);
     final held = amount >= 25000000;
+    if (args['p_kind'] != 'internal' && !held) {
+      clearing ??= args['p_kind'] == 'clearing' ? 'waiting' : 'sent';
+      slipStatus = 'processing';
+      return _keys[key] = {
+        'code': 'ok',
+        'transferId': sent.length,
+        'slip': slip(amount, 'processing', clearing: clearing),
+      };
+    }
     return _keys[key] = {
       'code': held ? 'held' : 'ok',
       'transferId': sent.length,
       'slip': slip(amount, held ? 'held' : 'completed'),
     };
   }
+
+  /// The first answer to a key is the only one. A wrong PIN is not an answer.
+  Json _once(Json args, Json Function() carryOut) {
+    final key = args['p_key'] as String;
+    if (_keys[key] case final first?) return first;
+    if (args.containsKey('p_pin')) {
+      if (_pin(args['p_pin'] as String) case final refusal?) return refusal;
+    }
+    sent.add(args);
+    return _keys[key] = carryOut();
+  }
+
+  Json _pay(int total, String kind, String name) {
+    available -= total;
+    return {
+      'code': 'ok',
+      'transferId': 5,
+      'journalId': 50,
+      'slip': {
+        ...slip(total, 'completed'),
+        'id': 't5',
+        'to': {'name': name, 'number': '1096108319', 'bank': null},
+        'transferKind': kind,
+        'note': kind == 'bill' ? 'LC-205385' : '',
+      },
+    };
+  }
+
+  Json _moveGoal(Json args) {
+    final action = args['p_action'] as String;
+    final amount = args['p_amount'] as int? ?? saved;
+    if (action != 'in' && amount > saved) return {'code': 'insufficient_funds'};
+    available += action == 'in' ? -amount : amount;
+    saved += action == 'in' ? amount : -amount;
+    if (action == 'close') hasGoal = false;
+    return {
+      'code': 'ok',
+      'journalId': 60,
+      'slip': {
+        ...slip(amount, 'completed'),
+        'id': 'j60',
+        'kind': action == 'in' ? 'goal_in' : 'goal_out',
+      }..remove('transferKind'),
+    };
+  }
+
+  Json _setCard(Json values) {
+    card = {...card!, ...values};
+    return {'code': 'ok'};
+  }
+
+  List<Json> get goals => [
+    if (hasGoal)
+      {
+        'id': 1,
+        'name': 'Liburan keluarga ke Bromo dan Banyuwangi',
+        'target': 5000000,
+        'saved': saved,
+        'left': 5000000 - saved,
+        'percent': saved * 100 ~/ 5000000,
+        'accountId': 9,
+        'number': '1038235535',
+        'status': 'active',
+      },
+  ];
+
+  static Json bill(int id, String company, String kind, int amount, int fee) => {
+    'id': id,
+    'company': company,
+    'kind': kind,
+    'number': 'LC-205385',
+    'amount': amount,
+    'fee': fee,
+    'total': amount + fee,
+    'dueDate': '2026-01-20',
+    'transferId': null,
+  };
+
+  static int _fee(Json args) => switch (args['p_kind']) {
+    'instant' => 2500,
+    'clearing' => 2900,
+    _ => 0,
+  };
 
   List<Json> get accounts => [
     {
@@ -269,16 +584,22 @@ class FakeBank implements BankServer {
     },
   ];
 
-  static Json slip(int amount, String status) => {
+  static Json slip(int amount, String status, {String? clearing}) => {
     'id': 't1',
     'kind': 'transfer',
     'status': status,
     'direction': 'out',
     'from': {'name': 'Budi Santoso', 'number': '1084880218'},
-    'to': {'name': 'Raden Ayu Kusumaningtyas Wulandari', 'number': '1058568088'},
+    'to': {
+      'name': 'Raden Ayu Kusumaningtyas Wulandari',
+      'number': '1058568088',
+      'bank': clearing == null ? null : 'Bank Sungai',
+    },
+    'transferKind': clearing == null ? 'internal' : 'instant',
+    'clearing': clearing,
     'amount': amount,
-    'fee': 0,
-    'total': amount,
+    'fee': clearing == null ? 0 : 2500,
+    'total': clearing == null ? amount : amount + 2500,
     'note': 'Uang muka ruko',
     'at': '2026-01-15T03:42:00Z',
     'reference': status == 'held' ? null : 'TRF-20260115-000482',

@@ -11,13 +11,11 @@ import '../messages.dart';
 import '../money.dart';
 import '../theme/theme.dart';
 import '../transfer.dart';
+import '../widgets/amount_field.dart';
 import '../widgets/async_body.dart';
-import '../widgets/flow_page.dart';
 import '../widgets/layout.dart';
-import '../widgets/pin_pad.dart';
-import '../widgets/slip_view.dart';
+import '../widgets/money_flow.dart';
 import '../widgets/states.dart';
-import 'home_screen.dart';
 
 final _optionsProvider = FutureProvider.autoDispose<Json>((ref) async {
   await readySandbox(ref);
@@ -26,13 +24,20 @@ final _optionsProvider = FutureProvider.autoDispose<Json>((ref) async {
   return reply;
 });
 
-typedef _Recipient = ({String name, String number});
+/// "bank" is the other bank's code and "bankName" its name. Null: an account here.
+typedef _Recipient = ({String name, String number, String? bank, String? bankName});
 
-enum _Step { recipient, amount, review, pin }
+/// What a scanned code says: who is paid, and maybe how much.
+typedef ScannedRecipient = ({String name, String number, int? amount});
 
 /// Recipient, amount, review, PIN, result. One main action at a time.
 class TransferScreen extends ConsumerStatefulWidget {
-  const TransferScreen({super.key});
+  const TransferScreen({this.scanned, this.scheduled = false, super.key});
+
+  final ScannedRecipient? scanned;
+
+  /// Sets up a transfer for later instead of sending one now.
+  final bool scheduled;
 
   @override
   ConsumerState<TransferScreen> createState() => _TransferScreenState();
@@ -43,19 +48,33 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
   final _amount = TextEditingController();
   final _note = TextEditingController();
 
-  _Step _step = .recipient;
   bool _busy = false;
 
   /// Why the current step was refused.
   Json? _refusal;
+
+  /// Null while it is being chosen, which is the first step.
   _Recipient? _recipient;
+
+  /// The bank of the number being typed.
+  String? _bank;
+
+  /// How it travels to another bank.
+  String _kind = 'instant';
   int? _from;
 
-  /// The server's answer for the review screen: fee, total, arrival.
-  Json? _review;
+  /// For a scheduled one.
+  String _repeat = 'monthly';
+  String? _date;
 
-  /// Made once per reviewed transfer, and kept when the PIN was wrong.
-  String? _key;
+  @override
+  void initState() {
+    super.initState();
+    if (widget.scanned case final scanned?) {
+      _recipient = (name: scanned.name, number: scanned.number, bank: null, bankName: null);
+      if (scanned.amount case final amount?) _amount.text = typedRupiah(amount);
+    }
+  }
 
   @override
   void dispose() {
@@ -65,19 +84,9 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
     super.dispose();
   }
 
-  int get _rupiah => int.tryParse(_amount.text.replaceAll('.', '')) ?? 0;
+  String get _sentAs => _recipient?.bank == null ? 'internal' : _kind;
 
-  void _go(_Step step) => setState(() {
-    _step = step;
-    _refusal = null;
-  });
-
-  void _back() => switch (_step) {
-    .recipient => leaveFlow(context),
-    .amount => _go(.recipient),
-    .review => _go(.amount),
-    .pin => _go(.review),
-  };
+  int get _rupiah => rupiahOf(_amount);
 
   /// Asks the server, shows its refusal, or continues with its answer.
   Future<void> _ask(String function, Json args, void Function(Json reply) onOk) async {
@@ -102,135 +111,181 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
   void _checkNumber(Json options) {
     final accounts = options['accounts'] as List;
     // With one account, sending to it can only be a mistake.
-    if (accounts.length == 1 && (accounts.single as Json)['number'] == _number.text) {
+    if (_bank == null &&
+        accounts.length == 1 &&
+        (accounts.single as Json)['number'] == _number.text) {
       setState(() => _refusal = const {'code': 'same_account'});
       return;
     }
-    _ask('find_recipient', {'p_number': _number.text}, (reply) {
-      _recipient = (name: reply['name'] as String, number: reply['number'] as String);
-      _step = .amount;
+    _ask('find_recipient', {'p_number': _number.text, 'p_bank': _bank}, (reply) {
+      _recipient = _known({...reply, 'bank': _bank}, options);
     });
   }
 
-  void _checkAmount() => _ask(
-    'review_transfer',
-    {'p_from': _from, 'p_to_number': _recipient!.number, 'p_amount': _rupiah},
-    (reply) {
-      _review = reply;
-      _key = newTransferKey();
-      _step = .review;
-    },
-  );
-
-  Future<void> _send(String pin) async {
-    final reply = await ref
-        .read(transferProvider.notifier)
-        .send(
-          PendingTransfer(
-            key: _key!,
-            from: _from!,
-            number: _recipient!.number,
-            name: _recipient!.name,
-            amount: _rupiah,
-            note: _note.text.trim(),
-          ),
-          pin,
-        );
-    // Only these come back to the PIN. Every other answer has its own view.
-    const again = {'wrong_pin', 'pin_locked', 'failed'};
-    if (mounted) setState(() => _refusal = again.contains(reply['code']) ? reply : null);
+  /// From one of the server's lists, or its answer to a number.
+  _Recipient _known(Json json, Json options) {
+    final bank = json['bank'] as String?;
+    return (
+      name: json['name'] as String,
+      number: json['number'] as String,
+      bank: bank,
+      bankName: bank == null ? null : _bankNames(options)[bank],
+    );
   }
 
-  void _finish() {
-    ref.read(transferProvider.notifier).dismiss();
-    context.go('/home');
+  Map<String, String> _bankNames(Json options) => {
+    for (final b in options['banks'] as List) (b as Json)['code'] as String: b['name'] as String,
+  };
+
+  void _choose(_Recipient recipient) => setState(() {
+    _recipient = recipient;
+    _refusal = null;
+  });
+
+  Json get _what => {
+    'p_from': _from,
+    'p_to_number': _recipient!.number,
+    'p_amount': _rupiah,
+    'p_kind': _sentAs,
+    'p_bank': _recipient!.bank,
+  };
+
+  void _checkAmount(void Function(MoneyDraft) review) => widget.scheduled
+      ? _ask('review_schedule', {
+          ..._what,
+          'p_repeat': _repeat,
+          'p_date': _date,
+        }, (reply) => review(_schedule(reply)))
+      : _ask('review_transfer', _what, (reply) => review(_transfer(reply)));
+
+  List<Widget> _details(L10n t, Json review) {
+    final fee = review['fee'] as int;
+    return [
+      DetailRow(t.recipient, _recipient!.name, strong: true),
+      DetailRow(t.accountNumber, _recipient!.number),
+      DetailRow(t.bank, _recipient!.bankName ?? t.appName),
+      if (_recipient!.bank != null) DetailRow(t.transferMethod, methodName(t, _kind)),
+      const Divider(height: 16),
+      DetailRow(t.amountLabel, formatRupiah(_rupiah)),
+      DetailRow(t.slipFee, fee == 0 ? t.free : formatRupiah(fee)),
+      DetailRow(t.slipTotal, formatRupiah(review['total'] as int), strong: true),
+    ];
+  }
+
+  MoneyDraft _transfer(Json review) {
+    final t = L10n.of(context);
+    final needsReview = review['review'] as bool;
+    final (amount, name) = (_rupiah, _recipient!.name);
+    final note = _note.text.trim();
+    final args = {..._what, 'p_note': note};
+    return MoneyDraft(
+      heading: t.reviewTitle,
+      rows: [
+        ..._details(t, review),
+        DetailRow(t.arrival, needsReview ? t.arrivalReview : _arrival(t, _sentAs)),
+        if (note.isNotEmpty) DetailRow(t.slipNote, note),
+      ],
+      notice: needsReview
+          ? StateMessage(kind: .waiting, title: t.arrivalReview, body: t.reviewNotice)
+          : null,
+      button: t.sendAmount(formatRupiah(amount)),
+      prompt: t.pinPrompt(formatRupiah(amount), name),
+      request: (key) => MoneyRequest(
+        key: key,
+        action: .transfer,
+        amount: amount,
+        name: name,
+        function: 'request_transfer',
+        args: args,
+      ),
+    );
+  }
+
+  MoneyDraft _schedule(Json review) {
+    final t = L10n.of(context);
+    final (amount, name) = (_rupiah, _recipient!.name);
+    final note = _note.text.trim();
+    final args = {..._what, 'p_note': note, 'p_repeat': _repeat, 'p_date': _date};
+    final dates = [for (final d in review['dates'] as List) formatDate(context, d as String)];
+    return MoneyDraft(
+      heading: t.payReview,
+      rows: [
+        ..._details(t, review),
+        const Divider(height: 16),
+        DetailRow(t.scheduleRepeat, repeatName(t, _repeat)),
+        DetailRow(t.scheduleFirst, dates.first),
+        if (dates.length > 1) DetailRow(t.scheduleAfter, dates.skip(1).join('\n')),
+        if (note.isNotEmpty) DetailRow(t.slipNote, note),
+      ],
+      button: t.scheduleCreate(formatRupiah(amount)),
+      prompt: t.schedulePin(formatRupiah(amount), name),
+      request: (key) => MoneyRequest(
+        key: key,
+        action: .schedule,
+        amount: amount,
+        name: name,
+        function: 'create_schedule',
+        args: args,
+      ),
+    );
+  }
+
+  Future<void> _pickDate(String today) async {
+    final first = DateTime.parse(today);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.parse(_date ?? today),
+      firstDate: first,
+      lastDate: DateTime(first.year, first.month, first.day + 365),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _date = picked.toIso8601String().substring(0, 10);
+      _refusal = null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
-    final transfer = ref.watch(transferProvider);
-    final state = transfer.value;
-    if (state == null) {
-      return FlowPage(
-        title: t.transfer,
-        children: [
-          AsyncBody(
-            value: transfer,
-            onRetry: () => ref.invalidate(transferProvider),
-            builder: (_) => const SizedBox.shrink(),
-          ),
-        ],
-      );
-    }
-
-    if (state.sending) {
-      return PopScope(
-        canPop: false,
-        child: FlowPage(title: t.transfer, canGoBack: false, children: [_Sending(state.pending!)]),
-      );
-    }
-    if (state.pending case final pending?) {
-      // Leaving is fine: the home screen keeps showing it.
-      return FlowPage(title: t.transfer, children: [_Unknown(pending)]);
-    }
-    if ((state.transfer, state.result) case (final sent?, final result?)) {
-      return PopScope(
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) ref.read(transferProvider.notifier).dismiss();
-        },
-        child: FlowPage(
-          title: t.transfer,
-          onBack: _finish,
-          children: [_Result(sent, result, onDone: _finish)],
-        ),
-      );
-    }
-
     final options = ref.watch(_optionsProvider);
-    return PopScope(
-      canPop: _step == .recipient,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _back();
-      },
-      child: FlowPage(
-        title: t.transfer,
-        onBack: _back,
-        children: [
-          AsyncBody(
-            value: options,
-            onRetry: () => ref.invalidate(_optionsProvider),
-            rows: 5,
-            builder: (options) => _buildStep(t, options),
-          ),
-        ],
+    return MoneyFlow(
+      title: widget.scheduled ? t.scheduleNew : t.transfer,
+      onDone: () => context.go('/home'),
+      onBack: _recipient == null
+          ? null
+          : () => setState(() {
+              _recipient = null;
+              _refusal = null;
+            }),
+      builder: (review) => AsyncBody(
+        value: options,
+        onRetry: () => ref.invalidate(_optionsProvider),
+        rows: 5,
+        builder: (options) => _buildStep(t, options, review),
       ),
     );
   }
 
-  Widget _buildStep(L10n t, Json options) {
+  Widget _buildStep(L10n t, Json options, void Function(MoneyDraft) review) {
     final online = ref.watch(onlineProvider);
-    final accounts = [for (final a in options['accounts'] as List) Account.fromJson(a as Json)];
+    final accounts = accountsOf(options);
     _from ??= accounts.firstOrNull?.id;
+    _date ??= options['today'] as String?;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 20,
       children: [
         Semantics(
           header: true,
-          child: Text(switch (_step) {
-            .recipient => t.recipientTitle,
-            .amount => t.amountTitle,
-            .review => t.reviewTitle,
-            .pin => t.pinTitle,
-          }, style: context.text.titleLarge),
+          child: Text(
+            _recipient == null ? t.recipientTitle : t.amountTitle,
+            style: context.text.titleLarge,
+          ),
         ),
-        ...switch (_step) {
-          .recipient => _recipientStep(t, options, online),
-          .amount => _amountStep(t, options, accounts, online),
-          .review => _reviewStep(t, online),
-          .pin => _pinStep(t, online),
-        },
+        ..._recipient == null
+            ? _recipientStep(t, options, online)
+            : _amountStep(t, options, accounts, online, review),
       ],
     );
   }
@@ -239,7 +294,22 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
 
   List<Widget> _recipientStep(L10n t, Json options, bool online) {
     final recipients = [for (final r in options['recipients'] as List) r as Json];
+    final banks = _bankNames(options);
     return [
+      DropdownButtonFormField<String?>(
+        initialValue: _bank,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: t.bank),
+        items: [
+          DropdownMenuItem(child: Text(t.appName)),
+          for (final MapEntry(key: code, value: name) in banks.entries)
+            DropdownMenuItem(value: code, child: Text(name)),
+        ],
+        onChanged: (code) => setState(() {
+          _bank = code;
+          _refusal = null;
+        }),
+      ),
       TextField(
         controller: _number,
         autofocus: recipients.isEmpty,
@@ -269,7 +339,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                       ListTile(
                         title: Text(recipient['name'] as String, style: context.text.bodyLarge),
                         subtitle: Text(
-                          recipient['number'] as String,
+                          '${banks[recipient['bank']] ?? t.appName}  ${recipient['number']}',
                           style: context.text.bodySmall!.money.copyWith(
                             color: context.colors.mutedText,
                           ),
@@ -283,118 +353,157 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                                   'p_id': recipient['id'],
                                 }, (_) => ref.invalidate(_optionsProvider)),
                         ),
-                        onTap: () => setState(() {
-                          _recipient = (
-                            name: recipient['name'] as String,
-                            number: recipient['number'] as String,
-                          );
-                          _step = .amount;
-                          _refusal = null;
-                        }),
+                        onTap: () => _choose(_known(recipient, options)),
                       ),
                     ],
                   ],
                 ),
               ),
       ),
+      Section(
+        title: t.demoRecipients,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Text(t.demoRecipientsBody, style: context.text.bodyMedium),
+            Panel(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final (i, demo)
+                      in (options['demoRecipients'] as List).cast<Json>().indexed) ...[
+                    if (i > 0) const Divider(),
+                    ListTile(
+                      title: Text(switch (demo['outcome']) {
+                        'slow' => t.demoSlow,
+                        'reject' => t.demoReject,
+                        'silent' => t.demoSilent,
+                        _ => t.demoAccept,
+                      }, style: context.text.bodyLarge),
+                      subtitle: Text(
+                        '${demo['name']}, ${banks[demo['bank']]}',
+                        style: context.text.bodySmall!.copyWith(color: context.colors.mutedText),
+                      ),
+                      onTap: () => _choose(_known(demo, options)),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     ];
   }
 
-  List<Widget> _amountStep(L10n t, Json options, List<Account> accounts, bool online) {
+  String _arrival(L10n t, String kind) => switch (kind) {
+    'internal' => t.arrivalNow,
+    'clearing' => t.arrivalBatch,
+    _ => t.arrivalSeconds,
+  };
+
+  List<Widget> _amountStep(
+    L10n t,
+    Json options,
+    List<Account> accounts,
+    bool online,
+    void Function(MoneyDraft) review,
+  ) {
     final from = accounts.where((a) => a.id == _from).firstOrNull;
+    final kinds = [
+      for (final k in (options['kinds'] as List).cast<Json>())
+        // Always needs a supervisor, so it cannot run by itself.
+        if (!widget.scheduled || k['kind'] != 'high_value') k,
+    ];
+    final ownLeft = options['ownLeft'] as int?;
+    final maximum = kinds.where((k) => k['kind'] == _sentAs).firstOrNull?['maximum'] as int?;
     return [
       _RecipientCard(_recipient!),
-      if (accounts.length > 1)
-        Choices<int?>(
-          title: t.fromAccount,
-          value: _from,
+      AccountChoices(
+        accounts: accounts,
+        value: _from,
+        onChanged: (id) => setState(() {
+          _from = id;
+          _refusal = null;
+        }),
+      ),
+      if (_recipient!.bank != null)
+        Choices<String>(
+          title: t.transferMethod,
+          value: _kind,
           options: {
-            for (final a in accounts)
-              a.id: '${productName(t, a.product)} ${a.number}\n${formatRupiah(a.available)}',
+            for (final kind in kinds)
+              kind['kind'] as String: [
+                methodName(t, kind['kind'] as String),
+                t.methodDetail(
+                  formatRupiah(kind['fee'] as int),
+                  _arrival(t, kind['kind'] as String),
+                ),
+                if (kind['minimum'] case final int minimum)
+                  t.methodFrom(
+                    formatRupiah(minimum),
+                    kind['opensAt'] as String,
+                    kind['closesAt'] as String,
+                  ),
+              ].join('\n'),
           },
-          onChanged: (id) => setState(() {
-            _from = id;
+          onChanged: (kind) => setState(() {
+            _kind = kind;
             _refusal = null;
           }),
         ),
-      TextField(
+      AmountField(
         controller: _amount,
         autofocus: true,
-        keyboardType: TextInputType.number,
-        inputFormatters: [_RupiahFormatter()],
-        style: context.text.titleLarge!.money,
-        decoration: InputDecoration(
-          labelText: t.amountLabel,
-          prefixText: 'Rp',
-          errorText: _message,
-          helperText: [
-            if (from != null) '${t.availableBalance} ${formatRupiah(from.available)}',
-            t.dailyLeft(formatRupiah(options['dailyLeft'] as int)),
-          ].join('\n'),
-        ),
-        onChanged: (_) => setState(() => _refusal = null),
+        error: _message,
+        helper: [
+          if (from != null) '${t.availableBalance} ${formatRupiah(from.available)}',
+          // The bank's daily limit is for accounts here. The others have one per
+          // transfer. The customer's own limit covers all of them.
+          if (_recipient!.bank == null)
+            t.dailyLeft(formatRupiah(options['dailyLeft'] as int))
+          else if (maximum != null)
+            t.methodMaximum(formatRupiah(maximum)),
+          if (_recipient!.bank != null && ownLeft != null) t.ownLeft(formatRupiah(ownLeft)),
+        ].join('\n'),
+        onChanged: () => setState(() => _refusal = null),
       ),
+      if (widget.scheduled) ...[
+        Choices<String>(
+          title: t.scheduleRepeat,
+          value: _repeat,
+          options: {'once': t.repeatOnce, 'weekly': t.repeatWeekly, 'monthly': t.repeatMonthlyNote},
+          onChanged: (repeat) => setState(() => _repeat = repeat),
+        ),
+        Section(
+          title: t.scheduleFirst,
+          child: OutlinedButton.icon(
+            onPressed: () => _pickDate(options['today'] as String),
+            icon: const Icon(Icons.calendar_today_outlined),
+            label: Text(formatDate(context, _date!)),
+          ),
+        ),
+      ],
       TextField(
         controller: _note,
         inputFormatters: [LengthLimitingTextInputFormatter(100)],
         decoration: InputDecoration(labelText: t.noteLabel),
       ),
       FilledButton(
-        onPressed: _busy || !online || _rupiah == 0 ? null : _checkAmount,
+        onPressed: _busy || !online || _rupiah == 0 ? null : () => _checkAmount(review),
         child: Text(_busy ? t.loading : t.next),
       ),
     ];
   }
-
-  List<Widget> _reviewStep(L10n t, bool online) {
-    final review = _review!;
-    final needsReview = review['review'] as bool;
-    final fee = review['fee'] as int;
-    return [
-      Panel(
-        child: Column(
-          children: [
-            DetailRow(t.recipient, _recipient!.name, strong: true),
-            DetailRow(t.accountNumber, _recipient!.number),
-            DetailRow(t.bank, t.appName),
-            const Divider(height: 16),
-            DetailRow(t.amountLabel, formatRupiah(_rupiah)),
-            DetailRow(t.slipFee, fee == 0 ? t.free : formatRupiah(fee)),
-            DetailRow(t.slipTotal, formatRupiah(review['total'] as int), strong: true),
-            DetailRow(t.arrival, needsReview ? t.arrivalReview : t.arrivalNow),
-            if (_note.text.trim().isNotEmpty) DetailRow(t.slipNote, _note.text.trim()),
-          ],
-        ),
-      ),
-      if (needsReview) StateMessage(kind: .waiting, title: t.arrivalReview, body: t.reviewNotice),
-      FilledButton(
-        onPressed: online ? () => _go(.pin) : null,
-        child: Text(t.sendAmount(formatRupiah(_rupiah))),
-      ),
-    ];
-  }
-
-  List<Widget> _pinStep(L10n t, bool online) => [
-    Text(t.pinPrompt(formatRupiah(_rupiah), _recipient!.name), style: context.text.bodyLarge),
-    PinPad(onDone: _send, enabled: online, message: online ? _message : t.needConnection),
-  ];
 }
 
-/// Dots while typing: 1250000 becomes 1.250.000.
-class _RupiahFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final digits = newValue.text.replaceAll(RegExp('[^0-9]'), '');
-    // Twelve digits is far above any limit and still an exact number.
-    if (digits.length > 12) return oldValue;
-    final amount = int.tryParse(digits);
-    final text = amount == null || amount == 0 ? '' : formatRupiah(amount).substring(2);
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-  }
-}
+/// How often a scheduled transfer runs.
+String repeatName(L10n t, String repeat) => switch (repeat) {
+  'once' => t.repeatOnce,
+  'weekly' => t.repeatWeekly,
+  _ => t.repeatMonthly,
+};
 
 class _RecipientCard extends StatelessWidget {
   const _RecipientCard(this.recipient);
@@ -414,118 +523,11 @@ class _RecipientCard extends StatelessWidget {
             locale: const Locale('id'),
           ),
           Text(
-            '${L10n.of(context).appName}  ${recipient.number}',
+            '${recipient.bankName ?? L10n.of(context).appName}  ${recipient.number}',
             style: context.text.bodySmall!.money.copyWith(color: context.colors.mutedText),
           ),
         ],
       ),
     ),
   );
-}
-
-class _Sending extends StatelessWidget {
-  const _Sending(this.transfer);
-
-  final PendingTransfer transfer;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Column(
-      spacing: 20,
-      children: [
-        const SizedBox(height: 40),
-        const CircularProgressIndicator(),
-        Text(
-          L10n.of(context).sendingAmount(formatRupiah(transfer.amount)),
-          textAlign: TextAlign.center,
-          style: context.text.titleMedium,
-        ),
-      ],
-    ),
-  );
-}
-
-/// No answer came. Says so, checks by itself, and never offers to send again.
-class _Unknown extends ConsumerWidget {
-  const _Unknown(this.transfer);
-
-  final PendingTransfer transfer;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = L10n.of(context);
-    return StateMessage(
-      kind: .waiting,
-      title: t.unknownTitle,
-      body: t.unknownBody(formatRupiah(transfer.amount), transfer.name),
-      action: OutlinedButton(
-        onPressed: ref.read(transferProvider.notifier).settle,
-        child: Text(t.checkNow),
-      ),
-    );
-  }
-}
-
-class _Result extends ConsumerWidget {
-  const _Result(this.transfer, this.result, {required this.onDone});
-
-  final PendingTransfer transfer;
-  final Json result;
-  final VoidCallback onDone;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = L10n.of(context);
-    var slip = result['slip'] as Json?;
-    // The decision may arrive while this screen is still open.
-    if (result['code'] == 'held' && slip != null) {
-      slip = ref.watch(slipProvider(slip['id'] as String)).value ?? slip;
-    }
-    final done = FilledButton(onPressed: onDone, child: Text(t.done));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 20,
-      children: switch (result['code']) {
-        'ok' || 'held' => [
-          Semantics(
-            header: true,
-            liveRegion: true,
-            child: Text(switch (slip?['status']) {
-              'rejected' => t.rejectedTitle,
-              'expired' => t.expiredTitle,
-              'returned' => t.returnedTitle,
-              'held' => t.heldTitle,
-              _ => result['code'] == 'ok' || slip != null ? t.doneTitle : t.heldTitle,
-            }, style: context.text.titleLarge),
-          ),
-          if (const {'rejected', 'expired', 'returned'}.contains(slip?['status']))
-            Text(t.moneyBack, style: context.text.bodyMedium)
-          else if (slip?['expiresAt'] case final String until)
-            Text(
-              t.heldBody(formatDateTime(context, DateTime.parse(until))),
-              style: context.text.bodyMedium,
-            ),
-          if (slip != null) SlipView(slip),
-          done,
-        ],
-        'not_sent' => [
-          StateMessage(
-            kind: .error,
-            title: t.notSentTitle,
-            body: t.notSentBody(formatRupiah(transfer.amount), transfer.name),
-          ),
-          done,
-        ],
-        _ => [
-          StateMessage(
-            kind: .error,
-            title: t.errorTitle,
-            body: '${replyMessage(context, result)} ${t.errorBody}',
-          ),
-          done,
-        ],
-      },
-    );
-  }
 }

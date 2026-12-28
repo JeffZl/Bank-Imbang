@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Loaded, Page, Panel, Section } from "@/components/bank/page";
 import { RequestList } from "@/components/bank/requests";
+import { Items } from "@/components/bank/clearing-page";
 import { CaseList } from "@/components/bank/fraud-page";
 import { Money, useDates, useProductText } from "@/components/bank/text";
 import { useBank } from "@/components/bank/use-bank";
@@ -68,7 +69,22 @@ export function HomePage() {
                 <Accounts accounts={home.frozen} empty={t("noFrozen")} />
               </Section>
             ) : null}
-            {home.role === "loan_officer" || home.role === "operations" ? (
+            {home.stuck ? (
+              <Section title={t("stuck", { count: home.stuck.length })}>
+                {home.stuck.length === 0 ? (
+                  <StateMessage kind="empty" title={t("noStuck")} body={t("noStuckBody")} />
+                ) : (
+                  <Items items={home.stuck} canAsk />
+                )}
+              </Section>
+            ) : null}
+            {home.waitingForBatch !== undefined ? (
+              <Line text={t("waitingForBatch", { count: home.waitingForBatch })} href="/clearing" action={t("openClearing")} />
+            ) : null}
+            {home.schedulesDue !== undefined ? (
+              <Line text={t("schedulesDue", { count: home.schedulesDue })} href="/operations" action={t("openOperations")} />
+            ) : null}
+            {home.role === "loan_officer" ? (
               <StateMessage kind="empty" title={t("nothingTitle")} body={t("nothingBody", { role: roles(home.role) })} />
             ) : null}
           </div>

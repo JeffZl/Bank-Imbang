@@ -29,6 +29,11 @@ const styles = {
   open: { icon: CircleCheck, className: "bg-success-subtle text-success" },
   counting: { icon: Hourglass, className: "bg-waiting-subtle text-waiting" },
   cleared: { icon: CircleCheck, className: "bg-success-subtle text-success" },
+  waiting: { icon: Hourglass, className: "bg-waiting-subtle text-waiting" },
+  sent: { icon: LoaderCircle, className: "bg-waiting-subtle text-waiting" },
+  stuck: { icon: CircleX, className: "bg-destructive-subtle text-destructive" },
+  accepted: { icon: CircleCheck, className: "bg-success-subtle text-success" },
+  blocked: { icon: CircleX, className: "bg-destructive-subtle text-destructive" },
   frozen: { icon: Snowflake, className: "bg-destructive-subtle text-destructive" },
 } satisfies Record<string, { icon: LucideIcon; className: string }>;
 

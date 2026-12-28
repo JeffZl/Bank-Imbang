@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../api.dart';
 import '../dates.dart';
 import '../l10n/l10n.dart';
+import '../messages.dart';
 import '../theme/theme.dart';
 import 'brand.dart';
 import 'slip.dart';
@@ -20,7 +21,7 @@ SlipData slipData(BuildContext context, Json json) {
     final data = json[side] as Json;
     return (
       name: data['name'] as String? ?? t.bankCash,
-      bank: t.appName,
+      bank: data['bank'] as String? ?? t.appName,
       account: data['number'] as String? ?? '',
     );
   }
@@ -34,8 +35,16 @@ SlipData slipData(BuildContext context, Json json) {
     time: formatDateTime(context, DateTime.parse(json['at'] as String)),
     reference: json['reference'] as String?,
     note: json['note'] as String,
+    // A bill's note is the customer's number at the company.
+    noteLabel: json['transferKind'] == 'bill' ? t.billNumber : t.slipNote,
     expires: switch (json['expiresAt']) {
       final String at => formatDateTime(context, DateTime.parse(at)),
+      _ => null,
+    },
+    method: switch (json['transferKind']) {
+      final String kind when const {'instant', 'clearing', 'high_value'}.contains(kind) =>
+        methodName(t, kind),
+      'card' => t.cardUsedFor,
       _ => null,
     },
     status: TransferStatus.values.byName(json['status'] as String),

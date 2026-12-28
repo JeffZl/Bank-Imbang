@@ -9,6 +9,7 @@ import { Details, Field, Loaded, Panel } from "@/components/bank/page";
 import { useCodeText, useDates, useLineText, usePersonText } from "@/components/bank/text";
 import { useBank } from "@/components/bank/use-bank";
 import { Slip } from "@/components/slip";
+import { StatusLabel } from "@/components/status-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Journal, JournalLine } from "@/lib/bank";
@@ -66,6 +67,17 @@ function JournalCard({ journal, compact }: { journal: Journal; compact: boolean 
             [t("createdBy"), person(journal.by)],
             [t("approvedBy"), journal.approvedBy ? person(journal.approvedBy) : null],
             [t("note"), journal.note],
+            [
+              t("otherBank"),
+              journal.clearing ? (
+                <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                  {journal.clearing.bank}
+                  <StatusLabel status={journal.clearing.status} />
+                </span>
+              ) : null,
+            ],
+            [t("clearingSent"), link(journal.clearing?.sent ?? null)],
+            [t("clearingClosed"), link(journal.clearing?.closed ?? null)],
             [t("reversalOf"), link(journal.reversalOf)],
             [t("reversedBy"), link(journal.reversedBy)],
           ]}

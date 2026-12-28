@@ -31,3 +31,7 @@ String formatDay(BuildContext context, String day, DateTime now) {
     _ => DateFormat.yMMMMd(_locale(context)).format(date),
   };
 }
+
+/// A calendar day from the server, yyyy-mm-dd.
+String formatDate(BuildContext context, String day) =>
+    DateFormat.yMMMd(_locale(context)).format(DateTime.parse(day));

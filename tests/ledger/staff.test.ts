@@ -147,7 +147,12 @@ test("a reversal is requested by finance, approved once, and tells both customer
 test("a drawer closes at zero, with any difference posted and approved", async () => {
   await as("teller");
   const { cash } = (await api(staff, "cash")).drawer;
-  const notes = (amount: number) => ({ "100000": Math.floor(amount / 100_000), "5000": (amount % 100_000) / 5_000 });
+  // Whatever the template left in the drawer, down to the smallest coin.
+  const notes = (amount: number) => Object.fromEntries([100_000, 5_000, 1_000, 100].map((note) => {
+    const count = Math.floor(amount / note);
+    amount -= count * note;
+    return [String(note), count];
+  }));
   const short = notes(cash - 20_000);
   expect(await api(staff, "review_count", { p_notes: short })).toMatchObject({ expected: cash, difference: -20_000 });
   expect((await api(staff, "close_drawer", { p_key: key(), p_notes: { "75000": 1 } })).code).toBe("invalid_count");

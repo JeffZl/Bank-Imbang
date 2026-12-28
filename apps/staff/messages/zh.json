@@ -49,7 +49,12 @@
     "closed": "已关闭",
     "open": "已开启",
     "counting": "等待主管",
-    "cleared": "已排除"
+    "cleared": "已排除",
+    "waiting": "等待批次",
+    "sent": "等待答复",
+    "stuck": "无答复",
+    "accepted": "已接受",
+    "blocked": "已冻结"
   },
   "States": {
     "loading": "加载中",
@@ -217,14 +222,27 @@
     "money_on_hold": "该账户仍有冻结款项，请先等待处理结果。",
     "proof_busy": "同一服务器上正在进行另一项测试，请稍后再试。",
     "proof_wait": "此测试每 10 分钟只能运行一次。",
-    "no_decision": "在时限内无人处理。"
+    "no_decision": "在时限内无人处理。",
+    "invalid_kind": "此转账方式不可用。",
+    "amount_too_small": "金额低于此方式的最低限额。",
+    "amount_too_large": "金额超过此方式的最高限额。",
+    "outside_hours": "大额转账仅在服务时间内处理。",
+    "money_in_clearing": "该账户仍有资金在转往他行途中，请先等待答复。",
+    "nothing_waiting": "没有等待批次的转账。",
+    "not_stuck": "对方银行仍在答复时限内。",
+    "already_answered": "对方银行已答复此转账。",
+    "sender_not_found": "未找到付款账户。",
+    "own_limit": "超过客户自设的每日限额。",
+    "blocked_by_customer": "客户自行冻结了此卡，只有客户可以解冻。",
+    "no_card": "该客户没有卡片。"
   },
   "People": {
     "system": "系统"
   },
   "Products": {
     "savings": "储蓄账户",
-    "current": "往来账户"
+    "current": "往来账户",
+    "goal": "储蓄目标"
   },
   "JournalKinds": {
     "opening": "初始资本",
@@ -234,7 +252,15 @@
     "cash_withdrawal": "现金取款",
     "transfer": "账户间转账",
     "reversal": "冲正",
-    "account_close": "销户"
+    "account_close": "销户",
+    "transfer_out": "转往他行",
+    "transfer_settled": "清算完成",
+    "transfer_return": "他行退回",
+    "transfer_in": "他行转入",
+    "bill_payment": "账单缴费",
+    "card_purchase": "刷卡消费",
+    "goal_in": "存入储蓄目标",
+    "goal_out": "从储蓄目标取回"
   },
   "Gl": {
     "vault_cash": "库存现金",
@@ -313,7 +339,11 @@
     "approveUnfreeze": "解冻账户",
     "approvingUnfreeze": "正在解冻",
     "approveClosing": "确认销户",
-    "approvingClosing": "正在销户"
+    "approvingClosing": "正在销户",
+    "method": "转账方式",
+    "fee": "手续费",
+    "transfer_out": "转往他行",
+    "whyHighValue": "大额转账始终需要审批。"
   },
   "Journal": {
     "title": "分录凭证",
@@ -333,7 +363,10 @@
     "cancel": "取消",
     "reversalWaiting": "此分录的冲正申请正在等待主管审批。",
     "drawerClosed": "无法冲正，因为对应的抽屉已关闭。",
-    "alreadyReversed": "该分录已冲正。"
+    "alreadyReversed": "该分录已冲正。",
+    "otherBank": "对方银行",
+    "clearingSent": "转出分录",
+    "clearingClosed": "结清分录"
   },
   "Home": {
     "title": "您好，{name}",
@@ -362,7 +395,14 @@
     "nothingBody": "{role}的页面将在后续版本中推出。目前请尝试其他角色。",
     "openCases": "{count, plural, other {# 个案件待处理}}",
     "noCases": "没有待处理的案件",
-    "noCasesBody": "新的预警会自动显示在这里。"
+    "noCasesBody": "新的预警会自动显示在这里。",
+    "stuck": "{count, plural, other {# 笔转账未获答复}}",
+    "noStuck": "所有转账均已及时答复",
+    "noStuckBody": "他行未答复的转账会显示在这里。",
+    "waitingForBatch": "{count, plural, other {# 笔转账等待清算批次}}",
+    "openClearing": "打开清算",
+    "schedulesDue": "{count, plural, other {今日有 # 笔定期转账}}",
+    "openOperations": "打开运营"
   },
   "Counter": {
     "intro": "按 Enter 键即可进入下一步，无需使用鼠标。",
@@ -514,7 +554,28 @@
     "event_pin_changed": "客户修改了 PIN",
     "event_pin_reset": "PIN 已重置",
     "event_device": "使用了新设备",
-    "event_device_removed": "设备已退出登录"
+    "event_device_removed": "设备已退出登录",
+    "ownLimit": "客户自设限额",
+    "noOwnLimit": "未设置",
+    "card": "虚拟借记卡",
+    "cardEnds": "尾号 {number}",
+    "cardExpires": "有效期至",
+    "cardAccount": "账户",
+    "cardEach": "单笔限额",
+    "cardDaily": "每日限额",
+    "cardUsed": "今日已用",
+    "cardByStaff": "由客服冻结，客户无法自行解冻。",
+    "cardByCustomer": "由客户在应用中自行冻结。",
+    "blockCard": "冻结卡片",
+    "blockReason": "冻结原因",
+    "blockHint": "卡片立即停用，并通知客户。",
+    "unblockCard": "解冻卡片",
+    "unblockReason": "解冻原因",
+    "unblockHint": "卡片立即恢复使用，并通知客户。",
+    "event_card_blocked": "卡片已冻结",
+    "event_card_unblocked": "卡片已解冻",
+    "event_card_limits": "卡片限额已修改",
+    "event_limit": "自设每日限额已修改"
   },
   "Ledger": {
     "trialBalance": "试算平衡表",
@@ -655,9 +716,9 @@
     "left_accounts_match_control": "全部账户",
     "right_accounts_match_control": "统驭科目",
     "check_clearing_explained": "清算中没有不明款项",
-    "means_clearing_explained": "目前没有跨行转账，因此该科目必须为零。",
+    "means_clearing_explained": "清算科目中的资金等于仍在转往他行途中的转账总额。",
     "left_clearing_explained": "清算科目",
-    "right_clearing_explained": "有依据的金额",
+    "right_clearing_explained": "在途转账",
     "check_drawers_match": "柜员现金相符",
     "means_drawers_match": "总账金额与所有现金箱合计一致。",
     "left_drawers_match": "总账金额",
@@ -682,7 +743,7 @@
     "kind_customer": "客户登记",
     "kind_pin": "PIN",
     "kind_device": "设备",
-    "kind_transfer": "过期转账",
+    "kind_transfer": "转账",
     "kind_proof": "验证测试",
     "kind_session": "切换角色",
     "actions": {
@@ -703,7 +764,8 @@
         "reset": "PIN 已重置"
       },
       "transfer": {
-        "expired": "转账已过期"
+        "expired": "转账已过期",
+        "asked": "向他行查询转账"
       },
       "request": {
         "created": "已提交审批",
@@ -730,6 +792,20 @@
       "proof": {
         "started": "验证测试开始",
         "finished": "验证测试完成"
+      },
+      "batch": {
+        "sent": "已发送清算批次"
+      },
+      "schedules": {
+        "run": "已执行定期转账"
+      },
+      "card": {
+        "blocked": "卡片已冻结",
+        "unblocked": "卡片已解冻",
+        "limits": "卡片限额已修改"
+      },
+      "limit": {
+        "changed": "客户每日限额已修改"
       }
     },
     "field_status": "状态",
@@ -739,7 +815,15 @@
     "field_amount": "金额",
     "field_succeeded": "成功",
     "field_refused": "拒绝",
-    "field_reason": "原因"
+    "field_reason": "原因",
+    "kind_batch": "清算批次",
+    "field_items": "转账笔数",
+    "kind_schedules": "定期转账",
+    "kind_card": "卡片",
+    "kind_limit": "每日限额",
+    "field_each": "单笔",
+    "field_daily": "每日",
+    "limitOff": "已关闭"
   },
   "AuditWords": {
     "pending": "待处理",
@@ -766,6 +850,78 @@
     "new_pin": "更改 PIN 后大额转账",
     "pass_through": "资金快进快出",
     "load": "同时进行 1.000 笔转账",
-    "tap": "连点 5 次"
+    "tap": "连点 5 次",
+    "transfer_out": "转往他行",
+    "transfer_settled": "清算完成",
+    "transfer_return": "他行退回",
+    "transfer_in": "他行转入",
+    "goal": "储蓄目标",
+    "bill_payment": "账单缴费",
+    "card_purchase": "刷卡消费",
+    "goal_in": "存入储蓄目标",
+    "goal_out": "从储蓄目标取回"
+  },
+  "Transfers": {
+    "instant": "即时转账",
+    "clearing": "批量清算",
+    "high_value": "大额转账"
+  },
+  "Clearing": {
+    "intro": "转往他行的资金在对方银行答复前暂存于清算科目。",
+    "balance": "清算科目余额",
+    "explained": "在途转账",
+    "agrees": "清算科目中的每一分钱都有对应的转账。",
+    "differs": "两者不一致，有资金无法说明。",
+    "tabOpen": "在途",
+    "tabClosed": "已答复",
+    "tabIncoming": "转入",
+    "stuckTitle": "无答复",
+    "stuckBody": "未获答复前资金留在清算科目。在此之前切勿退回，因为对方银行可能已经收款。",
+    "ask": "再次查询",
+    "asking": "已查询，等待答复",
+    "batchTitle": "等待批次",
+    "batchBody": "批量清算转账会汇总后一并发送。",
+    "batchEmpty": "没有等待中的批量清算转账。",
+    "send": "发送批次 {amount}",
+    "sending": "正在发送批次",
+    "sentTitle": "等待答复",
+    "sentEmpty": "没有等待答复的转账。",
+    "batches": "已发送批次",
+    "batchItems": "{count, plural, other {# 笔转账}}",
+    "noBatches": "尚未发送任何批次。",
+    "closedEmpty": "尚无已答复的转账",
+    "closedEmptyBody": "转往他行的转账获得答复后会显示在这里。",
+    "incomingEmpty": "尚无转入",
+    "incomingEmptyBody": "来自他行的资金会显示在这里。",
+    "simulate": "模拟转入",
+    "simulateBody": "虚构的 Bank Sungai 向 Bank Imbang 的账户汇款。",
+    "account": "收款账号",
+    "accountHint": "10 位数字，Bank Imbang 账户",
+    "amount": "金额",
+    "receive": "接收转账",
+    "received": "转入已入账。",
+    "sentAt": "发送于 {time}",
+    "madeAt": "创建于 {time}",
+    "answeredAt": "答复于 {time}",
+    "readOnly": "仅运营人员可发送批次及查询转账。"
+  },
+  "Operations": {
+    "intro": "每个日期的定期转账只执行一次，即使按钮按了两次。",
+    "readOnly": "只有运营人员可以执行定期转账。",
+    "due": "截至 {date} 到期",
+    "dueBody": "某笔失败（例如余额不足）不会影响其他转账，并会通知客户。",
+    "dueEmpty": "没有到期的转账。",
+    "run": "{count, plural, other {执行 # 笔转账}}",
+    "running": "执行中",
+    "result": "{done} 笔已发送，{failed} 笔未发送。",
+    "left": "{count, plural, other {# 笔因客户正在交易而未执行，请再次执行。}}",
+    "ran": "最近执行",
+    "next": "即将执行",
+    "nextEmpty": "暂无其他计划。",
+    "to": "转给 {name}",
+    "inside": "行内转账",
+    "once": "一次",
+    "weekly": "每周",
+    "monthly": "每月"
   }
 }

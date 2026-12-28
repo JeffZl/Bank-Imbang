@@ -234,7 +234,7 @@ void main() {
   });
 
   test('transfer keys are random UUIDs', () {
-    final keys = {for (var i = 0; i < 1000; i++) newTransferKey()};
+    final keys = {for (var i = 0; i < 1000; i++) newRequestKey()};
     expect(keys, hasLength(1000));
     final uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$');
     expect(keys.every(uuid.hasMatch), isTrue);

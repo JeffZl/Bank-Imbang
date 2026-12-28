@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../bank_data.dart';
+import '../dates.dart';
 import '../l10n/l10n.dart';
 import '../money.dart';
 import '../settings.dart';
@@ -16,6 +17,7 @@ import '../widgets/screen.dart';
 import '../widgets/states.dart';
 import '../widgets/status_label.dart';
 import '../widgets/transfer_notice.dart';
+import 'goals_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -49,11 +51,33 @@ class HomeScreen extends ConsumerWidget {
                     hidden: hidden,
                     onToggle: ref.read(hideBalanceProvider.notifier).toggle,
                   ),
-                  FilledButton.icon(
-                    // Without a connection no money action can start.
-                    onPressed: online ? () => context.push('/transfer') : null,
-                    icon: const Icon(Icons.arrow_forward),
-                    label: Text(t.transfer),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      FilledButton.icon(
+                        // Without a connection no money action can start.
+                        onPressed: online ? () => context.push('/transfer') : null,
+                        icon: const Icon(Icons.arrow_forward),
+                        label: Text(t.transfer),
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final (label, icon, path) in [
+                            (t.bills, Icons.receipt_long_outlined, '/bills'),
+                            (t.schedules, Icons.event_repeat_outlined, '/schedules'),
+                            (t.goals, Icons.savings_outlined, '/goals'),
+                          ])
+                            OutlinedButton.icon(
+                              onPressed: () => context.push(path),
+                              icon: Icon(icon),
+                              label: Text(label),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
                 ]),
                 Columns(gap: 28, [
@@ -71,6 +95,25 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (home.goals.isNotEmpty)
+                    Section(
+                      title: t.goals,
+                      child: GoalList(home.goals, hidden: hidden),
+                    ),
+                  if (home.upcoming.isNotEmpty)
+                    Section(
+                      title: t.upcoming,
+                      child: RowList([
+                        for (final item in home.upcoming)
+                          TapRow(
+                            title: item['name'] as String,
+                            amount: formatRupiah(item['amount'] as int),
+                            details: [formatDate(context, item['date'] as String)],
+                            onTap: () =>
+                                context.push(item['kind'] == 'bill' ? '/bills' : '/schedules'),
+                          ),
+                      ]),
+                    ),
                   Section(
                     title: t.recentActivity,
                     action: TextButton(

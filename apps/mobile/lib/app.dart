@@ -9,15 +9,19 @@ import 'lock.dart';
 import 'sandbox.dart';
 import 'screens/account_screen.dart';
 import 'screens/activity_screen.dart';
+import 'screens/bills_screen.dart';
+import 'screens/card_screen.dart';
 import 'screens/gate.dart';
+import 'screens/goals_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/join_screen.dart';
 import 'screens/lock_screen.dart';
-import 'screens/not_ready_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/open_account_screen.dart';
 import 'screens/preview_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/qr_screen.dart';
+import 'screens/schedules_screen.dart';
 import 'screens/security_screen.dart';
 import 'screens/slip_screen.dart';
 import 'screens/transfer_screen.dart';
@@ -38,7 +42,22 @@ GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
           JoinScreen(key: ValueKey(state.uri), code: state.pathParameters['code']!),
     ),
     GoRoute(path: '/open-account', builder: (_, _) => const OpenAccountScreen()),
-    _page('/transfer', (_) => const TransferScreen()),
+    _page(
+      '/transfer',
+      (state) => TransferScreen(
+        scanned: state.extra is ScannedRecipient ? state.extra! as ScannedRecipient : null,
+      ),
+    ),
+    _page('/scan', (_) => const ScanScreen()),
+    _page('/bills', (_) => const BillsScreen()),
+    _page('/schedules', (_) => const SchedulesScreen()),
+    _page('/schedules/new', (_) => const TransferScreen(scheduled: true)),
+    _page('/goals', (_) => const GoalsScreen()),
+    _page('/goals/:id', (state) => GoalScreen(id: int.tryParse(state.pathParameters['id']!))),
+    _page('/card/purchase', (_) => const PurchaseScreen()),
+    _page('/card/limits', (_) => const CardLimitsScreen()),
+    _page('/card/unblock', (_) => const UnblockCardScreen()),
+    _page('/daily-limit', (_) => const DailyLimitScreen()),
     _page('/change-pin', (_) => const ChangePinScreen()),
     _page('/devices', (_) => const DevicesScreen()),
     _page('/notifications', (_) => const NotificationsScreen()),
@@ -49,8 +68,8 @@ GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
       branches: [
         _branch('/home', (_) => const SandboxGate(child: HomeScreen())),
         _branch('/activity', (_) => const SandboxGate(child: ActivityScreen())),
-        _branch('/qr', (_) => NotReadyScreen(title: (t) => t.navQr)),
-        _branch('/card', (_) => NotReadyScreen(title: (t) => t.navCard)),
+        _branch('/qr', (_) => const SandboxGate(child: QrScreen())),
+        _branch('/card', (_) => const SandboxGate(child: CardScreen())),
         _branch('/profile', (_) => const ProfileScreen(), [
           // Development only: release builds do not contain this screen.
           if (kDebugMode) GoRoute(path: 'preview', builder: (_, _) => const PreviewScreen()),

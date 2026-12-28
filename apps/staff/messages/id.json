@@ -49,7 +49,12 @@
     "closed": "Ditutup",
     "open": "Terbuka",
     "counting": "Menunggu supervisor",
-    "cleared": "Aman"
+    "cleared": "Aman",
+    "waiting": "Menunggu batch",
+    "sent": "Menunggu jawaban",
+    "stuck": "Tidak ada jawaban",
+    "accepted": "Diterima",
+    "blocked": "Diblokir"
   },
   "States": {
     "loading": "Memuat",
@@ -217,14 +222,27 @@
     "money_on_hold": "Masih ada uang yang ditahan di rekening ini. Tunggu keputusannya dulu.",
     "proof_busy": "Uji lain sedang berjalan di server yang sama. Coba sebentar lagi.",
     "proof_wait": "Uji ini hanya bisa dijalankan setiap 10 menit.",
-    "no_decision": "Tidak ada keputusan sampai batas waktu."
+    "no_decision": "Tidak ada keputusan sampai batas waktu.",
+    "invalid_kind": "Cara kirim ini tidak tersedia.",
+    "amount_too_small": "Jumlahnya di bawah batas minimum untuk cara kirim ini.",
+    "amount_too_large": "Jumlahnya di atas batas untuk cara kirim ini.",
+    "outside_hours": "Transfer Nilai Besar hanya diproses pada jam layanan.",
+    "money_in_clearing": "Uang dari rekening ini masih dalam perjalanan ke bank lain. Tunggu jawabannya dulu.",
+    "nothing_waiting": "Tidak ada transfer yang menunggu batch.",
+    "not_stuck": "Bank tujuan masih punya waktu untuk menjawab.",
+    "already_answered": "Bank tujuan sudah menjawab transfer ini.",
+    "sender_not_found": "Rekening pengirim tidak ditemukan.",
+    "own_limit": "Melebihi batas harian yang dipasang nasabah.",
+    "blocked_by_customer": "Nasabah memblokir kartu ini sendiri. Hanya nasabah yang bisa membukanya lagi.",
+    "no_card": "Nasabah ini tidak punya kartu."
   },
   "People": {
     "system": "Sistem"
   },
   "Products": {
     "savings": "Tabungan",
-    "current": "Giro"
+    "current": "Giro",
+    "goal": "Tujuan menabung"
   },
   "JournalKinds": {
     "opening": "Modal awal",
@@ -234,7 +252,15 @@
     "cash_withdrawal": "Tarik tunai",
     "transfer": "Transfer antar rekening",
     "reversal": "Pembatalan",
-    "account_close": "Penutupan rekening"
+    "account_close": "Penutupan rekening",
+    "transfer_out": "Transfer ke bank lain",
+    "transfer_settled": "Kliring diterima",
+    "transfer_return": "Pengembalian dari bank lain",
+    "transfer_in": "Transfer dari bank lain",
+    "bill_payment": "Pembayaran tagihan",
+    "card_purchase": "Belanja dengan kartu",
+    "goal_in": "Menabung untuk tujuan",
+    "goal_out": "Diambil dari tujuan"
   },
   "Gl": {
     "vault_cash": "Kas brankas",
@@ -313,7 +339,11 @@
     "approveUnfreeze": "Buka blokir",
     "approvingUnfreeze": "Membuka blokir",
     "approveClosing": "Tutup rekening",
-    "approvingClosing": "Menutup rekening"
+    "approvingClosing": "Menutup rekening",
+    "method": "Cara kirim",
+    "fee": "Biaya",
+    "transfer_out": "Transfer ke bank lain",
+    "whyHighValue": "Transfer Nilai Besar selalu perlu persetujuan."
   },
   "Journal": {
     "title": "Slip jurnal",
@@ -333,7 +363,10 @@
     "cancel": "Batal",
     "reversalWaiting": "Pembatalan jurnal ini sedang menunggu supervisor.",
     "drawerClosed": "Tidak bisa dibatalkan, karena laci kasnya sudah ditutup.",
-    "alreadyReversed": "Jurnal ini sudah dibatalkan."
+    "alreadyReversed": "Jurnal ini sudah dibatalkan.",
+    "otherBank": "Bank lain",
+    "clearingSent": "Keluar dengan jurnal",
+    "clearingClosed": "Selesai dengan jurnal"
   },
   "Home": {
     "title": "Halo, {name}",
@@ -362,7 +395,14 @@
     "nothingBody": "Halaman untuk {role} dibuat di versi berikutnya. Coba peran lain untuk saat ini.",
     "openCases": "{count, plural, other {# kasus menunggu}}",
     "noCases": "Tidak ada kasus yang menunggu",
-    "noCasesBody": "Peringatan baru muncul di sini dengan sendirinya."
+    "noCasesBody": "Peringatan baru muncul di sini dengan sendirinya.",
+    "stuck": "{count, plural, other {# transfer tidak dijawab bank tujuan}}",
+    "noStuck": "Semua transfer dijawab tepat waktu",
+    "noStuckBody": "Transfer yang tidak dijawab bank tujuan muncul di sini.",
+    "waitingForBatch": "{count, plural, other {# transfer menunggu batch kliring}}",
+    "openClearing": "Buka kliring",
+    "schedulesDue": "{count, plural, other {# transfer terjadwal hari ini}}",
+    "openOperations": "Buka operasional"
   },
   "Counter": {
     "intro": "Enter melanjutkan setiap langkah, jadi mouse tidak diperlukan.",
@@ -514,7 +554,28 @@
     "event_pin_changed": "PIN diganti nasabah",
     "event_pin_reset": "PIN diatur ulang",
     "event_device": "Perangkat baru dipakai",
-    "event_device_removed": "Perangkat dikeluarkan"
+    "event_device_removed": "Perangkat dikeluarkan",
+    "ownLimit": "Batas harian nasabah",
+    "noOwnLimit": "Tidak dipasang",
+    "card": "Kartu debit virtual",
+    "cardEnds": "Berakhir {number}",
+    "cardExpires": "Berlaku sampai",
+    "cardAccount": "Rekening",
+    "cardEach": "Batas sekali belanja",
+    "cardDaily": "Batas per hari",
+    "cardUsed": "Terpakai hari ini",
+    "cardByStaff": "Diblokir layanan nasabah. Nasabah tidak bisa membukanya sendiri.",
+    "cardByCustomer": "Diblokir oleh nasabah sendiri di aplikasi.",
+    "blockCard": "Blokir kartu",
+    "blockReason": "Alasan memblokir",
+    "blockHint": "Kartu langsung tidak bisa dipakai. Nasabah mendapat pemberitahuan.",
+    "unblockCard": "Buka blokir kartu",
+    "unblockReason": "Alasan membuka blokir",
+    "unblockHint": "Kartu langsung bisa dipakai lagi. Nasabah mendapat pemberitahuan.",
+    "event_card_blocked": "Kartu diblokir",
+    "event_card_unblocked": "Blokir kartu dibuka",
+    "event_card_limits": "Batas kartu diubah",
+    "event_limit": "Batas harian sendiri diubah"
   },
   "Ledger": {
     "trialBalance": "Neraca saldo",
@@ -655,9 +716,9 @@
     "left_accounts_match_control": "Semua rekening",
     "right_accounts_match_control": "Akun induk",
     "check_clearing_explained": "Tidak ada uang tersesat di kliring",
-    "means_clearing_explained": "Belum ada transfer ke bank lain, jadi akun ini harus kosong.",
+    "means_clearing_explained": "Uang di akun kliring sama dengan jumlah transfer yang masih dalam perjalanan ke bank lain.",
     "left_clearing_explained": "Di akun kliring",
-    "right_clearing_explained": "Bisa dijelaskan",
+    "right_clearing_explained": "Dalam perjalanan",
     "check_drawers_match": "Uang di laci teller cocok",
     "means_drawers_match": "Buku besar mencatat jumlah yang sama dengan isi semua laci.",
     "left_drawers_match": "Menurut buku besar",
@@ -682,7 +743,7 @@
     "kind_customer": "Pendaftaran nasabah",
     "kind_pin": "PIN",
     "kind_device": "Perangkat",
-    "kind_transfer": "Transfer kedaluwarsa",
+    "kind_transfer": "Transfer",
     "kind_proof": "Uji bukti",
     "kind_session": "Ganti peran",
     "actions": {
@@ -703,7 +764,8 @@
         "reset": "PIN diatur ulang"
       },
       "transfer": {
-        "expired": "Transfer kedaluwarsa"
+        "expired": "Transfer kedaluwarsa",
+        "asked": "Menanyakan transfer ke bank lain"
       },
       "request": {
         "created": "Persetujuan diminta",
@@ -730,6 +792,20 @@
       "proof": {
         "started": "Uji bukti dimulai",
         "finished": "Uji bukti selesai"
+      },
+      "batch": {
+        "sent": "Batch kliring dikirim"
+      },
+      "schedules": {
+        "run": "Transfer terjadwal dijalankan"
+      },
+      "card": {
+        "blocked": "Kartu diblokir",
+        "unblocked": "Blokir kartu dibuka",
+        "limits": "Batas kartu diubah"
+      },
+      "limit": {
+        "changed": "Batas harian nasabah diubah"
       }
     },
     "field_status": "Status",
@@ -739,7 +815,15 @@
     "field_amount": "Jumlah",
     "field_succeeded": "Berhasil",
     "field_refused": "Ditolak",
-    "field_reason": "Alasan"
+    "field_reason": "Alasan",
+    "kind_batch": "Batch kliring",
+    "field_items": "Jumlah transfer",
+    "kind_schedules": "Transfer terjadwal",
+    "kind_card": "Kartu",
+    "kind_limit": "Batas harian",
+    "field_each": "Sekali belanja",
+    "field_daily": "Per hari",
+    "limitOff": "Dimatikan"
   },
   "AuditWords": {
     "pending": "Menunggu",
@@ -766,6 +850,78 @@
     "new_pin": "Transfer besar setelah PIN berubah",
     "pass_through": "Uang masuk langsung keluar",
     "load": "1.000 transfer sekaligus",
-    "tap": "Ketuk 5 kali"
+    "tap": "Ketuk 5 kali",
+    "transfer_out": "Transfer ke bank lain",
+    "transfer_settled": "Kliring diterima",
+    "transfer_return": "Pengembalian dari bank lain",
+    "transfer_in": "Transfer dari bank lain",
+    "goal": "tujuan menabung",
+    "bill_payment": "pembayaran tagihan",
+    "card_purchase": "belanja dengan kartu",
+    "goal_in": "menabung untuk tujuan",
+    "goal_out": "diambil dari tujuan"
+  },
+  "Transfers": {
+    "instant": "Instan",
+    "clearing": "Kliring",
+    "high_value": "Nilai Besar"
+  },
+  "Clearing": {
+    "intro": "Uang ke bank lain menunggu di akun kliring sampai bank tujuan menjawab.",
+    "balance": "Di akun kliring",
+    "explained": "Transfer dalam perjalanan",
+    "agrees": "Setiap rupiah di akun kliring punya transfernya.",
+    "differs": "Tidak sama. Ada uang yang belum bisa dijelaskan.",
+    "tabOpen": "Dalam perjalanan",
+    "tabClosed": "Sudah dijawab",
+    "tabIncoming": "Masuk",
+    "stuckTitle": "Tidak dijawab",
+    "stuckBody": "Tanpa jawaban, uang tetap di akun kliring. Jangan dikembalikan sebelum jelas, karena bank tujuan mungkin sudah menerimanya.",
+    "ask": "Tanyakan lagi",
+    "asking": "Menunggu jawaban atas pertanyaan",
+    "batchTitle": "Menunggu batch",
+    "batchBody": "Transfer Kliring dikumpulkan dan dikirim bersama.",
+    "batchEmpty": "Belum ada transfer Kliring yang menunggu.",
+    "send": "Kirim batch {amount}",
+    "sending": "Mengirim batch",
+    "sentTitle": "Menunggu jawaban",
+    "sentEmpty": "Tidak ada yang menunggu jawaban.",
+    "batches": "Batch yang sudah dikirim",
+    "batchItems": "{count, plural, other {# transfer}}",
+    "noBatches": "Belum ada batch yang dikirim.",
+    "closedEmpty": "Belum ada transfer yang dijawab",
+    "closedEmptyBody": "Transfer ke bank lain muncul di sini setelah dijawab.",
+    "incomingEmpty": "Belum ada transfer masuk",
+    "incomingEmptyBody": "Uang dari bank lain muncul di sini.",
+    "simulate": "Simulasikan transfer masuk",
+    "simulateBody": "Bank Sungai yang fiktif mengirim uang ke rekening di Bank Imbang.",
+    "account": "Nomor rekening penerima",
+    "accountHint": "10 angka, rekening Bank Imbang",
+    "amount": "Jumlah",
+    "receive": "Terima transfer",
+    "received": "Transfer masuk sudah dibukukan.",
+    "sentAt": "Dikirim {time}",
+    "madeAt": "Dibuat {time}",
+    "answeredAt": "Dijawab {time}",
+    "readOnly": "Hanya bagian operasional yang mengirim batch dan menanyakan transfer."
+  },
+  "Operations": {
+    "intro": "Transfer terjadwal dijalankan sekali untuk setiap tanggal, walau tombolnya ditekan dua kali.",
+    "readOnly": "Hanya bagian operasional yang menjalankan transfer terjadwal.",
+    "due": "Jatuh tempo sampai {date}",
+    "dueBody": "Yang gagal, misalnya karena saldo kurang, tidak menghentikan yang lain. Nasabahnya diberi tahu.",
+    "dueEmpty": "Tidak ada yang jatuh tempo.",
+    "run": "{count, plural, other {Jalankan # transfer}}",
+    "running": "Menjalankan",
+    "result": "{done} terkirim, {failed} tidak terkirim.",
+    "left": "{count, plural, other {# belum dijalankan karena nasabahnya sedang bertransaksi. Jalankan lagi.}}",
+    "ran": "Terakhir dijalankan",
+    "next": "Berikutnya",
+    "nextEmpty": "Belum ada jadwal lain.",
+    "to": "Ke {name}",
+    "inside": "Sesama Bank Imbang",
+    "once": "Sekali",
+    "weekly": "Setiap minggu",
+    "monthly": "Setiap bulan"
   }
 }

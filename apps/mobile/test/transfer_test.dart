@@ -110,6 +110,104 @@ void main() {
     expect(find.text('Rp75.750.000'), findsWidgets);
   });
 
+  testWidgets('to another bank: the fee is shown first, then its answer arrives live', (
+    tester,
+  ) async {
+    const endings = {
+      'accepted': ('completed', 'Transfer complete', null),
+      'rejected': (
+        'returned',
+        'Refused by the other bank',
+        'Rp1.002.500, fee included, is back in your balance.',
+      ),
+    };
+    for (final MapEntry(key: answer, value: (status, title, body)) in endings.entries) {
+      final bank = FakeBank();
+      await open(tester, bank);
+      await tester.tap(find.widgetWithText(FilledButton, 'Transfer'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Accepted within seconds'));
+      await tester.tap(find.text('Accepted within seconds'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Fee Rp2.500. Within seconds.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, '1000000');
+      await tester.pump();
+      await tester.ensureVisible(find.text('Continue'));
+      await tester.pump();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      for (final text in ['Okta Rahayu', 'Bank Sungai', 'Instant', 'Rp2.500', 'Rp1.002.500']) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      await tester.tap(find.text('Send Rp1.000.000'));
+      await tester.pumpAndSettle();
+      await enterPin(tester);
+      await tester.pumpAndSettle();
+      expect(bank.sent.single, containsPair('p_bank', 'sungai'));
+      expect(bank.sent.single, containsPair('p_kind', 'instant'));
+      expect(find.text('Transfer in progress'), findsOneWidget);
+      expect(find.textContaining('no need to send it again'), findsOneWidget);
+
+      bank
+        ..slipStatus = status
+        ..clearing = answer
+        ..events.add(null);
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      expect(find.text('Transfer in progress'), findsNothing);
+      if (body != null) expect(find.text(body), findsOneWidget);
+    }
+  });
+
+  testWidgets('a number is checked at its own bank, and hours are explained', (tester) async {
+    final bank = FakeBank();
+    await open(tester, bank);
+    await tester.tap(find.widgetWithText(FilledButton, 'Transfer'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '7100000012');
+    await tester.pump();
+    await tester.tap(find.text('Check'));
+    await tester.pumpAndSettle();
+    expect(find.text('This account number is wrong. Check the digits.'), findsOneWidget);
+    await tester.tap(find.text('Bank Imbang').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bank Sungai').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Large value'));
+    await tester.enterText(find.byType(TextField).first, '100000000');
+    await tester.pump();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('from 08:00 to 16:00 WIB'), findsOneWidget);
+    expect(bank.sent, isEmpty);
+  });
+
+  testWidgets('a lost answer from another bank transfer is settled, never sent again', (
+    tester,
+  ) async {
+    final bank = FakeBank()..fault = Fault.answerLost;
+    await open(tester, bank);
+    await tester.tap(find.widgetWithText(FilledButton, 'Transfer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Raden Ayu Kusumaningtyas Wulandari'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '1000000');
+    await tester.pump();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send Rp1.000.000'));
+    await tester.pumpAndSettle();
+    await enterPin(tester);
+    expect(find.text('Status not known yet'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Transfer in progress'), findsOneWidget);
+    expect(bank.sent, hasLength(1));
+    expect(bank.available, start - 1002500);
+  });
+
   testWidgets('the answer is lost: the app finds out that the money moved, once', (tester) async {
     final bank = FakeBank()..fault = .answerLost;
     await open(tester, bank);

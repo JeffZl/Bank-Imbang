@@ -21,9 +21,40 @@ void main() {
     'activity': (location: '/activity', bank: FakeBank.new),
     'account': (location: '/account/1', bank: FakeBank.new),
     'slip': (location: '/slip/t1', bank: FakeBank.new),
+    'slip on its way': (
+      location: '/slip/t1',
+      bank: () => FakeBank()
+        ..slipStatus = 'processing'
+        ..clearing = 'waiting',
+    ),
+    'slip refused': (
+      location: '/slip/t1',
+      bank: () => FakeBank()
+        ..slipStatus = 'returned'
+        ..clearing = 'rejected',
+    ),
     'notifications': (location: '/notifications', bank: FakeBank.new),
     'transfer': (location: '/transfer', bank: FakeBank.new),
     'profile': (location: '/profile', bank: FakeBank.new),
+    'qr': (location: '/qr', bank: FakeBank.new),
+    'scan': (location: '/scan', bank: FakeBank.new),
+    'bills': (location: '/bills', bank: () => FakeBank()..billPaid = true),
+    'schedules': (location: '/schedules', bank: FakeBank.new),
+    'new schedule': (location: '/schedules/new', bank: FakeBank.new),
+    'goals': (location: '/goals', bank: FakeBank.new),
+    'no goals': (location: '/goals', bank: () => FakeBank()..hasGoal = false),
+    'goal': (location: '/goals/1', bank: FakeBank.new),
+    'card': (location: '/card', bank: FakeBank.new),
+    'card blocked by the bank': (
+      location: '/card',
+      bank: () =>
+          FakeBank()..card = {...FakeBank().card!, 'status': 'blocked', 'blockedBy': 'staff'},
+    ),
+    'no card': (location: '/card', bank: () => FakeBank()..card = null),
+    'purchase': (location: '/card/purchase', bank: FakeBank.new),
+    'card limits': (location: '/card/limits', bank: FakeBank.new),
+    'unblock card': (location: '/card/unblock', bank: FakeBank.new),
+    'daily limit': (location: '/daily-limit', bank: () => FakeBank()..dailyLimit = 1000000),
     'change pin': (location: '/change-pin', bank: () => FakeBank()..pin = '654321'),
     'devices': (location: '/devices', bank: FakeBank.new),
     'new device': (location: '/devices', bank: () => FakeBank()..newDevice = true),
@@ -72,6 +103,35 @@ void main() {
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         semantics.dispose();
+      });
+    }
+  }
+
+  for (final (width, scale) in [(360.0, 1.0), (360.0, 2.0), (1440.0, 1.0)]) {
+    for (final locale in ['id', 'en', 'zh']) {
+      testWidgets('sending to another bank fits $width px, $locale, text x$scale', (tester) async {
+        await pumpBank(
+          tester,
+          size: Size(width, 3000),
+          saved: {'locale': locale, 'theme': 'dark'},
+          location: '/transfer',
+          textScale: scale,
+        );
+        await tester.tap(find.text('Raden Ayu Kusumaningtyas Wulandari'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, '1000000');
+        await tester.pump();
+        for (var step = 0; step < 2; step++) {
+          await tester.tap(find.byType(FilledButton));
+          await tester.pumpAndSettle();
+        }
+        for (final digit in '123456'.split('')) {
+          await tester.tap(find.widgetWithText(OutlinedButton, digit));
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('Rp1.002.500'), findsWidgets);
+        expect(tester.takeException(), isNull);
       });
     }
   }

@@ -49,7 +49,12 @@
     "closed": "Closed",
     "open": "Open",
     "counting": "Waiting for supervisor",
-    "cleared": "Cleared"
+    "cleared": "Cleared",
+    "waiting": "Waits for the batch",
+    "sent": "Waits for an answer",
+    "stuck": "No answer",
+    "accepted": "Accepted",
+    "blocked": "Blocked"
   },
   "States": {
     "loading": "Loading",
@@ -217,14 +222,27 @@
     "money_on_hold": "Money in this account is still on hold. Wait for that decision first.",
     "proof_busy": "Another test is running on the same server. Try again in a moment.",
     "proof_wait": "This test can run only once every 10 minutes.",
-    "no_decision": "Nobody decided before the time limit."
+    "no_decision": "Nobody decided before the time limit.",
+    "invalid_kind": "This method is not available.",
+    "amount_too_small": "The amount is below the minimum for this method.",
+    "amount_too_large": "The amount is above the maximum for this method.",
+    "outside_hours": "Large value transfers are only handled during opening hours.",
+    "money_in_clearing": "Money from this account is still on its way to another bank. Wait for the answer first.",
+    "nothing_waiting": "No transfers are waiting for the batch.",
+    "not_stuck": "The other bank still has time to answer.",
+    "already_answered": "The other bank has already answered this transfer.",
+    "sender_not_found": "The sending account was not found.",
+    "own_limit": "Above the daily limit the customer set.",
+    "blocked_by_customer": "The customer blocked this card. Only they can unblock it.",
+    "no_card": "This customer has no card."
   },
   "People": {
     "system": "System"
   },
   "Products": {
     "savings": "Savings",
-    "current": "Current account"
+    "current": "Current account",
+    "goal": "Savings goal"
   },
   "JournalKinds": {
     "opening": "Starting capital",
@@ -234,7 +252,15 @@
     "cash_withdrawal": "Cash withdrawal",
     "transfer": "Transfer between accounts",
     "reversal": "Reversal",
-    "account_close": "Account closing"
+    "account_close": "Account closing",
+    "transfer_out": "Transfer to another bank",
+    "transfer_settled": "Clearing accepted",
+    "transfer_return": "Return from another bank",
+    "transfer_in": "Transfer from another bank",
+    "bill_payment": "Bill payment",
+    "card_purchase": "Card purchase",
+    "goal_in": "Put aside for a goal",
+    "goal_out": "Taken from a goal"
   },
   "Gl": {
     "vault_cash": "Vault cash",
@@ -313,7 +339,11 @@
     "approveUnfreeze": "Open the account",
     "approvingUnfreeze": "Opening the account",
     "approveClosing": "Close the account",
-    "approvingClosing": "Closing the account"
+    "approvingClosing": "Closing the account",
+    "method": "Method",
+    "fee": "Fee",
+    "transfer_out": "Transfer to another bank",
+    "whyHighValue": "Large value transfers always need approval."
   },
   "Journal": {
     "title": "Journal slip",
@@ -333,7 +363,10 @@
     "cancel": "Cancel",
     "reversalWaiting": "A reversal of this journal is waiting for a supervisor.",
     "drawerClosed": "It cannot be reversed, because its drawer is already closed.",
-    "alreadyReversed": "This journal is already reversed."
+    "alreadyReversed": "This journal is already reversed.",
+    "otherBank": "Other bank",
+    "clearingSent": "Left with journal",
+    "clearingClosed": "Closed by journal"
   },
   "Home": {
     "title": "Hello, {name}",
@@ -362,7 +395,14 @@
     "nothingBody": "Pages for the {role} role come in a later version. Try another role for now.",
     "openCases": "{count, plural, one {# case is waiting} other {# cases are waiting}}",
     "noCases": "No cases are waiting",
-    "noCasesBody": "New alerts appear here by themselves."
+    "noCasesBody": "New alerts appear here by themselves.",
+    "stuck": "{count, plural, one {# transfer has no answer} other {# transfers have no answer}}",
+    "noStuck": "Every transfer was answered in time",
+    "noStuckBody": "Transfers another bank does not answer appear here.",
+    "waitingForBatch": "{count, plural, one {# transfer waits for the clearing batch} other {# transfers wait for the clearing batch}}",
+    "openClearing": "Open clearing",
+    "schedulesDue": "{count, plural, one {# scheduled transfer today} other {# scheduled transfers today}}",
+    "openOperations": "Open operations"
   },
   "Counter": {
     "intro": "Enter moves through every step, so you do not need a mouse.",
@@ -514,7 +554,28 @@
     "event_pin_changed": "PIN changed by the customer",
     "event_pin_reset": "PIN reset",
     "event_device": "A new device was used",
-    "event_device_removed": "A device was signed out"
+    "event_device_removed": "A device was signed out",
+    "ownLimit": "Customer's own limit",
+    "noOwnLimit": "Not set",
+    "card": "Virtual debit card",
+    "cardEnds": "Ends in {number}",
+    "cardExpires": "Valid until",
+    "cardAccount": "Account",
+    "cardEach": "Limit per purchase",
+    "cardDaily": "Limit per day",
+    "cardUsed": "Used today",
+    "cardByStaff": "Blocked by customer service. The customer cannot unblock it.",
+    "cardByCustomer": "Blocked by the customer in the app.",
+    "blockCard": "Block card",
+    "blockReason": "Reason for blocking",
+    "blockHint": "The card stops working at once. The customer is notified.",
+    "unblockCard": "Unblock card",
+    "unblockReason": "Reason for unblocking",
+    "unblockHint": "The card works again at once. The customer is notified.",
+    "event_card_blocked": "Card blocked",
+    "event_card_unblocked": "Card unblocked",
+    "event_card_limits": "Card limits changed",
+    "event_limit": "Own daily limit changed"
   },
   "Ledger": {
     "trialBalance": "Trial balance",
@@ -655,9 +716,9 @@
     "left_accounts_match_control": "All accounts",
     "right_accounts_match_control": "Control accounts",
     "check_clearing_explained": "No money is lost in clearing",
-    "means_clearing_explained": "There are no transfers to other banks yet, so this account must be empty.",
+    "means_clearing_explained": "The money in clearing equals the transfers still on their way to other banks.",
     "left_clearing_explained": "In clearing",
-    "right_clearing_explained": "Explained",
+    "right_clearing_explained": "On their way",
     "check_drawers_match": "Cash in teller drawers matches",
     "means_drawers_match": "The ledger holds the same amount as all drawers together.",
     "left_drawers_match": "In the ledger",
@@ -682,7 +743,7 @@
     "kind_customer": "Customer registration",
     "kind_pin": "PIN",
     "kind_device": "Devices",
-    "kind_transfer": "Expired transfers",
+    "kind_transfer": "Transfers",
     "kind_proof": "Proof tests",
     "kind_session": "Role changes",
     "actions": {
@@ -703,7 +764,8 @@
         "reset": "PIN reset"
       },
       "transfer": {
-        "expired": "Transfer expired"
+        "expired": "Transfer expired",
+        "asked": "Asked another bank about a transfer"
       },
       "request": {
         "created": "Approval requested",
@@ -730,6 +792,20 @@
       "proof": {
         "started": "Proof test started",
         "finished": "Proof test finished"
+      },
+      "batch": {
+        "sent": "Clearing batch sent"
+      },
+      "schedules": {
+        "run": "Scheduled transfers run"
+      },
+      "card": {
+        "blocked": "Card blocked",
+        "unblocked": "Card unblocked",
+        "limits": "Card limits changed"
+      },
+      "limit": {
+        "changed": "Customer's daily limit changed"
       }
     },
     "field_status": "Status",
@@ -739,7 +815,15 @@
     "field_amount": "Amount",
     "field_succeeded": "Succeeded",
     "field_refused": "Refused",
-    "field_reason": "Reason"
+    "field_reason": "Reason",
+    "kind_batch": "Clearing batches",
+    "field_items": "Transfers",
+    "kind_schedules": "Scheduled transfers",
+    "kind_card": "Cards",
+    "kind_limit": "Daily limits",
+    "field_each": "Per purchase",
+    "field_daily": "Per day",
+    "limitOff": "Turned off"
   },
   "AuditWords": {
     "pending": "Waiting",
@@ -766,6 +850,78 @@
     "new_pin": "Large transfer after a new PIN",
     "pass_through": "Money straight in and out",
     "load": "1.000 transfers at once",
-    "tap": "Tap 5 times"
+    "tap": "Tap 5 times",
+    "transfer_out": "Transfer to another bank",
+    "transfer_settled": "Clearing accepted",
+    "transfer_return": "Return from another bank",
+    "transfer_in": "Transfer from another bank",
+    "goal": "savings goal",
+    "bill_payment": "bill payment",
+    "card_purchase": "card purchase",
+    "goal_in": "put aside for a goal",
+    "goal_out": "taken from a goal"
+  },
+  "Transfers": {
+    "instant": "Instant",
+    "clearing": "Batch clearing",
+    "high_value": "Large value"
+  },
+  "Clearing": {
+    "intro": "Money for other banks waits in the clearing account until the other bank answers.",
+    "balance": "In the clearing account",
+    "explained": "Transfers on their way",
+    "agrees": "Every rupiah in clearing belongs to a transfer.",
+    "differs": "They differ. Some money is not explained.",
+    "tabOpen": "On their way",
+    "tabClosed": "Answered",
+    "tabIncoming": "Incoming",
+    "stuckTitle": "No answer",
+    "stuckBody": "Without an answer the money stays in clearing. Never return it before that, because the other bank may have accepted it.",
+    "ask": "Ask again",
+    "asking": "Asked, waiting for the answer",
+    "batchTitle": "Waiting for the batch",
+    "batchBody": "Batch transfers are collected and sent together.",
+    "batchEmpty": "No batch transfers are waiting.",
+    "send": "Send batch of {amount}",
+    "sending": "Sending the batch",
+    "sentTitle": "Waiting for an answer",
+    "sentEmpty": "Nothing is waiting for an answer.",
+    "batches": "Batches sent",
+    "batchItems": "{count, plural, one {# transfer} other {# transfers}}",
+    "noBatches": "No batch has been sent yet.",
+    "closedEmpty": "No transfer has been answered yet",
+    "closedEmptyBody": "Transfers to other banks appear here once answered.",
+    "incomingEmpty": "No incoming transfers yet",
+    "incomingEmptyBody": "Money from other banks appears here.",
+    "simulate": "Simulate an incoming transfer",
+    "simulateBody": "The fictional Bank Sungai sends money to an account at Bank Imbang.",
+    "account": "Receiving account number",
+    "accountHint": "10 digits, an account at Bank Imbang",
+    "amount": "Amount",
+    "receive": "Receive the transfer",
+    "received": "The incoming transfer is posted.",
+    "sentAt": "Sent {time}",
+    "madeAt": "Made {time}",
+    "answeredAt": "Answered {time}",
+    "readOnly": "Only operations sends batches and asks about transfers."
+  },
+  "Operations": {
+    "intro": "Scheduled transfers run once for each date, even if the button is pressed twice.",
+    "readOnly": "Only operations runs scheduled transfers.",
+    "due": "Due up to {date}",
+    "dueBody": "One that fails, for example for lack of money, does not stop the others. Its customer is told.",
+    "dueEmpty": "Nothing is due.",
+    "run": "{count, plural, one {Run # transfer} other {Run # transfers}}",
+    "running": "Running",
+    "result": "{done} sent, {failed} not sent.",
+    "left": "{count, plural, one {# did not run because its customer was busy. Run again.} other {# did not run because their customers were busy. Run again.}}",
+    "ran": "Last runs",
+    "next": "Coming up",
+    "nextEmpty": "Nothing else is scheduled.",
+    "to": "To {name}",
+    "inside": "Within Bank Imbang",
+    "once": "Once",
+    "weekly": "Every week",
+    "monthly": "Every month"
   }
 }
