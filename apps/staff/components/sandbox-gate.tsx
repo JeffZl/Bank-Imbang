@@ -2,6 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
+import { MoneyProvider } from "@/components/bank/money";
 import { PersonList } from "@/components/person-list";
 import { useSandbox } from "@/components/sandbox-provider";
 import { LoadingRows, StateMessage } from "@/components/states";
@@ -31,10 +32,10 @@ export function SandboxGate({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  return children;
+  return <MoneyProvider>{children}</MoneyProvider>;
 }
 
-function StartDemo() {
+export function StartDemo() {
   const t = useTranslations("Sandbox");
   const format = useFormatter();
   const { refresh } = useSandbox();

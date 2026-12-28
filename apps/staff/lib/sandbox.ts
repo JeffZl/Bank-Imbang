@@ -12,6 +12,8 @@ export type SandboxState =
       code: "ok";
       businessDate: string;
       expiresAt: string;
+      /** The private channel with live updates for this person. */
+      channel: string | null;
       person: Person | null;
       staff: StaffMember[];
     };

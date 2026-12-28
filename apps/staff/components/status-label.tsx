@@ -12,12 +12,22 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 const styles = {
+  pending: { icon: Hourglass, className: "bg-waiting-subtle text-waiting" },
+  approved: { icon: CircleCheck, className: "bg-success-subtle text-success" },
   completed: { icon: CircleCheck, className: "bg-success-subtle text-success" },
   held: { icon: Hourglass, className: "bg-waiting-subtle text-waiting" },
   processing: { icon: LoaderCircle, className: "bg-waiting-subtle text-waiting" },
   rejected: { icon: CircleX, className: "bg-destructive-subtle text-destructive" },
+  failed: { icon: CircleX, className: "bg-destructive-subtle text-destructive" },
   returned: { icon: Undo2, className: "bg-primary-subtle text-primary" },
   expired: { icon: Clock, className: "bg-background text-muted-foreground" },
+  posted: { icon: CircleCheck, className: "bg-success-subtle text-success" },
+  reversed: { icon: Undo2, className: "bg-primary-subtle text-primary" },
+  active: { icon: CircleCheck, className: "bg-success-subtle text-success" },
+  dormant: { icon: Clock, className: "bg-background text-muted-foreground" },
+  closed: { icon: CircleX, className: "bg-background text-muted-foreground" },
+  open: { icon: CircleCheck, className: "bg-success-subtle text-success" },
+  counting: { icon: Hourglass, className: "bg-waiting-subtle text-waiting" },
   frozen: { icon: Snowflake, className: "bg-destructive-subtle text-destructive" },
 } satisfies Record<string, { icon: LucideIcon; className: string }>;
 

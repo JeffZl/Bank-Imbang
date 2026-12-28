@@ -467,7 +467,7 @@ class _Unknown extends ConsumerWidget {
   }
 }
 
-class _Result extends StatelessWidget {
+class _Result extends ConsumerWidget {
   const _Result(this.transfer, this.result, {required this.onDone});
 
   final PendingTransfer transfer;
@@ -475,9 +475,13 @@ class _Result extends StatelessWidget {
   final VoidCallback onDone;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = L10n.of(context);
-    final slip = result['slip'] as Json?;
+    var slip = result['slip'] as Json?;
+    // The decision may arrive while this screen is still open.
+    if (result['code'] == 'held' && slip != null) {
+      slip = ref.watch(slipProvider(slip['id'] as String)).value ?? slip;
+    }
     final done = FilledButton(onPressed: onDone, child: Text(t.done));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -487,12 +491,17 @@ class _Result extends StatelessWidget {
           Semantics(
             header: true,
             liveRegion: true,
-            child: Text(
-              result['code'] == 'ok' ? t.doneTitle : t.heldTitle,
-              style: context.text.titleLarge,
-            ),
+            child: Text(switch (slip?['status']) {
+              'rejected' => t.rejectedTitle,
+              'expired' => t.expiredTitle,
+              'returned' => t.returnedTitle,
+              'held' => t.heldTitle,
+              _ => result['code'] == 'ok' || slip != null ? t.doneTitle : t.heldTitle,
+            }, style: context.text.titleLarge),
           ),
-          if (slip?['expiresAt'] case final String until)
+          if (const {'rejected', 'expired', 'returned'}.contains(slip?['status']))
+            Text(t.moneyBack, style: context.text.bodyMedium)
+          else if (slip?['expiresAt'] case final String until)
             Text(
               t.heldBody(formatDateTime(context, DateTime.parse(until))),
               style: context.text.bodyMedium,

@@ -35,6 +35,10 @@ export function SandboxPanel() {
         <h2 className="text-base font-semibold">{t("phoneTitle")}</h2>
         <p className="text-muted-foreground">{t("phoneBody")}</p>
         <DemoCode />
+        {/* Leaves the frame when this page is already part of that view. */}
+        <a href="/demo" target="_top" className="flex min-h-11 items-center justify-self-start font-semibold text-primary underline-offset-4 hover:underline">
+          {t("sideBySide")}
+        </a>
       </section>
       <section className="grid gap-3">
         <h2 className="text-base font-semibold">{t("resetTitle")}</h2>

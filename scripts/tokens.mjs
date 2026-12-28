@@ -30,12 +30,15 @@ ${sizes}
   --bi-motion-normal: ${tokens.motionMs.normal}ms;
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-${vars("dark", "  ")}
+/* Only on screens. Paper is always light. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+${vars("dark", "    ")}
+  }
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 ${vars("dark", "    ")}

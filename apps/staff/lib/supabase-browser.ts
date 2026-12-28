@@ -4,6 +4,8 @@ import type { Reply } from "@/lib/sandbox";
 import { connect, SessionError, type SessionBackend } from "@/lib/session";
 
 type Api = Database["api"]["Functions"];
+export type ApiName = Exclude<keyof Api, "whoami">;
+export type ApiArgs = Record<string, string | number | boolean | null | Record<string, number>>;
 
 function getClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -58,8 +60,8 @@ export function connectOnce(): Promise<string> {
 
 /** Calls an api function that answers with a code. Never throws. */
 export async function callApi<T = object>(
-  name: Exclude<keyof Api, "whoami">,
-  args?: Record<string, string | number>,
+  name: ApiName,
+  args?: ApiArgs,
 ): Promise<Reply<T>> {
   try {
     const { data, error } = await getClient().rpc(name, args as never);
@@ -68,4 +70,29 @@ export async function callApi<T = object>(
   } catch {
     return { code: "failed" };
   }
+}
+
+/** An ID and a status. Details are loaded separately, with permission. */
+type Message = { requestId?: number; status?: string };
+
+/** Calls `onChange` when something happens on a private channel, and after each (re)connection. */
+export function listen(channel: string, onChange: (message?: Message) => void): () => void {
+  const supabase = getClient();
+  let stopped = false;
+  let stop = () => {};
+  void supabase.realtime.setAuth().then(() => {
+    if (stopped) return;
+    const live = supabase
+      .channel(channel, { config: { private: true } })
+      .on("broadcast", { event: "*" }, ({ payload }) => onChange(payload as Message | undefined))
+      .subscribe((status) => {
+        // Something may have changed while nobody was listening.
+        if (status === "SUBSCRIBED") onChange();
+      });
+    stop = () => void supabase.removeChannel(live);
+  });
+  return () => {
+    stopped = true;
+    stop();
+  };
 }

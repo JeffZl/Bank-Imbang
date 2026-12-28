@@ -26,6 +26,7 @@ String replyMessage(BuildContext context, Json reply) {
     'insufficient_funds' => t.errInsufficientFunds,
     'account_not_active' => t.errAccountNotActive,
     'invalid_amount' => t.errInvalidAmount,
+    'too_many_customers' => t.errTooManyCustomers,
     _ => t.requestFailed,
   };
 }

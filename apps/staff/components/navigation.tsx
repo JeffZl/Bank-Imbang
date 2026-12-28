@@ -18,6 +18,8 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useSandbox } from "@/components/sandbox-provider";
+import { canOpen } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 /** Every staff page. Pages appear in the menu once they are ready. */
@@ -25,11 +27,11 @@ export const navigation = [
   { key: "tasks", href: "/tasks", icon: ListTodo, group: "work", ready: true },
   { key: "customers", href: "/customers", icon: Users, group: "work", ready: true },
   { key: "approvals", href: "/approvals", icon: ClipboardCheck, group: "work", ready: true },
-  { key: "counter", href: "/counter", icon: Banknote, group: "work", ready: false },
-  { key: "cash", href: "/cash", icon: Vault, group: "work", ready: false },
+  { key: "counter", href: "/counter", icon: Banknote, group: "work", ready: true },
+  { key: "cash", href: "/cash", icon: Vault, group: "work", ready: true },
   { key: "fraud", href: "/fraud", icon: ShieldAlert, group: "work", ready: false },
   { key: "loans", href: "/loans", icon: HandCoins, group: "work", ready: false },
-  { key: "ledger", href: "/ledger", icon: BookOpenText, group: "books", ready: false },
+  { key: "ledger", href: "/ledger", icon: BookOpenText, group: "books", ready: true },
   { key: "clearing", href: "/clearing", icon: ArrowLeftRight, group: "books", ready: false },
   { key: "proof", href: "/proof", icon: BadgeCheck, group: "books", ready: false },
   { key: "audit", href: "/audit", icon: ScrollText, group: "books", ready: false },
@@ -42,6 +44,13 @@ const groups = ["work", "books"] as const;
 function useIsActive() {
   const pathname = usePathname();
   return (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** The finished pages this person's role works with. */
+export function usePages() {
+  const { sandbox } = useSandbox();
+  const role = sandbox?.code === "ok" && sandbox.person?.kind === "staff" ? sandbox.person.role : null;
+  return navigation.filter((item) => item.ready && (!role || canOpen(item.key, role)));
 }
 
 /** Phone: four tabs along the bottom. */
@@ -75,7 +84,8 @@ export function BottomBar({ className }: { className?: string }) {
 export function Sidebar({ showAll = false, className }: { showAll?: boolean; className?: string }) {
   const t = useTranslations("Navigation");
   const isActive = useIsActive();
-  const items = navigation.filter((item) => showAll || item.ready);
+  const pages = usePages();
+  const items = showAll ? navigation : pages;
   const link =
     "flex min-h-11 items-center gap-1 rounded-md text-muted-foreground transition-colors hover:bg-primary-subtle aria-[current=page]:bg-primary-subtle aria-[current=page]:font-semibold aria-[current=page]:text-primary max-lg:flex-col max-lg:justify-center max-lg:px-1 max-lg:py-2 max-lg:text-xs lg:min-h-9 lg:gap-3 lg:px-3 pointer-coarse:min-h-11";
   return (

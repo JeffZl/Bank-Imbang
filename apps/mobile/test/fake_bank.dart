@@ -27,6 +27,9 @@ class FakeBank implements BankServer {
   int available = 125750000;
   int unread = 0;
   int wrongPins = 0;
+
+  /// The status of a slip that is opened or loaded again.
+  String slipStatus = 'completed';
   Json? startReply;
 
   /// Holds back the answer to a transfer until it completes.
@@ -37,7 +40,7 @@ class FakeBank implements BankServer {
   final _keys = <String, Json>{};
   Json? _late;
 
-  static const people = [
+  final people = [
     {'id': 1, 'name': 'Budi Santoso'},
     {'id': 2, 'name': 'Sari Wijaya'},
   ];
@@ -93,6 +96,13 @@ class FakeBank implements BankServer {
     'join_sandbox' => args['p_demo_code'] == 'K7PM4X' ? _start() : {'code': 'code_not_found'},
     'choose_person' => _choose(args['p_id'] as int),
     _ when !hasSandbox => {'code': 'no_sandbox'},
+    'new_identity' => {
+      'code': 'ok',
+      'name': 'Raden Ayu Kusumaningtyas Wulandari',
+      'birthDate': '1988-06-26',
+      'nationalId': '0068717079161326',
+    },
+    'open_own_account' => _register(),
     _ when person == null => {'code': 'no_person'},
     'home' => {
       'code': 'ok',
@@ -136,16 +146,29 @@ class FakeBank implements BankServer {
     'request_transfer' => _transfer(args),
     'settle_transfer' => _keys.putIfAbsent(args['p_key'] as String, () => {'code': 'not_sent'}),
     'check_pin' => _pin(args['p_pin'] as String) ?? {'code': 'ok'},
-    'slip' => {'code': 'ok', 'slip': slip(150000, 'completed')},
+    'slip' => {
+      'code': 'ok',
+      'slip': slip(sent.lastOrNull?['p_amount'] as int? ?? 150000, slipStatus),
+    },
     'read_notifications' => {
       'code': 'ok',
       'at': '2026-01-15T03:42:00Z',
       'items': [
-        for (final kind in ['transfer_received', 'transfer_expired'])
+        for (final (i, kind) in [
+          'transfer_received',
+          'transfer_expired',
+          'transfer_approved',
+          'transfer_rejected',
+          'transfer_returned',
+        ].indexed)
           {
-            'id': kind.length,
+            'id': i,
             'kind': kind,
-            'data': {'name': 'Raden Ayu Kusumaningtyas Wulandari', 'amount': 50000000},
+            'data': {
+              'name': 'Raden Ayu Kusumaningtyas Wulandari',
+              'amount': 50000000,
+              'direction': 'out',
+            },
             'slip': 't1',
             'at': '2026-01-15T03:42:00Z',
             'unread': kind == 'transfer_received',
@@ -160,6 +183,13 @@ class FakeBank implements BankServer {
     hasSandbox = true;
     person = null;
     return {'code': 'ok'};
+  }
+
+  Json _register() {
+    if (startReply case final reply?) return reply;
+    people.add({'id': 3, 'name': 'Raden Ayu Kusumaningtyas Wulandari'});
+    available = 0;
+    return _choose(3);
   }
 
   Json _choose(int id) {

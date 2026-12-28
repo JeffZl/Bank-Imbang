@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
@@ -201,7 +202,7 @@ class _PersonScreen extends StatelessWidget {
   }
 }
 
-/// Budi or Sari.
+/// Budi, Sari, or anyone the visitor added.
 class PersonChoice extends ConsumerStatefulWidget {
   const PersonChoice(this.sandbox, {super.key});
 
@@ -239,6 +240,10 @@ class _PersonChoiceState extends ConsumerState<PersonChoice> {
         onChanged: _busy ? null : (person) => _choose(person!),
       ),
       if (_refusal case final refusal?) ErrorText(replyMessage(context, refusal)),
+      OutlinedButton(
+        onPressed: _busy ? null : () => context.push('/open-account'),
+        child: Text(L10n.of(context).openAccountNew),
+      ),
     ],
   );
 }

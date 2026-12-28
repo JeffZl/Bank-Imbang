@@ -231,13 +231,13 @@ test("updates arrive live on the customer's own channel, and on no other", async
   const [sariChannel] = await Promise.all([channelOf(sari), channelOf(budi), channelOf(stranger)]);
   await listen(sari, sariChannel, true, received, "SUBSCRIBED");
   // Budi is in the same bank, the stranger in none. Neither may listen to Sari,
-  // and a public channel with the same name hears nothing.
+  // and the project refuses public channels altogether.
   await Promise.all([
     listen(budi, sariChannel, true, overheard, "CHANNEL_ERROR"),
     listen(stranger, sariChannel, true, overheard, "CHANNEL_ERROR"),
   ]);
   const outsider = newVisitor();
-  await listen(outsider, sariChannel, false, overheard, "SUBSCRIBED");
+  await listen(outsider, sariChannel, false, overheard, "CHANNEL_ERROR");
 
   const started = performance.now();
   const sent = await send(budi, newKey(), 2_000);

@@ -54,11 +54,11 @@ test("language and theme can be changed and are remembered", async ({ page }) =>
   await choose(page, { locale: "id" });
   await page.goto("/tasks");
   await page.getByLabel("Bahasa").selectOption("en");
-  await expect(page.getByRole("heading", { name: "Tasks" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hello, Pegawai 2" })).toBeVisible();
   await page.getByLabel("Appearance").selectOption("dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Tasks" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hello, Pegawai 2" })).toBeVisible();
   await expect(page.locator("html")).toHaveCSS("background-color", "rgb(23, 18, 21)");
 });
 
@@ -90,7 +90,7 @@ test("text uses the four staff sizes: 12, 14, 16, 20", async ({ page }) => {
 test("losing the connection shows a notice", async ({ page, context }) => {
   await choose(page, { locale: "en" });
   await page.goto("/tasks");
-  await page.waitForLoadState("networkidle");
+  await expect(page.locator('[data-session="ready"]')).toBeAttached();
   await context.setOffline(true);
   await expect(page.getByText("No connection")).toBeVisible();
 });

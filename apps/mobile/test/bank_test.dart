@@ -48,6 +48,44 @@ void main() {
     expect(find.text('Who do you want to be?'), findsOneWidget);
   });
 
+  testWidgets('a link with a code joins by itself, and a wrong one says why', (tester) async {
+    final bank = FakeBank()
+      ..hasSandbox = false
+      ..person = null;
+    await pumpBank(tester, saved: en, bank: bank, location: '/join/K7PM4X');
+    expect(find.text('Who do you want to be?'), findsOneWidget);
+
+    bank.hasSandbox = false;
+    await pumpBank(tester, saved: en, bank: bank, location: '/join/WRONG1');
+    expect(find.text('This code does not exist or has expired.'), findsOneWidget);
+  });
+
+  testWidgets('a new account is opened for an invented person', (tester) async {
+    final bank = FakeBank()..person = null;
+    await pumpBank(tester, saved: en, bank: bank);
+    await tester.tap(find.text('Open a new account'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    bank.startReply = {'code': 'too_many_customers'};
+    final open = find.text('Open an account for Raden Ayu Kusumaningtyas Wulandari');
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.text('This simulation has no room for more customers.'), findsOneWidget);
+    bank.startReply = null;
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.text('Hello, Raden Ayu Kusumaningtyas Wulandari'), findsOneWidget);
+    expect(find.text('Rp0'), findsWidgets);
+  });
+
+  testWidgets('news about a decision says where the money is', (tester) async {
+    await pumpBank(tester, saved: en, location: '/notifications', size: const Size(400, 1400));
+    expect(find.textContaining('was approved and sent'), findsOneWidget);
+    expect(find.textContaining('was not approved. The money is back'), findsOneWidget);
+    expect(find.textContaining('The bank reversed your transfer'), findsOneWidget);
+  });
+
   testWidgets('the balance can be hidden, and stays hidden', (tester) async {
     await pumpBank(tester, saved: en);
     expect(find.text('Rp125.750.000'), findsWidgets);

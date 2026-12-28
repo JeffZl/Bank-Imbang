@@ -74,7 +74,7 @@ test("a reversal is refused once the money is spent", async () => {
   const [, , , , a, b] = bank.accounts;
   const sent = await call(sql, bank, transfer("spent:in", a.id, b.number, 10_000_000));
   await call(sql, bank, `core.post_request('spent:out', 'cash_withdrawal', 'WDR', array[
-    (null, ${b.id}, 'debit', 65000000), ('1020', null, 'credit', 65000000)]::core.entry[], 'staff:1')`);
+    (null, ${b.id}, 'debit', 65000000), ('1010', null, 'credit', 65000000)]::core.entry[], 'staff:1')`);
   expect(
     await call(sql, bank, `core.reverse_journal('spent:undo', ${sent.journalId}, 'x', 'staff:1', 'staff:2')`),
   ).toEqual({ code: "insufficient_funds" });

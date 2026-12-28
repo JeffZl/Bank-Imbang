@@ -14,6 +14,8 @@ void main() {
   final screens = <String, ({String location, FakeBank Function() bank})>{
     'start': (location: '/home', bank: () => FakeBank()..hasSandbox = false),
     'person': (location: '/home', bank: () => FakeBank()..person = null),
+    'open account': (location: '/open-account', bank: () => FakeBank()..person = null),
+    'join link': (location: '/join/aaaaaa', bank: () => FakeBank()..hasSandbox = false),
     'home': (location: '/home', bank: () => FakeBank()..unread = 12),
     'offline': (location: '/home', bank: () => FakeBank()..offline = true),
     'activity': (location: '/activity', bank: FakeBank.new),

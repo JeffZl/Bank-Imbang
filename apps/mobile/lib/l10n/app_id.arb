@@ -115,7 +115,7 @@
   "requestFailed": "Permintaan gagal. Tidak ada yang berubah.",
   "needConnection": "Tidak ada koneksi. Periksa internet Anda, lalu coba lagi.",
   "personTitle": "Masuk sebagai siapa?",
-  "personBody": "Keduanya nasabah fiktif di bank Anda. Anda dapat berganti kapan saja di Profil.",
+  "personBody": "Semuanya nasabah fiktif di bank Anda. Anda dapat berganti kapan saja di Profil.",
   "loadFailedTitle": "Data tidak dapat dimuat",
   "loadFailedBody": "Tidak ada yang berubah di rekening Anda.",
   "greeting": "Halo, {name}",
@@ -351,5 +351,71 @@
         "type": "String"
       }
     }
-  }
+  },
+  "openAccountNew": "Buka rekening baru",
+  "openAccount": "Buka rekening",
+  "openAccountBody": "Data ini dibuat otomatis dan tidak nyata. Jangan pernah memakai data diri sungguhan di simulasi ini.",
+  "birthDate": "Tanggal lahir",
+  "nationalId": "Nomor identitas",
+  "otherIdentity": "Buat identitas lain",
+  "openAccountPin": "Rekening tabungan ini mulai dengan saldo Rp0. PIN-nya 123456.",
+  "openingAccount": "Membuka rekening",
+  "openAccountFor": "Buka rekening {name}",
+  "@openAccountFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errTooManyCustomers": "Simulasi ini sudah penuh untuk nasabah baru.",
+  "joinFailed": "Tidak bisa bergabung",
+  "notifApproved": "Transfer {amount} ke {name} disetujui dan sudah terkirim.",
+  "@notifApproved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRejected": "Transfer {amount} ke {name} tidak disetujui. Uang kembali ke saldo Anda.",
+  "@notifRejected": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReturnedOut": "Transfer {amount} ke {name} dibatalkan bank. Uang kembali ke saldo Anda.",
+  "@notifReturnedOut": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReturnedIn": "Bank membatalkan transfer {amount} dari {name}. Uang ini sudah keluar dari saldo Anda.",
+  "@notifReturnedIn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectedTitle": "Transfer tidak disetujui",
+  "expiredTitle": "Transfer kedaluwarsa",
+  "returnedTitle": "Transfer dibatalkan bank",
+  "moneyBack": "Uang sudah kembali ke saldo Anda."
 }

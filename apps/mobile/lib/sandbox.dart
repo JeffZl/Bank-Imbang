@@ -69,6 +69,9 @@ class SandboxNotifier extends AsyncNotifier<Sandbox?> {
   Future<Json> choose(Person person) =>
       _change('choose_person', {'p_kind': 'customer', 'p_id': person.id});
 
+  /// Opens an account for an invented person and becomes that person.
+  Future<Json> openAccount(int seed) => _change('open_own_account', {'p_seed': seed});
+
   Future<Json> _change(String function, [Json args = const {}]) async {
     try {
       final reply = await ref.read(bankProvider).call(function, args);

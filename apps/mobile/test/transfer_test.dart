@@ -43,8 +43,41 @@ void main() {
     size: const Size(400, 1200),
   );
 
+  testWidgets('a decision shows on the result that is still open', (tester) async {
+    const outcomes = {
+      'completed': 'Transfer complete',
+      'rejected': 'Transfer not approved',
+      'expired': 'Transfer expired',
+      'returned': 'Transfer reversed by the bank',
+    };
+    for (final MapEntry(key: status, value: title) in outcomes.entries) {
+      final bank = FakeBank()..slipStatus = 'held';
+      await open(tester, bank);
+      await openPin(tester, amount: '50000000');
+      await enterPin(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Transfer under review'), findsOneWidget);
+      bank
+        ..slipStatus = status
+        ..unread = 1
+        ..events.add(null);
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      expect(find.text('Transfer under review'), findsNothing);
+      expect(
+        find.text('The money is back in your balance.'),
+        status == 'completed' ? findsNothing : findsOneWidget,
+      );
+      // The notice about it leaves by itself, so it never keeps covering a button.
+      expect(find.text('1 new notification'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('1 new notification'), findsNothing);
+    }
+  });
+
   testWidgets('a transfer shows every detail before the PIN, and the slip after', (tester) async {
-    final bank = FakeBank();
+    final bank = FakeBank()..slipStatus = 'held';
     await open(tester, bank);
     await tester.tap(find.widgetWithText(FilledButton, 'Transfer'));
     await tester.pumpAndSettle();

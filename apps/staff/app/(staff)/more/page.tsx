@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { MoreLinks } from "@/components/more-links";
 import { Preferences } from "@/components/preferences";
 import { getTheme } from "@/lib/theme";
 
@@ -16,6 +17,7 @@ export default async function Page() {
   return (
     <div className="grid max-w-md gap-6">
       <h1 className="text-xl font-semibold">{nav("more")}</h1>
+      <MoreLinks />
       <Preferences theme={theme} />
       <p className="text-muted-foreground">{app("simulationNotice")}</p>
     </div>

@@ -25,7 +25,7 @@ export async function createBank(count: number, balance: number): Promise<TestBa
         set local role bank_api;
         v_account := core.open_account(v_customer, 'savings');
         v_result := core.post_request('setup:deposit:' || i, 'cash_deposit', 'DEP', array[
-          ('1020', null, 'debit', ${balance}), (null, v_account, 'credit', ${balance})]::core.entry[], 'staff:1');
+          ('1010', null, 'debit', ${balance}), (null, v_account, 'credit', ${balance})]::core.entry[], 'staff:1');
         assert v_result ->> 'code' = 'ok';
         reset role;
       end loop;

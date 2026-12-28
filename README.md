@@ -6,12 +6,20 @@ A core banking simulator: a mobile app for customers and a website for bank staf
 
 ## Status
 
-Phases 1 to 3 of 9 are built.
+Phases 1 to 4 of 9 are built.
 
 - **Ledger:** double-entry journals, balances, holds, reversals, and book checks, all inside Postgres.
 - **Sandboxes:** each visitor gets a private copy of a bank with 30 customers and 90 days of activity, deleted after 24 hours.
-- **Customer app** (web and Android): balances, activity, transfers with a PIN, receipts, and live notifications, as Budi or Sari.
-- **Staff website:** start a sandbox, choose a role, and create a code that connects the customer app. The bank screens are still to come, so nobody can approve a large transfer yet. It expires after two hours and the money returns.
+- **Customer app** (web and Android): balances, activity, transfers with a PIN, receipts, live notifications, and opening an account for an invented person.
+- **Staff website:** customers, counter, cash drawers and vault, live approvals, journals, and the trial balance. Each role sees its own work, and the database refuses everything else.
+
+## The Rp50 million story
+
+Open `/demo` on the staff website while the customer app runs on port 5000. It shows both next to each other, in the same bank:
+
+1. Budi sends Rp50.000.000 on the phone. The money is put on hold, because a supervisor must approve transfers from Rp25 million.
+2. The request appears on the staff website by itself. The supervisor approves it, and every rule is checked again.
+3. The phone says that the money arrived, and the slip shows the debit and the credit behind it.
 
 ## A lost connection never sends money twice
 
@@ -31,8 +39,9 @@ pnpm install
 # copy the three .env.example files and fill them in (here, apps/staff, apps/mobile)
 pnpm db:push        # create the database in your development project
 pnpm demo:template  # build the bank that sandboxes are copied from
-pnpm staff     # staff website at http://localhost:3100
-pnpm mobile    # customer app in Chrome
+pnpm staff          # staff website at http://localhost:3100
+pnpm mobile         # customer app in Chrome
+pnpm mobile:serve   # or serve it on port 5000, which /demo uses
 ```
 
 The design preview exists only in development: `/preview` on the staff website, and Profil > Pratinjau desain in the customer app.

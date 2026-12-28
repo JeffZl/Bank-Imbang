@@ -59,12 +59,14 @@ class _Notification extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       tileColor: item['unread'] as bool ? context.colors.primarySubtle : null,
-      title: Text(
-        item['kind'] == 'transfer_received'
-            ? t.notifReceived(name, amount)
-            : t.notifExpired(amount, name),
-        style: context.text.bodyLarge,
-      ),
+      title: Text(switch (item['kind']) {
+        'transfer_received' => t.notifReceived(name, amount),
+        'transfer_approved' => t.notifApproved(amount, name),
+        'transfer_rejected' => t.notifRejected(amount, name),
+        'transfer_returned' when data['direction'] == 'in' => t.notifReturnedIn(amount, name),
+        'transfer_returned' => t.notifReturnedOut(amount, name),
+        _ => t.notifExpired(amount, name),
+      }, style: context.text.bodyLarge),
       subtitle: Text(
         formatDateTime(context, DateTime.parse(item['at'] as String)),
         style: context.text.bodySmall!.copyWith(color: context.colors.mutedText),

@@ -80,7 +80,7 @@ test("the daily limit holds when one customer's accounts send at the same time",
   const [a, b] = bank.accounts;
   const second = await call<number>(db, bank, `core.open_account(${a.customer}, 'savings')`);
   await call(db, bank, `core.post_request('second-account', 'cash_deposit', 'DEP', array[
-    ('1020', null, 'debit', 90000000), (null, ${second}, 'credit', 90000000)]::core.entry[], 'staff:1')`);
+    ('1010', null, 'debit', 90000000), (null, ${second}, 'credit', 90000000)]::core.entry[], 'staff:1')`);
   // Eight transfers of Rp20 million from two accounts. The limit is Rp100 million.
   const results = await Promise.all(
     Array.from({ length: 8 }, (_, i) =>
@@ -124,10 +124,10 @@ test("thousands of random operations in parallel leave the books right", async (
           r := core.transfer_internal('random:${worker}:' || i, ids[x], numbers[y], amount, '', 'system');
         elsif pick < 0.72 then
           r := core.post_request('random:${worker}:' || i, 'cash_deposit', 'DEP', array[
-            ('1020', null, 'debit', amount), (null, ids[x], 'credit', amount)]::core.entry[], 'staff:1');
+            ('1010', null, 'debit', amount), (null, ids[x], 'credit', amount)]::core.entry[], 'staff:1');
         elsif pick < 0.84 then
           r := core.post_request('random:${worker}:' || i, 'cash_withdrawal', 'WDR', array[
-            (null, ids[x], 'debit', amount), ('1020', null, 'credit', amount)]::core.entry[], 'staff:1');
+            (null, ids[x], 'debit', amount), ('1010', null, 'credit', amount)]::core.entry[], 'staff:1');
         elsif pick < 0.9 then
           select * into h from core.place_hold(ids[x], amount, 'test');
           r := jsonb_build_object('code', h.code);
@@ -167,4 +167,64 @@ test("thousands of random operations in parallel leave the books right", async (
   expect(refused).toBeGreaterThan(100);
   expect(await brokenChecks(bank)).toEqual([]);
   expect(Math.min(...(await balances(bank)))).toBeGreaterThanOrEqual(0);
+});
+
+test("tellers and supervisors working at the same time leave every drawer right", async () => {
+  const bank = await bankWith(6, 40_000_000);
+  const people = await sql<{ id: number; role: string }[]>`
+    insert into core.staff (bank_id, full_name, role)
+    select ${bank.id}, 'Pegawai ' || r, r from unnest(array['teller', 'teller', 'teller', 'supervisor', 'supervisor']) as r
+    returning id::int, role`;
+  const tellers = people.filter((p) => p.role === "teller").map((p) => p.id);
+  const supervisors = people.filter((p) => p.role === "supervisor").map((p) => p.id);
+  const run = (worker: number) => `
+    do $$
+    declare
+      ids bigint[] := array[${bank.accounts.map((a) => a.id)}];
+      me bigint := ${worker < 6 ? tellers[worker % 3] : supervisors[worker % 2]};
+      r jsonb; pick float; k text; cash bigint; done int := 0;
+    begin
+      perform setseed(0.1${worker});
+      perform set_config('app.bank_id', '${bank.id}', false);
+      set role bank_api;
+      for i in 1 .. 300 loop
+        perform pg_sleep(${worker >= 6 ? 0.03 : 0.02});
+        pick := random(); k := 'counter:${worker}:' || i; r := null;
+        if ${worker >= 6} then
+          r := core.decide_request((select id from core.approval_requests where status = 'pending' order by random() limit 1),
+            pick < 0.8, 'uji', me);
+        elsif pick < 0.8 then
+          r := core.counter_cash(k, case when random() < 0.5 then 'cash_deposit' else 'cash_withdrawal' end,
+            ids[1 + floor(random() * 6)], (1 + floor(random() ^ 2 * 300))::bigint * 100000, me);
+        elsif pick < 0.92 then
+          r := core.request_vault_transfer(k, (array['open', 'open', 'top_up', 'return'])[1 + floor(random() * 4)::int], 50000000, me);
+        else
+          select core.drawer_cash(id) into cash from core.cash_drawers where staff_id = me and status = 'open';
+          r := core.close_drawer(k, jsonb_build_object('100000', greatest(coalesce(cash, 0) / 100000 - floor(random() * 2)::int, 0)), me);
+        end if;
+        if r ->> 'code' in ('ok', 'held') then done := done + 1; end if;
+        commit;
+      end loop;
+      reset role;
+      perform set_config('test.done', done::text, false);
+    end $$`;
+  const totals = await Promise.all(
+    Array.from({ length: PARALLEL }, async (_, i) => {
+      const connection = await db.reserve();
+      try {
+        await connection.unsafe(run(i));
+        return (await connection<{ done: number }[]>`select current_setting('test.done')::int as done`)[0].done;
+      } finally {
+        connection.release();
+      }
+    }),
+  );
+  const [seen] = await sql`
+    select count(*) filter (where status = 'closed')::int as closed,
+      (select count(distinct status)::int from core.approval_requests where bank_id = ${bank.id}) as outcomes
+    from core.cash_drawers where bank_id = ${bank.id}`;
+  console.log(`${totals.reduce((a, b) => a + b, 0)} steps at the counter, ${seen.closed} drawers closed`);
+  expect(seen.closed).toBeGreaterThan(3);
+  expect(seen.outcomes).toBeGreaterThanOrEqual(3);
+  expect(await brokenChecks(bank)).toEqual([]);
 });

@@ -11,9 +11,11 @@ import 'screens/account_screen.dart';
 import 'screens/activity_screen.dart';
 import 'screens/gate.dart';
 import 'screens/home_screen.dart';
+import 'screens/join_screen.dart';
 import 'screens/lock_screen.dart';
 import 'screens/not_ready_screen.dart';
 import 'screens/notifications_screen.dart';
+import 'screens/open_account_screen.dart';
 import 'screens/preview_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/slip_screen.dart';
@@ -27,6 +29,14 @@ GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
   initialLocation: initialLocation,
   routes: [
     GoRoute(path: '/', redirect: (_, _) => '/home'),
+    // Without the gate: these two lead to a bank and a person.
+    GoRoute(
+      path: '/join/:code',
+      // A new code is a new page, which joins again.
+      builder: (_, state) =>
+          JoinScreen(key: ValueKey(state.uri), code: state.pathParameters['code']!),
+    ),
+    GoRoute(path: '/open-account', builder: (_, _) => const OpenAccountScreen()),
     _page('/transfer', (_) => const TransferScreen()),
     _page('/notifications', (_) => const NotificationsScreen()),
     _page('/slip/:id', (state) => SlipScreen(id: state.pathParameters['id']!)),
@@ -133,6 +143,8 @@ class _AppFrame extends ConsumerWidget {
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          // It would cover the buttons at the bottom until someone closes it.
+          persist: false,
           content: Text(t.unreadCount(count)),
           action: SnackBarAction(
             label: t.seeAll,

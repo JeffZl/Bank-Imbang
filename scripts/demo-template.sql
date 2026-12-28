@@ -1,3 +1,20 @@
+-- Counts an amount in notes, largest first. Only for building the template.
+create function pg_temp.notes(p_amount bigint) returns jsonb language plpgsql as $$
+declare
+  v_note bigint;
+  v_left bigint := p_amount;
+  v_notes jsonb := '{}';
+begin
+  foreach v_note in array array[100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100] loop
+    if v_left >= v_note then
+      v_notes := v_notes || jsonb_build_object(v_note::text, v_left / v_note);
+      v_left := v_left % v_note;
+    end if;
+  end loop;
+  return v_notes;
+end;
+$$;
+
 -- Builds the template bank that every sandbox is copied from: 30 customers and
 -- 90 days of activity. Every rupiah moves through core.post_journal, as the
 -- restricted role the apps use. The seed is fixed, so each build is the same.
@@ -14,6 +31,7 @@ declare
     'Zahra Khairunnisa', 'Bambang Sutrisna', 'Citra Purnamasari', 'Dimas Aryaputra', 'Endang Sulastri'];
   c_near_limit constant int := 5;   -- has sent Rp96 million of Rp100 million today
   c_frozen constant int := 9;
+  c_shortage constant int := 61;   -- the day a drawer was Rp20.000 short
   c_waiting constant int := 14;     -- waits for a supervisor to approve Rp40 million
   v_bank uuid;
   v_first date := (now() at time zone c_zone)::date - (c_days - 1);
@@ -24,8 +42,11 @@ declare
   v_accounts bigint[] := '{}';
   v_numbers text[] := '{}';
   v_main bigint[] := '{}';
-  v_teller text;
+  v_teller bigint;
+  v_supervisor bigint;
   v_fraud text;
+  v_cash bigint;
+  v_notes jsonb;
   v_n int := 0;
   v_ops int;
   v_pick float;
@@ -44,7 +65,8 @@ begin
     (v_bank, 'Lina Hartati', 'supervisor'), (v_bank, 'Surya Darmawangsa', 'fraud_officer'),
     (v_bank, 'Mega Puspitasari', 'loan_officer'), (v_bank, 'Hendra Wijanarko', 'finance'),
     (v_bank, 'Tika Rahmawati', 'operations'), (v_bank, 'Arif Budiharjo', 'auditor');
-  select 'staff:' || id into v_teller from core.staff where bank_id = v_bank and role = 'teller';
+  select id into v_teller from core.staff where bank_id = v_bank and role = 'teller';
+  select id into v_supervisor from core.staff where bank_id = v_bank and role = 'supervisor';
   select 'staff:' || id into v_fraud from core.staff where bank_id = v_bank and role = 'fraud_officer';
 
   for i in 1 .. cardinality(c_names) loop
@@ -74,25 +96,47 @@ begin
     ('1110', null, 'debit', 20000000000), ('1010', null, 'debit', 5000000000),
     ('3010', null, 'credit', 25000000000)]::core.entry[], 'system', v_at);
   assert v_result ->> 'code' = 'ok', v_result::text;
-  v_result := core.post_request('template:teller-cash', 'vault_transfer', 'VLT', array[
-    ('1020', null, 'debit', 500000000), ('1010', null, 'credit', 500000000)]::core.entry[],
-    v_teller, v_at + interval '10 minutes');
-  assert v_result ->> 'code' = 'ok', v_result::text;
+  v_result := core.request_vault_transfer('template:drawer:0', 'open', 500000000, v_teller, v_at + interval '10 minutes');
+  v_result := core.decide_request((v_result ->> 'requestId')::bigint, true, null, v_supervisor, v_at + interval '12 minutes');
+  assert v_result ->> 'status' = 'approved', v_result::text;
   for i in 1 .. cardinality(v_accounts) loop
     v_amount := case v_accounts[i]
       when v_main[1] then 118000000 when v_main[2] then 16500000 when v_main[c_near_limit] then 148000000
       when v_main[c_waiting] then 85000000
       else (30 + floor(random() * 300)::bigint) * 100000 end;
-    v_result := core.post_request('template:first-deposit:' || i, 'cash_deposit', 'DEP', array[
-      ('1020', null, 'debit', v_amount), (null, v_accounts[i], 'credit', v_amount)]::core.entry[],
+    v_result := core.counter_cash('template:first-deposit:' || i, 'cash_deposit', v_accounts[i], v_amount,
       v_teller, v_at + make_interval(mins => 30 + i * 5));
+    if v_result ->> 'code' = 'held' then
+      v_result := core.decide_request((v_result ->> 'requestId')::bigint, true, null, v_supervisor,
+        v_at + make_interval(mins => 32 + i * 5));
+    end if;
     assert v_result ->> 'code' = 'ok', v_result::text;
   end loop;
   reset role;
 
   for d in 1 .. c_days - 1 loop
+    -- Yesterday's drawer closes, today's opens. The last one stays open.
+    v_at := (v_first + d - 1 + time '17:30') at time zone c_zone;
+    select core.drawer_cash(id) into v_cash from core.cash_drawers where bank_id = v_bank and status = 'open';
+    v_notes := pg_temp.notes(case when d = c_shortage then v_cash - 20000 else v_cash end);
+    set local role bank_api;
+    if d = c_shortage then
+      v_result := core.close_drawer('template:close:' || d, v_notes, v_teller, v_at);
+      v_result := core.decide_request((v_result ->> 'requestId')::bigint, true, null, v_supervisor, v_at + interval '9 minutes');
+    else
+      v_result := core.close_drawer('template:close:' || d, v_notes, v_teller, v_at);
+    end if;
+    assert v_result ->> 'code' = 'ok', v_result::text;
+    reset role;
+
     v_day := v_first + d;
     update core.banks set business_date = v_day where id = v_bank;
+    v_at := (v_day + time '07:40') at time zone c_zone;
+    set local role bank_api;
+    v_result := core.request_vault_transfer('template:drawer:' || d, 'open', 500000000, v_teller, v_at);
+    v_result := core.decide_request((v_result ->> 'requestId')::bigint, true, null, v_supervisor, v_at + interval '4 minutes');
+    assert v_result ->> 'status' = 'approved', v_result::text;
+    reset role;
     -- The tables grow from nothing here, so refresh what the planner knows.
     if d in (2, 10, 40) then
       analyze core.accounts, core.account_balances, core.customers, core.idempotency_keys,
@@ -115,11 +159,9 @@ begin
           (array['', '', 'Makan siang', 'Patungan', 'Uang kos', 'Belanja', 'Arisan'])[1 + floor(random() * 7)::int],
           'customer:' || (select customer_id from core.accounts where bank_id = v_bank and id = v_accounts[v_from]), v_at);
       elsif v_pick < 0.88 then
-        v_result := core.post_request('template:' || v_n, 'cash_deposit', 'DEP', array[
-          ('1020', null, 'debit', v_amount * 2), (null, v_accounts[v_to], 'credit', v_amount * 2)]::core.entry[], v_teller, v_at);
+        v_result := core.counter_cash('template:' || v_n, 'cash_deposit', v_accounts[v_to], v_amount * 2, v_teller, v_at);
       else
-        v_result := core.post_request('template:' || v_n, 'cash_withdrawal', 'WDR', array[
-          (null, v_accounts[v_from], 'debit', v_amount), ('1020', null, 'credit', v_amount)]::core.entry[], v_teller, v_at);
+        v_result := core.counter_cash('template:' || v_n, 'cash_withdrawal', v_accounts[v_from], v_amount, v_teller, v_at);
       end if;
     end loop;
     if d = c_days - 12 then
@@ -147,11 +189,8 @@ begin
     select (array[125800000, 18300000])[i] - ledger into v_diff
     from core.account_balances where bank_id = v_bank and account_id = v_main[i];
     if v_diff <> 0 then
-      v_result := core.post_request('template:round:' || i,
-        case when v_diff > 0 then 'cash_deposit' else 'cash_withdrawal' end,
-        case when v_diff > 0 then 'DEP' else 'WDR' end, array[
-          ('1020', null, case when v_diff > 0 then 'debit' else 'credit' end, abs(v_diff)),
-          (null, v_main[i], case when v_diff > 0 then 'credit' else 'debit' end, abs(v_diff))]::core.entry[],
+      v_result := core.counter_cash('template:round:' || i,
+        case when v_diff > 0 then 'cash_deposit' else 'cash_withdrawal' end, v_main[i], abs(v_diff),
         v_teller, v_at + interval '55 minutes');
       assert v_result ->> 'code' = 'ok', v_result::text;
     end if;
@@ -160,7 +199,7 @@ begin
     'Uang muka ruko', 'customer:' || (select customer_id from core.accounts
       where bank_id = v_bank and id = v_main[c_waiting]), v_at + interval '56 minutes');
   assert v_result ->> 'code' = 'held', v_result::text;
-  assert (select bool_and(ok) and count(*) = 6 from core.check_books()), 'the template books do not balance';
+  assert (select bool_and(ok) and count(*) = 7 from core.check_books()), 'the template books do not balance';
   reset role;
 
   -- What the two playable people see in the app. The demo PIN is shown on screen.
