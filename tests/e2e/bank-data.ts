@@ -10,6 +10,7 @@ const pageOf: Record<string, string> = {
   customer: "customers",
   customer_activity: "customers",
   trial_balance: "ledger",
+  financial_reports: "ledger",
   journals: "ledger",
   ledger_entries: "ledger",
   journal: "journal",
@@ -236,6 +237,30 @@ const line = (id: number, name: string | null, amount: number): Bank.JournalLine
   customerId: name ? 1 : null,
   amount,
 });
+const periods = (day: number, month: number, year: number) => ({ day, month, year });
+export const reports: Bank.FinancialReports = {
+  at, date: "2026-01-14", firstDate: "2025-10-18", lastDate: "2026-01-14",
+  balance: {
+    accounts: [
+      { code: "1010", key: "vault_cash", type: "asset", amount: 125_902_865_000 },
+      { code: "1110", key: "central_bank", type: "asset", amount: 1_019_976_450_000 },
+      { code: "1210", key: "loans", type: "asset", amount: 0 },
+      { code: "2030", key: "time_deposits", type: "liability", amount: 1_120_902_865_000 },
+      { code: "3010", key: "starting_capital", type: "equity", amount: 25_000_000_000 },
+    ],
+    assets: 1_145_879_315_000, liabilities: 1_120_902_865_000, profitBefore: -20_103_416, profitYear: -3_446_584,
+    equity: 24_976_450_000, liabilitiesAndEquity: 1_145_879_315_000,
+  },
+  result: {
+    accounts: [
+      { code: "4010", key: "transfer_fees", type: "income", ...periods(0, 140_400, 140_400) },
+      { code: "4050", key: "deposit_penalties", type: "income", ...periods(50_000, 1_250_000_000, 1_250_000_000) },
+      { code: "5010", key: "interest_paid", type: "expense", ...periods(68_020, 1_253_586_984, 1_253_586_984) },
+    ],
+    income: periods(50_000, 1_250_140_400, 1_250_140_400), expense: periods(68_020, 1_253_586_984, 1_253_586_984),
+    profit: periods(-18_020, -3_446_584, -3_446_584),
+  },
+};
 /** A closing that stopped at the books, unless told otherwise. */
 export const dayClosing = (rest: Partial<Bank.DayClosing> = {}): Bank.DayClosing => ({
   at, canAct: true, date: "2026-01-31", status: "closing", monthEnd: "2026-01-31", tellers: [], waiting: 0,
@@ -244,7 +269,7 @@ export const dayClosing = (rest: Partial<Bank.DayClosing> = {}): Bank.DayClosing
     steps: {
       requests: { status: "done", result: { expired: 2 } },
       clearing: { status: "done", result: { items: 12, amount: 11_250_000_000 } },
-      payments: { status: "done", result: { done: 14, failed: 2 } },
+      payments: { status: "done", result: { done: 14, failed: 2, deposits: { matured: 3, renewed: 12, waiting: 1 } } },
       interest: { status: "done", result: { accounts: 1_284, amount: 113_425_600 } },
       month_end: { status: "done", result: { interest: 3_402_768_000, tax: 680_553_600, fees: 12_840_000, feesWaived: 3, rounding: -640 } },
       dormant: { status: "done", result: { accounts: 0 } },
@@ -329,11 +354,12 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
           number: "5356", expiresOn: "2029-01-15", status: "blocked", blockedBy: "staff", limitEach: 10_000_000, limitDaily: 20_000_000,
           usedToday: 7_250_000, account: "1086548931",
         },
-        accounts: (["active", "frozen", "active"] as const).map((status, id) => ({
+        accounts: (["active", "frozen", "active", "active"] as const).map((status, id) => ({
           id,
           number: "1086548931",
-          product: (["savings", "current", "goal"] as const)[id],
+          product: (["savings", "current", "goal", "deposit"] as const)[id],
           goal: id === 2 ? "Liburan keluarga ke Bromo dan Banyuwangi" : null,
+          deposit: id === 3 ? { months: 12, rate: 3.25, maturesOn: "2026-12-31", atMaturity: "renew_principal" as const } : null,
           status,
           ledger: 1_250_000_000,
           held: 50_000_000,
@@ -427,6 +453,7 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
     clearing: () => ok({ ...clearing, canAct: role === "operations" }),
     scheduled_payments: () => ok({ ...schedules, canAct: role === "operations" }),
     day_closing: () => ok({ ...dayClosing(), canAct: role === "operations" }),
+    financial_reports: () => ok(reports),
     audit_log: () => ok({ items: auditEntries, next: 99 }),
     proof: () => ok(proof),
     check_books: () =>

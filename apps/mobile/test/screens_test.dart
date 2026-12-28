@@ -20,6 +20,10 @@ void main() {
     'offline': (location: '/home', bank: () => FakeBank()..offline = true),
     'activity': (location: '/activity', bank: FakeBank.new),
     'account': (location: '/account/1', bank: FakeBank.new),
+    'account without statements': (
+      location: '/account/1',
+      bank: () => FakeBank()..hasStatements = false,
+    ),
     'slip': (location: '/slip/t1', bank: FakeBank.new),
     'slip on its way': (
       location: '/slip/t1',
@@ -44,6 +48,11 @@ void main() {
     'new schedule': (location: '/schedules/new', bank: FakeBank.new),
     'goals': (location: '/goals', bank: FakeBank.new),
     'no goals': (location: '/goals', bank: () => FakeBank()..hasGoal = false),
+    'deposits': (location: '/deposits', bank: FakeBank.new),
+    'no deposits': (location: '/deposits', bank: () => FakeBank()..hasDeposit = false),
+    'new deposit': (location: '/deposits/new', bank: FakeBank.new),
+    'deposit': (location: '/deposits/1', bank: FakeBank.new),
+    'frozen deposit': (location: '/deposits/1', bank: () => FakeBank()..depositStatus = 'frozen'),
     'goal': (location: '/goals/1', bank: FakeBank.new),
     'card': (location: '/card', bank: FakeBank.new),
     'card blocked by the bank': (

@@ -57,6 +57,8 @@ class FakeBank implements BankServer {
     'top_up',
     'try_purchase',
     'move_goal',
+    'open_deposit',
+    'withdraw_deposit',
   };
 
   /// Null for a customer without a card.
@@ -155,6 +157,7 @@ class FakeBank implements BankServer {
       'unread': unread,
       'accounts': accounts,
       'goals': goals,
+      'deposits': deposits,
       'upcoming': [
         {
           'kind': 'schedule',
@@ -337,6 +340,50 @@ class FakeBank implements BankServer {
       return {'code': 'ok', 'goalId': 1};
     }(),
     'move_goal' => _once(args, () => _moveGoal(args)),
+    'statement_months' => {
+      'code': 'ok',
+      'months': [
+        if (hasStatements) ...['2025-12-01', '2025-11-01'],
+      ],
+    },
+    'statement' =>
+      args['p_month'] == '2025-11-01' ? {'code': 'statement_not_ready'} : statement(entries: 60),
+    'deposits' => {
+      'code': 'ok',
+      'deposits': deposits,
+      'accounts': accounts,
+      'minimum': 8000000,
+      'maximum': 5,
+      'penalty': 0.5,
+      'terms': [
+        for (final (months, rate) in [(1, 3), (3, 3.25), (6, 3.5), (12, 4)])
+          {'months': months, 'rate': rate},
+      ],
+    },
+    'review_deposit' =>
+      (args['p_amount'] as int) < 8000000
+          ? {'code': 'amount_too_small', 'minimum': 8000000}
+          : {
+              'code': 'ok',
+              'amount': args['p_amount'],
+              'months': args['p_months'],
+              'rate': 3.25,
+              'startsOn': '2026-01-15',
+              'maturesOn': '2026-04-15',
+              'interest': 80136,
+              'tax': 16027,
+              'total': (args['p_amount'] as int) + 64109,
+              'penalty': 50000,
+            },
+    'open_deposit' => _once(args, () => _deposit(args['p_amount'] as int, incoming: false)),
+    'withdraw_deposit' =>
+      depositChanged
+          ? _once(args, () => {'code': 'amount_changed'})
+          : _once(args, () => _deposit(args['p_total'] as int, incoming: true)),
+    'set_deposit_end' => () {
+      depositEnd = args['p_at_maturity'] as String;
+      return {'code': 'ok'};
+    }(),
     'daily_limit' => {
       'code': 'ok',
       'limit': dailyLimit,
@@ -405,12 +452,22 @@ class FakeBank implements BankServer {
           ('card_blocked', null),
           ('card_unblocked', null),
           ('interest_paid', null),
+          ('deposit_matured', null),
+          ('deposit_renewed', null),
         ].indexed)
           {
             'id': 20 + i,
             'kind': kind,
             'data': {
-              if (kind == 'interest_paid') ...{'amount': 165370, 'account': '1084880218'},
+              if (const {'interest_paid', 'deposit_matured'}.contains(kind)) ...{
+                'amount': 165370,
+                'account': '1084880218',
+              },
+              if (kind == 'deposit_renewed') ...{
+                'amount': 1250000000,
+                'interest': 165370,
+                'date': '2026-12-31',
+              },
               if (reason != null) ...{
                 'name': 'Raden Ayu Kusumaningtyas Wulandari',
                 'amount': 24999999,
@@ -543,6 +600,132 @@ class FakeBank implements BankServer {
   Json _setCard(Json values) {
     card = {...card!, ...values};
     return {'code': 'ok'};
+  }
+
+  bool hasStatements = true;
+
+  /// A month with [entries] movements of every kind, long names, and a note in Chinese.
+  static Json statement({required int entries, bool chinese = true}) {
+    const kinds = [
+      'transfer',
+      'interest',
+      'interest_tax',
+      'account_fee',
+      'cash_deposit',
+      'deposit_in',
+      'deposit_out',
+      'bill_payment',
+    ];
+    var balance = 1250000000;
+    var (moneyIn, moneyOut) = (0, 0);
+    final rows = <Json>[];
+    for (var i = 0; i < entries; i++) {
+      final incoming = i.isOdd;
+      final amount = 111111 * (i + 1);
+      balance += incoming ? amount : -amount;
+      incoming ? moneyIn += amount : moneyOut += amount;
+      rows.add({
+        'id': i,
+        'date': '2025-12-${'${1 + i * 30 ~/ entries}'.padLeft(2, '0')}',
+        'kind': kinds[i % kinds.length],
+        'direction': incoming ? 'in' : 'out',
+        'amount': amount,
+        'party': const {0, 7}.contains(i % kinds.length)
+            ? 'Raden Ayu Kusumaningtyas Wulandari'
+            : null,
+        'note': i == 0 && chinese
+            ? '十二月的房租和水电费，谢谢'
+            : i == 8
+            ? 'Uang muka ruko, termasuk biaya notaris dan pajak pembelian yang belum dibayar'
+            : '',
+        'reference': 'TRF-20251201-${'$i'.padLeft(6, '0')}',
+        'balance': balance,
+      });
+    }
+    return {
+      'code': 'ok',
+      'at': '2026-01-15T03:42:00Z',
+      'name': 'Raden Ayu Kusumaningtyas Wulandari',
+      'number': '1084880218',
+      'product': 'savings',
+      'month': '2025-12-01',
+      'from': '2025-12-01',
+      'to': '2025-12-31',
+      'opening': 1250000000,
+      'closing': balance,
+      'moneyIn': moneyIn,
+      'moneyOut': moneyOut,
+      'countIn': entries ~/ 2,
+      'countOut': entries - entries ~/ 2,
+      'entries': rows,
+    };
+  }
+
+  /// One that has not matured yet.
+  bool hasDeposit = true;
+  bool depositMatured = false;
+  bool depositChanged = false;
+  String depositStatus = 'active';
+  String depositEnd = 'payout';
+  List<Json> get deposits => [
+    if (hasDeposit)
+      {
+        'id': 1,
+        'accountId': 9,
+        'number': '1037019757',
+        'status': depositStatus,
+        'amount': 10000000,
+        'months': 3,
+        'rate': 3.25,
+        'atMaturity': depositEnd,
+        'openedOn': '2025-10-15',
+        'startsOn': '2025-10-15',
+        'maturesOn': '2026-01-15',
+        'renewals': 2,
+        'payout': '1084880218',
+        'earned': 79246,
+        'interest': 81918,
+        'tax': 16383,
+        'withdraw': depositMatured
+            ? {
+                'early': false,
+                'amount': 10000000,
+                'penalty': 0,
+                'lost': 0,
+                'interest': 81918,
+                'tax': 16383,
+                'total': 10065535,
+              }
+            : {
+                'early': true,
+                'amount': 10000000,
+                'penalty': 50000,
+                'lost': 79246,
+                'interest': 0,
+                'tax': 0,
+                'total': 9950000,
+              },
+      },
+  ];
+
+  Json _deposit(int amount, {required bool incoming}) {
+    available += incoming ? amount : -amount;
+    if (incoming) hasDeposit = false;
+    final penalty = incoming && !depositMatured ? 50000 : 0;
+    return {
+      'code': 'ok',
+      'journalId': 70,
+      'slip': {
+        ...slip(amount + penalty, 'completed'),
+        'id': 'j70',
+        'kind': incoming ? 'deposit_out' : 'deposit_in',
+        'transferKind': null,
+        'direction': incoming ? 'in' : 'out',
+        'fee': penalty,
+        'total': amount,
+        'note': '',
+      },
+    };
   }
 
   List<Json> get goals => [

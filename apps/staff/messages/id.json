@@ -245,7 +245,8 @@
     "invalid_date": "Tanggal ini tidak berlaku.",
     "not_dormant": "Rekening ini tidak pasif.",
     "no_activity": "Tidak ada aktivitas nasabah selama 180 hari.",
-    "customer_returned": "Nasabah datang dan memakai rekeningnya lagi."
+    "customer_returned": "Nasabah datang dan memakai rekeningnya lagi.",
+    "is_deposit": "Rekening ini deposito. Hanya nasabah yang bisa mencairkannya, lewat aplikasi."
   },
   "People": {
     "system": "Sistem"
@@ -253,7 +254,8 @@
   "Products": {
     "savings": "Tabungan",
     "current": "Giro",
-    "goal": "Tujuan menabung"
+    "goal": "Tujuan menabung",
+    "deposit": "Deposito"
   },
   "JournalKinds": {
     "opening": "Modal awal",
@@ -275,7 +277,9 @@
     "interest_accrual": "Bunga harian",
     "interest": "Pembayaran bunga",
     "interest_tax": "Pajak bunga",
-    "account_fee": "Biaya bulanan"
+    "account_fee": "Biaya bulanan",
+    "deposit_in": "Deposito dibuka",
+    "deposit_out": "Deposito cair"
   },
   "Gl": {
     "vault_cash": "Kas brankas",
@@ -297,7 +301,8 @@
     "cash_overages": "Selisih lebih kas",
     "interest_paid": "Beban bunga nasabah",
     "cash_shortages": "Selisih kurang kas",
-    "loan_losses": "Kerugian pinjaman"
+    "loan_losses": "Kerugian pinjaman",
+    "deposit_penalties": "Pendapatan penalti deposito"
   },
   "Requests": {
     "transfer": "Transfer antar rekening",
@@ -592,7 +597,13 @@
     "event_card_limits": "Batas kartu diubah",
     "event_limit": "Batas harian sendiri diubah",
     "wake": "Aktifkan kembali",
-    "woken": "Rekening aktif lagi."
+    "woken": "Rekening aktif lagi.",
+    "depositTerm": "{months} bulan, {rate}% per tahun",
+    "depositMatures": "Jatuh tempo {date}",
+    "depositAmount": "Nilai deposito",
+    "deposit_payout": "Cair ke rekening",
+    "deposit_renew_principal": "Perpanjang, bunga ke rekening",
+    "deposit_renew_all": "Perpanjang bersama bunganya"
   },
   "Ledger": {
     "trialBalance": "Neraca saldo",
@@ -620,7 +631,8 @@
     "noneBody": "Ubah pencarian atau pilih tanggal lain.",
     "balance": "Saldo",
     "noEntriesTitle": "Belum ada catatan",
-    "noEntriesBody": "Akun ini belum pernah dipakai."
+    "noEntriesBody": "Akun ini belum pernah dipakai.",
+    "reports": "Laporan keuangan"
   },
   "Demo": {
     "title": "Ponsel dan situs pegawai",
@@ -893,7 +905,10 @@
     "goal_out": "diambil dari tujuan",
     "interest_accrual": "bunga harian",
     "interest": "pembayaran bunga",
-    "account_fee": "biaya bulanan"
+    "account_fee": "biaya bulanan",
+    "deposit": "deposito",
+    "deposit_in": "deposito dibuka",
+    "deposit_out": "deposito cair"
   },
   "Transfers": {
     "instant": "Instan",
@@ -979,7 +994,7 @@
     "until": "Lanjut sampai {date}",
     "step_requests": "Permintaan yang menunggu kedaluwarsa",
     "step_clearing": "Kirim batch kliring",
-    "step_payments": "Jalankan transfer terjadwal",
+    "step_payments": "Jalankan transfer terjadwal dan deposito",
     "step_interest": "Tambahkan bunga harian",
     "step_month_end": "Akhir bulan: bunga, pajak, biaya",
     "step_dormant": "Tandai rekening pasif",
@@ -1001,6 +1016,36 @@
     "months": "Akhir bulan",
     "interest": "Bunga dibayar",
     "tax": "Pajak dipotong",
-    "fees": "Biaya bulanan"
+    "fees": "Biaya bulanan",
+    "result_deposits": "Deposito: {matured} cair, {renewed} diperpanjang, {waiting} menunggu"
+  },
+  "Reports": {
+    "closedDay": "Hari yang sudah ditutup",
+    "closedDayHint": "Laporan hanya dibuat dari hari yang sudah ditutup, karena angkanya tidak berubah lagi.",
+    "balanceSheet": "Neraca per {date}",
+    "assets": "Aset",
+    "liabilities": "Kewajiban",
+    "equity": "Ekuitas",
+    "totalAssets": "Total aset",
+    "totalLiabilities": "Total kewajiban",
+    "totalEquity": "Total ekuitas",
+    "totalLiabilitiesEquity": "Total kewajiban dan ekuitas",
+    "profitBefore": "Laba tahun-tahun sebelumnya",
+    "profitYear": "Laba (rugi) {year}",
+    "agrees": "Seimbang. Aset sama dengan kewajiban ditambah ekuitas.",
+    "differs": "Tidak seimbang. Jalankan pemeriksaan di halaman Bukti.",
+    "profitLoss": "Laba rugi sampai {date}",
+    "period": "Periode",
+    "day": "Hari itu",
+    "month": "Bulan berjalan",
+    "year": "Tahun berjalan",
+    "account": "Akun",
+    "income": "Pendapatan",
+    "expense": "Beban",
+    "totalIncome": "Total pendapatan",
+    "totalExpense": "Total beban",
+    "profit": "Laba (rugi)",
+    "lossNote": "Bank ini rugi, karena membayar bunga simpanan tetapi belum memberi pinjaman yang menghasilkan bunga.",
+    "profitNote": "Pendapatan lebih besar dari beban pada periode ini."
   }
 }

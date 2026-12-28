@@ -117,7 +117,7 @@ begin
   assert v_result ->> 'status' = 'approved', v_result::text;
   for i in 1 .. cardinality(v_accounts) loop
     v_amount := case v_accounts[i]
-      when v_main[1] then 118000000 when v_main[2] then 16500000 when v_main[c_near_limit] then 148000000
+      when v_main[1] then 128000000 when v_main[2] then 24500000 when v_main[c_near_limit] then 148000000
       when v_main[c_waiting] then 85000000
       else (30 + floor(random() * 300)::bigint) * 100000 end;
     v_result := core.counter_cash('template:first-deposit:' || i, 'cash_deposit', v_accounts[i], v_amount,
@@ -184,6 +184,14 @@ begin
         v_result := core.counter_cash('template:' || v_n, 'cash_withdrawal', v_accounts[v_from], v_amount, v_teller, v_at);
       end if;
     end loop;
+    -- Budi's deposit ends a few days from now. Sari's has been renewed with its interest.
+    if d in (1, 5) then
+      v_from := case d when 1 then 1 else 2 end;
+      v_result := core.open_deposit('template:deposit:' || v_from, (select customer_id from core.accounts
+          where bank_id = v_bank and id = v_main[v_from]), v_main[v_from], (array[10000000, 8000000])[v_from],
+        (array[3, 1])[v_from], (array['payout', 'renew_all'])[v_from], v_at);
+      assert v_result ->> 'code' = 'ok', v_result::text;
+    end if;
     -- Now and then, money goes to other banks or comes from them.
     v_n := v_n + 1;
     v_from := 13 + d % 15;

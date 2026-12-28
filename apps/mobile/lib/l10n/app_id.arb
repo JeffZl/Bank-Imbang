@@ -1056,8 +1056,199 @@
   "notifInterest": "Bunga {amount} masuk ke rekening {account}.",
   "@notifInterest": {
     "placeholders": {
-      "amount": { "type": "String" },
-      "account": { "type": "String" }
+      "amount": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
     }
-  }
+  },
+  "deposit": "Deposito",
+  "deposits": "Deposito",
+  "depositNew": "Buka deposito",
+  "depositNone": "Belum ada deposito",
+  "depositNoneBody": "Simpan uang untuk jangka waktu tetap dengan bunga lebih tinggi dari tabungan.",
+  "depositTerm": "{months} bulan",
+  "@depositTerm": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "depositTermLabel": "Jangka waktu",
+  "depositRate": "{rate} per tahun",
+  "@depositRate": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "depositRateLabel": "Bunga tetap",
+  "depositUntil": "Jatuh tempo {date}",
+  "@depositUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "depositMinimum": "Minimal {amount}",
+  "@depositMinimum": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "depositStarted": "Mulai",
+  "depositMatures": "Jatuh tempo",
+  "depositRenewals": "Sudah diperpanjang",
+  "depositEarned": "Bunga sejauh ini",
+  "depositInterestAtEnd": "Bunga saat jatuh tempo",
+  "depositTotal": "Diterima saat jatuh tempo",
+  "depositEndLabel": "Saat jatuh tempo",
+  "depositPayout": "Cairkan semua ke rekening",
+  "depositRenew": "Perpanjang, bunga ke rekening",
+  "depositRenewAll": "Perpanjang bersama bunganya",
+  "depositPayoutAccount": "Rekening pencairan",
+  "depositOpen": "Buka deposito {amount}",
+  "@depositOpen": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "depositPin": "Untuk membuka deposito {amount}",
+  "@depositPin": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "depositEarlyNotice": "Kalau dicairkan sebelum jatuh tempo, bunganya hilang dan penaltinya {amount}.",
+  "@depositEarlyNotice": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "depositEarly": "Cairkan sekarang",
+  "depositWithdraw": "Cairkan",
+  "depositEarlyTitle": "Belum jatuh tempo",
+  "depositEarlyBody": "Tunggu sampai {date} agar bunganya dibayar tanpa penalti.",
+  "@depositEarlyBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "depositPenalty": "Penalti",
+  "depositLost": "Bunga yang hilang",
+  "depositReceive": "Anda terima",
+  "depositWithdrawAmount": "Cairkan {amount}",
+  "@depositWithdrawAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "depositPinOut": "Untuk mencairkan deposito dan menerima {amount}",
+  "@depositPinOut": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "whatDepositOpen": "membuka deposito {amount}",
+  "@whatDepositOpen": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "whatDepositOut": "mencairkan deposito {amount}",
+  "@whatDepositOut": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "doneDepositOpen": "Deposito sudah dibuka",
+  "doneDepositOut": "Deposito sudah dicairkan",
+  "kindDepositIn": "Buka deposito",
+  "kindDepositOut": "Deposito cair",
+  "errTooManyDeposits": "Anda sudah punya lima deposito. Tunggu salah satu cair dulu.",
+  "errDepositNotFound": "Deposito ini sudah dicairkan.",
+  "errAmountChanged": "Jumlah yang Anda terima sudah berubah. Lihat lagi sebelum mencairkan.",
+  "notifDepositMatured": "Deposito Anda jatuh tempo. {amount} masuk ke rekening {account}.",
+  "@notifDepositMatured": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "notifDepositRenewed": "Deposito {amount} diperpanjang sampai {date}. Bunga {interest}.",
+  "@notifDepositRenewed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "interest": {
+        "type": "String"
+      }
+    }
+  },
+  "statement": "Laporan rekening",
+  "statements": "Laporan bulanan",
+  "statementsBody": "Pilih bulan untuk membuat PDF. Laporan ada setelah bulannya selesai.",
+  "statementsNone": "Belum ada laporan",
+  "statementMake": "Buat PDF {month}",
+  "@statementMake": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statementFailed": "PDF tidak bisa dibuat.",
+  "errStatementNotReady": "Laporan bulan ini belum tersedia.",
+  "statementHolder": "Pemilik rekening",
+  "statementProduct": "Jenis rekening",
+  "statementPeriod": "Periode",
+  "statementOpening": "Saldo awal",
+  "statementClosing": "Saldo akhir",
+  "statementDate": "Tanggal",
+  "statementDetails": "Keterangan",
+  "statementBalance": "Saldo",
+  "statementNone": "Tidak ada transaksi bulan ini",
+  "statementPage": "Halaman {page} dari {pages}",
+  "@statementPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "statementNotice": "Bank Imbang adalah simulasi. Bank ini fiktif, uangnya tidak nyata, dan laporan ini tidak berlaku sebagai bukti apa pun."
 }

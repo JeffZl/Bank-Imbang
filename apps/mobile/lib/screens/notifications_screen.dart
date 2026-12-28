@@ -73,6 +73,12 @@ class _Notification extends StatelessWidget {
         'schedule_failed' => t.notifScheduleFailed(amount, name, _reason(t, data['reason'])),
         'card_blocked' => t.notifCardBlocked,
         'card_unblocked' => t.notifCardUnblocked,
+        'deposit_matured' => t.notifDepositMatured(amount, data['account'] as String),
+        'deposit_renewed' => t.notifDepositRenewed(
+          amount,
+          formatDate(context, data['date'] as String),
+          formatRupiah(data['interest'] as int),
+        ),
         'interest_paid' => t.notifInterest(amount, data['account'] as String),
         _ => t.notifExpired(amount, name),
       }, style: context.text.bodyLarge),
@@ -82,7 +88,8 @@ class _Notification extends StatelessWidget {
       ),
       onTap: () => switch (item['kind']) {
         'card_blocked' || 'card_unblocked' => context.go('/card'),
-        'interest_paid' => context.go('/activity'),
+        'interest_paid' || 'deposit_matured' => context.go('/activity'),
+        'deposit_renewed' => context.push('/deposits'),
         _ when slip != null => context.push('/slip/$slip'),
         _ => context.push('/schedules'),
       },

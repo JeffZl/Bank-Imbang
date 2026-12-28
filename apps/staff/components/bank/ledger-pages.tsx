@@ -15,7 +15,7 @@ import { journalKinds, type JournalKind, type JournalRow, type LedgerEntries, ty
 import { formatDigits } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-function LedgerPage({ children }: { children: React.ReactNode }) {
+export function LedgerPage({ children }: { children: React.ReactNode }) {
   const t = useTranslations("Ledger");
   const nav = useTranslations("Navigation");
   const path = usePathname();
@@ -25,7 +25,7 @@ function LedgerPage({ children }: { children: React.ReactNode }) {
         <Tabs
           label={nav("ledger")}
           current={path}
-          tabs={[{ href: "/ledger", name: t("trialBalance") }, { href: "/ledger/journals", name: t("journals") }]}
+          tabs={[{ href: "/ledger", name: t("trialBalance") }, { href: "/ledger/journals", name: t("journals") }, { href: "/ledger/reports", name: t("reports") }]}
         />
       </div>
       {children}

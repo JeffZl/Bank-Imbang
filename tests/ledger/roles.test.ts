@@ -37,6 +37,7 @@ const staffOnly: [string, object, Role[]][] = [
   ["freeze_account", { p_account: 0, p_note: "x" }, ["fraud_officer"]],
   ["request_unfreeze", { p_key: key(), p_account: 0, p_reason: "x" }, ["fraud_officer"]],
   ["trial_balance", {}, ["finance", "auditor"]],
+  ["financial_reports", {}, ["finance", "auditor"]],
   ["journals", {}, ["finance", "auditor"]],
   ["ledger_entries", { p_account: "1010" }, ["finance", "auditor"]],
   // Everyone who can see a customer, and everyone on the proof page.
@@ -88,6 +89,14 @@ const customersOnly: [string, object][] = [
   ["goals", {}],
   ["create_goal", { p_key: key(), p_name: "", p_target: 0 }],
   ["move_goal", { p_key: key(), p_goal: 0, p_account: 0, p_action: "in", p_amount: 0, p_pin: "123456" }],
+  ["deposits", {}],
+  ["review_deposit", { p_from: 0, p_amount: 0, p_months: 1 }],
+  ["open_deposit", { p_key: key(), p_from: 0, p_amount: 0, p_months: 0, p_at_maturity: "payout", p_pin: "123456" }],
+  ["withdraw_deposit", { p_key: key(), p_deposit: 0, p_total: 0, p_pin: "123456" }],
+  // A valid choice for a deposit that does not exist: an unknown choice is answered like a refused role.
+  ["set_deposit_end", { p_deposit: 0, p_at_maturity: "payout" }],
+  ["statement_months", { p_account: 0 }],
+  ["statement", { p_account: 0, p_month: "2026-01-01" }],
   ["schedules", {}],
   ["review_schedule", { p_from: 0, p_to_number: "1", p_amount: 0, p_kind: "internal", p_bank: null, p_repeat: "once", p_date: "2026-01-01" }],
   ["create_schedule", { p_key: key(), p_from: 0, p_to_number: "1", p_amount: 0, p_note: "", p_kind: "internal", p_bank: null,

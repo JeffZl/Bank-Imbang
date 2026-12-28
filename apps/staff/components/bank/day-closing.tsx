@@ -217,7 +217,18 @@ function StepOutcome({ step, result: r }: { step: ClosingStep; result: StepResul
         t("result_nothing")
       );
     case "payments":
-      return r.done || r.failed ? t("result_payments", { done: r.done ?? 0, failed: r.failed ?? 0 }) : t("result_nothing");
+      return (
+        <>
+          {r.done || r.failed || !r.deposits || r.deposits.matured + r.deposits.renewed + r.deposits.waiting === 0
+            ? r.done || r.failed
+              ? t("result_payments", { done: r.done ?? 0, failed: r.failed ?? 0 })
+              : t("result_nothing")
+            : null}
+          {r.deposits && r.deposits.matured + r.deposits.renewed + r.deposits.waiting > 0 ? (
+            <span className="block">{t("result_deposits", r.deposits)}</span>
+          ) : null}
+        </>
+      );
     case "interest":
       return (
         <>

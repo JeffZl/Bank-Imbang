@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { CounterLink } from "@/components/bank/cash-page";
 import { ProductField } from "@/components/bank/customers-page";
@@ -140,6 +140,8 @@ function CardPanel({ customer, card }: { customer: Customer; card: Card }) {
 function Accounts({ customer, onOpened }: { customer: Customer; onOpened: () => void }) {
   const t = useTranslations("Customers");
   const product = useProductText();
+  const dates = useDates();
+  const format = useFormatter();
   const [opening, setOpening] = useState(false);
   return (
     <Section
@@ -169,14 +171,29 @@ function Accounts({ customer, onOpened }: { customer: Customer; onOpened: () => 
                 <p className="font-semibold wrap-break-word">{account.goal ?? product(account.product)}</p>
                 {account.goal ? <p className="text-xs text-muted-foreground">{product("goal")}</p> : null}
                 <p className="text-xs text-muted-foreground tabular-nums">{account.number}</p>
+                {account.deposit ? (
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {t("depositTerm", { months: account.deposit.months, rate: format.number(account.deposit.rate, { maximumFractionDigits: 2 }) })}
+                    <br />
+                    {t("depositMatures", { date: dates.date(account.deposit.maturesOn) })}
+                    <br />
+                    {t(`deposit_${account.deposit.atMaturity}`)}
+                  </p>
+                ) : null}
                 {account.status === "active" ? null : <StatusLabel status={account.status} />}
               </div>
               <div className="grid grow justify-items-end">
-                <Money value={account.available} className="text-base font-semibold" />
+                <Money value={account.deposit ? account.ledger : account.available} className="text-base font-semibold" />
                 <p className="text-right text-xs text-muted-foreground">
-                  {t("available")}
-                  <br />
-                  {t("ledger")} <Money value={account.ledger} />
+                  {account.deposit ? (
+                    t("depositAmount")
+                  ) : (
+                    <>
+                      {t("available")}
+                      <br />
+                      {t("ledger")} <Money value={account.ledger} />
+                    </>
+                  )}
                   {account.held > 0 ? (
                     <>
                       <br />
@@ -185,7 +202,7 @@ function Accounts({ customer, onOpened }: { customer: Customer; onOpened: () => 
                   ) : null}
                 </p>
               </div>
-              {customer.role === "teller" ? <CounterLink number={account.number}>{t("toCounter")}</CounterLink> : null}
+              {customer.role === "teller" && !account.deposit ? <CounterLink number={account.number}>{t("toCounter")}</CounterLink> : null}
               <AccountAction role={customer.role} account={account} />
             </li>
           ))}
@@ -309,7 +326,8 @@ function AccountAction({ role, account }: { role: Customer["role"]; account: Cus
       ? "freeze"
       : role === "fraud_officer" && account.status === "frozen"
         ? "unfreeze"
-        : role === "customer_service" && account.status === "active"
+        : // A deposit too. Only its freezing is up to the bank.
+        role === "customer_service" && account.status === "active" && !account.deposit
           ? "close"
           : null;
   if (role === "customer_service" && account.status === "dormant") return <WakeAccount account={account.id} />;

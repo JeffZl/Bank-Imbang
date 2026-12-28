@@ -95,8 +95,14 @@ export type Database = {
 "decide_request":
 { Args: { "p_approve": boolean,"p_id": number,"p_reason"?: string }; Returns: Json
                            },
+"deposits":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "devices":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"financial_reports":
+{ Args: { "p_date"?: string }; Returns: Json
                            },
 "find_account":
 { Args: { "p_number": string }; Returns: Json
@@ -145,6 +151,9 @@ export type Database = {
                            },
 "open_account":
 { Args: { "p_customer": number,"p_key": string,"p_product": string }; Returns: Json
+                           },
+"open_deposit":
+{ Args: { "p_amount": number,"p_at_maturity": string,"p_from": number,"p_key": string,"p_months": number,"p_pin": string }; Returns: Json
                            },
 "open_own_account":
 { Args: { "p_seed": number }; Returns: Json
@@ -200,6 +209,9 @@ export type Database = {
 "review_counter":
 { Args: { "p_amount": number,"p_kind": string,"p_number": string,"p_to_number": string }; Returns: Json
                            },
+"review_deposit":
+{ Args: { "p_amount": number,"p_from": number,"p_months": number }; Returns: Json
+                           },
 "review_schedule":
 { Args: { "p_amount": number,"p_bank": string,"p_date": string,"p_from": number,"p_kind": string,"p_repeat": string,"p_to_number": string }; Returns: Json
                            },
@@ -230,6 +242,9 @@ export type Database = {
 "set_daily_limit":
 { Args: { "p_limit": number,"p_pin": string }; Returns: Json
                            },
+"set_deposit_end":
+{ Args: { "p_at_maturity": string,"p_deposit": number }; Returns: Json
+                           },
 "settle_request":
 { Args: { "p_key": string }; Returns: Json
                            },
@@ -254,6 +269,12 @@ export type Database = {
 "start_sandbox":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"statement":
+{ Args: { "p_account": number,"p_month": string }; Returns: Json
+                           },
+"statement_months":
+{ Args: { "p_account": number }; Returns: Json
+                           },
 "top_up":
 { Args: { "p_amount": number,"p_from": number,"p_key": string,"p_pin": string }; Returns: Json
                            },
@@ -276,6 +297,9 @@ export type Database = {
 { Args: Record<PropertyKey, never>; Returns: {
               "is_anonymous": boolean,"user_id": string
             }[]
+                           },
+"withdraw_deposit":
+{ Args: { "p_deposit": number,"p_key": string,"p_pin": string,"p_total": number }; Returns: Json
                            }
           }
           Enums: {

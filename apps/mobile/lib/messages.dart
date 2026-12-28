@@ -47,6 +47,10 @@ String replyMessage(BuildContext context, Json reply) {
     'name_required' => t.errNameRequired,
     'too_many_goals' => t.errTooManyGoals,
     'goal_not_found' => t.errGoalNotFound,
+    'too_many_deposits' => t.errTooManyDeposits,
+    'deposit_not_found' => t.errDepositNotFound,
+    'amount_changed' => t.errAmountChanged,
+    'statement_not_ready' => t.errStatementNotReady,
     'too_large_to_schedule' => t.errTooLargeToSchedule(formatRupiah(reply['below'] as int)),
     'invalid_date' => t.errInvalidDate,
     'too_many_schedules' => t.errTooManySchedules,
@@ -70,6 +74,8 @@ String replyMessage(BuildContext context, Json reply) {
     .goalIn => (t.whatGoalIn(amount, name), t.doneGoalIn),
     .goalOut => (t.whatGoalOut(amount, name), t.doneGoalOut),
     .goalClose => (t.whatGoalOut(amount, name), t.doneGoalClose),
+    .depositOpen => (t.whatDepositOpen(amount), t.doneDepositOpen),
+    .depositOut => (t.whatDepositOut(amount), t.doneDepositOut),
   };
   final transfer = request.action == .transfer;
   return (
@@ -117,6 +123,8 @@ String methodName(L10n t, String kind) => switch (kind) {
         'card' => t.donePurchase,
         'goal_in' => t.doneGoalIn,
         'goal_out' => t.doneGoalOut,
+        'deposit_in' => t.doneDepositOpen,
+        'deposit_out' => t.doneDepositOut,
         'interest' => t.kindInterest,
         'account_fee' => t.kindAccountFee,
         _ => t.doneTitle,

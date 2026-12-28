@@ -7,7 +7,7 @@ export type PersonRef =
   | { kind: "customer"; id: number; name: string }
   | { kind: "system" };
 
-export type Product = "savings" | "current" | "goal";
+export type Product = "savings" | "current" | "goal" | "deposit";
 export type AccountStatus = "pending" | "active" | "frozen" | "dormant" | "closed";
 
 export type AccountRef = {
@@ -78,7 +78,9 @@ export type JournalKind =
   | "goal_out"
   | "interest_accrual"
   | "interest"
-  | "account_fee";
+  | "account_fee"
+  | "deposit_in"
+  | "deposit_out";
 export const journalKinds = [
   "transfer",
   "transfer_out",
@@ -89,6 +91,8 @@ export const journalKinds = [
   "card_purchase",
   "goal_in",
   "goal_out",
+  "deposit_in",
+  "deposit_out",
   "interest",
   "interest_accrual",
   "account_fee",
@@ -117,7 +121,7 @@ export type GlKey =
   | "vault_cash" | "teller_cash" | "central_bank" | "loans" | "interest_receivable"
   | "savings" | "current_accounts" | "time_deposits" | "outgoing_clearing" | "interest_payable" | "tax_payable"
   | "starting_capital" | "retained_earnings"
-  | "transfer_fees" | "account_fees" | "loan_interest" | "cash_overages"
+  | "transfer_fees" | "account_fees" | "loan_interest" | "cash_overages" | "deposit_penalties"
   | "interest_paid" | "cash_shortages" | "loan_losses";
 export type GlType = "asset" | "liability" | "equity" | "income" | "expense";
 
@@ -218,6 +222,8 @@ export type Customer = {
     product: Product;
     /** The name of a savings goal. */
     goal: string | null;
+    /** The term of a time deposit. The rate is in percent a year. */
+    deposit: { months: number; rate: number; maturesOn: string; atMaturity: "payout" | "renew_principal" | "renew_all" } | null;
     status: AccountStatus;
     ledger: number;
     held: number;
@@ -274,6 +280,8 @@ export type StepResult = Partial<
 > & {
   skipped?: boolean;
   date?: string;
+  /** Time deposits that reached their last day. */
+  deposits?: { matured: number; renewed: number; waiting: number };
   /** How many checks agreed, or which ones did not. */
   checks?: number | (typeof bookChecks)[number][];
   reason?: string;
@@ -335,6 +343,30 @@ export type TrialBalance = {
   accounts: { code: string; key: GlKey; type: GlType; debit: number; credit: number }[];
   totalDebit: number;
   totalCredit: number;
+};
+
+export const reportPeriods = ["day", "month", "year"] as const;
+export type ReportPeriod = (typeof reportPeriods)[number];
+/** Of a closed day. Costs and assets count as debits, everything else as credits. */
+export type FinancialReports = {
+  at: string;
+  date: string;
+  firstDate: string;
+  lastDate: string;
+  balance: {
+    accounts: { code: string; key: GlKey; type: "asset" | "liability" | "equity"; amount: number }[];
+    assets: number;
+    liabilities: number;
+    /** The books stay open at the end of a year, so profit is shown beside the capital. */
+    profitBefore: number;
+    profitYear: number;
+    equity: number;
+    liabilitiesAndEquity: number;
+  };
+  /** The day itself, and from the start of its month and year up to it. */
+  result: {
+    accounts: ({ code: string; key: GlKey; type: "income" | "expense" } & Record<ReportPeriod, number>)[];
+  } & Record<"income" | "expense" | "profit", Record<ReportPeriod, number>>;
 };
 
 export type LedgerEntries = {

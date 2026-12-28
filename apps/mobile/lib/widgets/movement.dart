@@ -8,6 +8,28 @@ import '../theme/theme.dart';
 import 'layout.dart';
 import 'status_label.dart';
 
+/// What a movement is called, on the screens and on a statement.
+String movementTitle(L10n t, String kind, String? party, {required bool incoming}) {
+  final name = party ?? '';
+  return switch (kind) {
+    'cash_deposit' => t.kindDeposit,
+    'cash_withdrawal' => t.kindWithdrawal,
+    'reversal' => t.kindReversal,
+    'account_close' => t.kindClosing,
+    'interest' => t.kindInterest,
+    'interest_tax' => t.kindInterestTax,
+    'account_fee' => t.kindAccountFee,
+    'transfer_return' => t.kindReturn(name),
+    'bill_payment' => t.kindBill(name),
+    'card_purchase' => t.kindPurchase(name),
+    'goal_in' => t.kindGoalIn(name),
+    'goal_out' => t.kindGoalOut(name),
+    'deposit_in' => t.kindDepositIn,
+    'deposit_out' => t.kindDepositOut,
+    _ => incoming ? t.transferFrom(name) : t.transferTo(name),
+  };
+}
+
 /// Money in and out differ by sign and label, never by color alone.
 class Movement extends StatelessWidget {
   const Movement({
@@ -26,7 +48,7 @@ class Movement extends StatelessWidget {
     bool withDate = false,
     this.onTap,
     super.key,
-  }) : title = _title(L10n.of(context), item),
+  }) : title = movementTitle(L10n.of(context), item.kind, item.party, incoming: item.incoming),
        amount = item.amount,
        incoming = item.incoming,
        status = item.status,
@@ -41,22 +63,6 @@ class Movement extends StatelessWidget {
   final String? detail;
   final TransferStatus status;
   final VoidCallback? onTap;
-
-  static String _title(L10n t, ActivityItem item) => switch (item.kind) {
-    'cash_deposit' => t.kindDeposit,
-    'cash_withdrawal' => t.kindWithdrawal,
-    'reversal' => t.kindReversal,
-    'account_close' => t.kindClosing,
-    'interest' => t.kindInterest,
-    'interest_tax' => t.kindInterestTax,
-    'account_fee' => t.kindAccountFee,
-    'transfer_return' => t.kindReturn(item.party ?? ''),
-    'bill_payment' => t.kindBill(item.party ?? ''),
-    'card_purchase' => t.kindPurchase(item.party ?? ''),
-    'goal_in' => t.kindGoalIn(item.party ?? ''),
-    'goal_out' => t.kindGoalOut(item.party ?? ''),
-    _ => item.incoming ? t.transferFrom(item.party ?? '') : t.transferTo(item.party ?? ''),
-  };
 
   @override
   Widget build(BuildContext context) {

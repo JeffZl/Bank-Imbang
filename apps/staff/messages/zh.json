@@ -245,7 +245,8 @@
     "invalid_date": "该日期无效。",
     "not_dormant": "该账户不是睡眠账户。",
     "no_activity": "客户已 180 天无交易。",
-    "customer_returned": "客户前来重新启用账户。"
+    "customer_returned": "客户前来重新启用账户。",
+    "is_deposit": "此账户为定期存款，只能由客户在应用中支取。"
   },
   "People": {
     "system": "系统"
@@ -253,7 +254,8 @@
   "Products": {
     "savings": "储蓄账户",
     "current": "往来账户",
-    "goal": "储蓄目标"
+    "goal": "储蓄目标",
+    "deposit": "定期存款"
   },
   "JournalKinds": {
     "opening": "初始资本",
@@ -275,7 +277,9 @@
     "interest_accrual": "每日计提利息",
     "interest": "利息支付",
     "interest_tax": "利息税",
-    "account_fee": "账户月费"
+    "account_fee": "账户月费",
+    "deposit_in": "开立定期存款",
+    "deposit_out": "定期存款支取"
   },
   "Gl": {
     "vault_cash": "库存现金",
@@ -297,7 +301,8 @@
     "cash_overages": "现金长款",
     "interest_paid": "客户利息支出",
     "cash_shortages": "现金短款",
-    "loan_losses": "贷款损失"
+    "loan_losses": "贷款损失",
+    "deposit_penalties": "定期存款违约金收入"
   },
   "Requests": {
     "transfer": "账户间转账",
@@ -592,7 +597,13 @@
     "event_card_limits": "卡片限额已修改",
     "event_limit": "自设每日限额已修改",
     "wake": "重新启用",
-    "woken": "账户已重新启用。"
+    "woken": "账户已重新启用。",
+    "depositTerm": "{months} 个月，年利率 {rate}%",
+    "depositMatures": "{date} 到期",
+    "depositAmount": "存款金额",
+    "deposit_payout": "到期转入账户",
+    "deposit_renew_principal": "本金续存，利息转入账户",
+    "deposit_renew_all": "本息一并续存"
   },
   "Ledger": {
     "trialBalance": "试算平衡表",
@@ -620,7 +631,8 @@
     "noneBody": "请修改搜索条件或选择其他日期。",
     "balance": "余额",
     "noEntriesTitle": "暂无明细",
-    "noEntriesBody": "该科目尚未使用。"
+    "noEntriesBody": "该科目尚未使用。",
+    "reports": "财务报表"
   },
   "Demo": {
     "title": "手机与员工网站",
@@ -893,7 +905,10 @@
     "goal_out": "从储蓄目标取回",
     "interest_accrual": "每日计提利息",
     "interest": "利息支付",
-    "account_fee": "账户月费"
+    "account_fee": "账户月费",
+    "deposit": "定期存款",
+    "deposit_in": "开立定期存款",
+    "deposit_out": "定期存款支取"
   },
   "Transfers": {
     "instant": "即时转账",
@@ -979,7 +994,7 @@
     "until": "继续至 {date}",
     "step_requests": "待处理申请过期",
     "step_clearing": "发送清算批次",
-    "step_payments": "执行定期转账",
+    "step_payments": "执行定期转账和定期存款",
     "step_interest": "计提当日利息",
     "step_month_end": "月末：利息、税款、费用",
     "step_dormant": "标记睡眠账户",
@@ -1001,6 +1016,36 @@
     "months": "各月末",
     "interest": "已付利息",
     "tax": "已扣税款",
-    "fees": "月费"
+    "fees": "月费",
+    "result_deposits": "定期存款：支取 {matured}，续存 {renewed}，等待 {waiting}"
+  },
+  "Reports": {
+    "closedDay": "已结账日期",
+    "closedDayHint": "报表只根据已结账的日期生成，因为其数字不再变动。",
+    "balanceSheet": "截至 {date} 的资产负债表",
+    "assets": "资产",
+    "liabilities": "负债",
+    "equity": "所有者权益",
+    "totalAssets": "资产总计",
+    "totalLiabilities": "负债合计",
+    "totalEquity": "所有者权益合计",
+    "totalLiabilitiesEquity": "负债和所有者权益总计",
+    "profitBefore": "以前年度利润",
+    "profitYear": "{year} 年利润（亏损）",
+    "agrees": "平衡。资产等于负债加所有者权益。",
+    "differs": "不平衡。请在“验证”页面运行检查。",
+    "profitLoss": "截至 {date} 的利润表",
+    "period": "期间",
+    "day": "当日",
+    "month": "本月累计",
+    "year": "本年累计",
+    "account": "科目",
+    "income": "收入",
+    "expense": "费用",
+    "totalIncome": "收入合计",
+    "totalExpense": "费用合计",
+    "profit": "利润（亏损）",
+    "lossNote": "本行目前亏损，因为需要支付存款利息，而尚无贷款利息收入。",
+    "profitNote": "本期收入高于费用。"
   }
 }

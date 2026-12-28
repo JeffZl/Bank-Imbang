@@ -9,7 +9,18 @@ import 'sandbox.dart';
 import 'store.dart';
 
 /// What a request does. Each has its own words, never its own way of sending.
-enum MoneyAction { transfer, schedule, bill, topUp, purchase, goalIn, goalOut, goalClose }
+enum MoneyAction {
+  transfer,
+  schedule,
+  bill,
+  topUp,
+  purchase,
+  goalIn,
+  goalOut,
+  goalClose,
+  depositOpen,
+  depositOut,
+}
 
 /// A request that moves money, or will. It was sent, or may have been.
 class MoneyRequest {

@@ -17,6 +17,7 @@ import '../widgets/screen.dart';
 import '../widgets/states.dart';
 import '../widgets/status_label.dart';
 import '../widgets/transfer_notice.dart';
+import 'deposits_screen.dart';
 import 'goals_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -69,6 +70,7 @@ class HomeScreen extends ConsumerWidget {
                             (t.bills, Icons.receipt_long_outlined, '/bills'),
                             (t.schedules, Icons.event_repeat_outlined, '/schedules'),
                             (t.goals, Icons.savings_outlined, '/goals'),
+                            (t.deposits, Icons.lock_clock_outlined, '/deposits'),
                           ])
                             OutlinedButton.icon(
                               onPressed: () => context.push(path),
@@ -99,6 +101,11 @@ class HomeScreen extends ConsumerWidget {
                     Section(
                       title: t.goals,
                       child: GoalList(home.goals, hidden: hidden),
+                    ),
+                  if (home.deposits.isNotEmpty)
+                    Section(
+                      title: t.deposits,
+                      child: DepositList(home.deposits, hidden: hidden),
                     ),
                   if (home.upcoming.isNotEmpty)
                     Section(

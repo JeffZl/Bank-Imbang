@@ -17,7 +17,9 @@ dependencies:
   intl: ^0.20.3
   material_ui: ^1.1.0
   mobile_scanner: ^7.5.1
-  qr: ^4.0.1
+  pdf: ^3.14.0
+  # Not 4: the PDF package still needs 3.
+  qr: ^3.0.2
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
   supabase_flutter: ^2.18.6
@@ -36,6 +38,10 @@ flutter:
   generate: true
   assets:
     - assets/fonts/OFL.txt
+    # For the PDF of a statement, loaded when one is made. See scripts/pdf-fonts.py.
+    - assets/fonts/PublicSansTabular_400Regular.ttf
+    - assets/fonts/PublicSansTabular_600SemiBold.ttf
+    - assets/fonts/NotoSansSC_400Regular.ttf
   fonts:
     - family: Public Sans
       fonts:

@@ -32,6 +32,7 @@ const pages: [number, string][] = [
   [person.finance, "/tasks"],
   [person.finance, "/ledger"],
   [person.finance, "/ledger/journals"],
+  [person.finance, "/ledger/reports"],
   [person.finance, "/ledger/accounts/1020"],
   [person.finance, "/journals/1"],
   [person.operations, "/tasks"],
@@ -447,4 +448,38 @@ test("a closing that failed says why, and only operations can go on", async ({ p
   await page.goto("/operations");
   await expect(page.getByText("Only operations closes the day.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Try this step again" })).toHaveCount(0);
+});
+
+test("a time deposit shows its term, and only the fraud officer can act on it", async ({ page, server }) => {
+  await setCookies(page, { locale: "id" });
+  const row = page.locator("main li").filter({ hasText: "12 bulan, 3,25% per tahun" });
+  for (const [id, buttons] of [[person.service, []], [person.teller, []], [person.fraud, ["Bekukan rekening"]]] as const) {
+    server.person = id;
+    await page.goto("/customers/1");
+    await expect(row.getByText("Jatuh tempo 31 Des 2026")).toBeVisible();
+    await expect(row.getByText("Perpanjang, bunga ke rekening")).toBeVisible();
+    await expect(row.getByRole("button")).toHaveText([...buttons]);
+    await expect(row.getByRole("link")).toHaveCount(0);
+  }
+});
+
+test("the reports show both sides, and a phone shows one period at a time", async ({ page, server }) => {
+  server.person = person.finance;
+  await setCookies(page, { locale: "en" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ledger");
+  await page.getByRole("link", { name: "Financial reports" }).click();
+  await expect(page.getByRole("heading", { name: "Balance sheet as of Jan 14, 2026" })).toBeVisible();
+  await expect(page.getByText("In balance. Assets equal liabilities plus equity.")).toBeVisible();
+  await expect(page.getByText("1.145.879.315.000")).toHaveCount(2);
+  // Accounts without money are left out of the balance sheet.
+  await expect(page.getByRole("link", { name: "Loans" })).toHaveCount(0);
+  await expect(page.getByRole("columnheader")).toHaveText(["Account", "That day", "Month to date", "Year to date"]);
+  await page.getByLabel("Closed day").fill("2025-12-31");
+  await expect.poll(() => server.calls.filter((call) => call.name === "financial_reports").at(-1)?.args).toEqual({ p_date: "2025-12-31" });
+  await page.setViewportSize({ width: 360, height: 800 });
+  const profit = page.getByRole("row", { name: /Profit \(loss\)/ });
+  await expect(profit.getByRole("cell")).toHaveText(["Profit (loss)", "-3.446.584"]);
+  await page.getByLabel("Period").selectOption("That day");
+  await expect(profit.getByRole("cell")).toHaveText(["Profit (loss)", "-18.020"]);
 });

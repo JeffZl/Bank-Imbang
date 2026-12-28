@@ -245,7 +245,8 @@
     "invalid_date": "This date is not valid.",
     "not_dormant": "This account is not dormant.",
     "no_activity": "No customer activity for 180 days.",
-    "customer_returned": "The customer came by to use the account again."
+    "customer_returned": "The customer came by to use the account again.",
+    "is_deposit": "This account is a time deposit. Only the customer can withdraw it, in the app."
   },
   "People": {
     "system": "System"
@@ -253,7 +254,8 @@
   "Products": {
     "savings": "Savings",
     "current": "Current account",
-    "goal": "Savings goal"
+    "goal": "Savings goal",
+    "deposit": "Time deposit"
   },
   "JournalKinds": {
     "opening": "Starting capital",
@@ -275,7 +277,9 @@
     "interest_accrual": "Daily interest",
     "interest": "Interest payment",
     "interest_tax": "Tax on interest",
-    "account_fee": "Monthly fee"
+    "account_fee": "Monthly fee",
+    "deposit_in": "Time deposit opened",
+    "deposit_out": "Time deposit paid out"
   },
   "Gl": {
     "vault_cash": "Vault cash",
@@ -297,7 +301,8 @@
     "cash_overages": "Cash overages",
     "interest_paid": "Interest paid to customers",
     "cash_shortages": "Cash shortages",
-    "loan_losses": "Loan losses"
+    "loan_losses": "Loan losses",
+    "deposit_penalties": "Deposit penalty income"
   },
   "Requests": {
     "transfer": "Transfer between accounts",
@@ -592,7 +597,13 @@
     "event_card_limits": "Card limits changed",
     "event_limit": "Own daily limit changed",
     "wake": "Make active again",
-    "woken": "The account is active again."
+    "woken": "The account is active again.",
+    "depositTerm": "{months} months, {rate}% a year",
+    "depositMatures": "Matures {date}",
+    "depositAmount": "Deposit amount",
+    "deposit_payout": "Pays out to the account",
+    "deposit_renew_principal": "Renews, interest to the account",
+    "deposit_renew_all": "Renews together with the interest"
   },
   "Ledger": {
     "trialBalance": "Trial balance",
@@ -620,7 +631,8 @@
     "noneBody": "Change the search or choose another date.",
     "balance": "Balance",
     "noEntriesTitle": "No entries yet",
-    "noEntriesBody": "This account has not been used."
+    "noEntriesBody": "This account has not been used.",
+    "reports": "Financial reports"
   },
   "Demo": {
     "title": "Phone and staff website",
@@ -893,7 +905,10 @@
     "goal_out": "taken from a goal",
     "interest_accrual": "daily interest",
     "interest": "interest payment",
-    "account_fee": "monthly fee"
+    "account_fee": "monthly fee",
+    "deposit": "time deposit",
+    "deposit_in": "time deposit opened",
+    "deposit_out": "time deposit paid out"
   },
   "Transfers": {
     "instant": "Instant",
@@ -979,7 +994,7 @@
     "until": "Going on to {date}",
     "step_requests": "Waiting requests expire",
     "step_clearing": "Send the clearing batch",
-    "step_payments": "Run scheduled transfers",
+    "step_payments": "Run scheduled transfers and deposits",
     "step_interest": "Add the day's interest",
     "step_month_end": "End of month: interest, tax, fees",
     "step_dormant": "Mark dormant accounts",
@@ -1001,6 +1016,36 @@
     "months": "Ends of months",
     "interest": "Interest paid",
     "tax": "Tax taken",
-    "fees": "Monthly fees"
+    "fees": "Monthly fees",
+    "result_deposits": "Deposits: {matured} paid out, {renewed} renewed, {waiting} waiting"
+  },
+  "Reports": {
+    "closedDay": "Closed day",
+    "closedDayHint": "Reports are only made from closed days, because their numbers no longer change.",
+    "balanceSheet": "Balance sheet as of {date}",
+    "assets": "Assets",
+    "liabilities": "Liabilities",
+    "equity": "Equity",
+    "totalAssets": "Total assets",
+    "totalLiabilities": "Total liabilities",
+    "totalEquity": "Total equity",
+    "totalLiabilitiesEquity": "Total liabilities and equity",
+    "profitBefore": "Profit of earlier years",
+    "profitYear": "Profit (loss) of {year}",
+    "agrees": "In balance. Assets equal liabilities plus equity.",
+    "differs": "Out of balance. Run the checks on the Proof page.",
+    "profitLoss": "Profit and loss up to {date}",
+    "period": "Period",
+    "day": "That day",
+    "month": "Month to date",
+    "year": "Year to date",
+    "account": "Account",
+    "income": "Income",
+    "expense": "Expenses",
+    "totalIncome": "Total income",
+    "totalExpense": "Total expenses",
+    "profit": "Profit (loss)",
+    "lossNote": "This bank makes a loss, because it pays interest on deposits and does not yet earn any from loans.",
+    "profitNote": "Income is higher than expenses in this period."
   }
 }

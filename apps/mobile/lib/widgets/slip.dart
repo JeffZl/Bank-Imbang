@@ -16,6 +16,9 @@ typedef SlipData = ({
 
   /// Null for what has no fee of its own, such as interest.
   int? fee,
+
+  /// Set when the fee is taken from what arrives: a penalty.
+  String? deducted,
   int? tax,
   int total,
   String time,
@@ -90,7 +93,10 @@ class Slip extends StatelessWidget {
               children: [
                 if (data.method case final method?) DetailRow(t.slipMethod, method),
                 if (data.fee case final fee?)
-                  DetailRow(t.slipFee, fee == 0 ? t.free : formatRupiah(fee)),
+                  if (data.deducted case final label?)
+                    DetailRow(label, '-${formatRupiah(fee)}')
+                  else
+                    DetailRow(t.slipFee, fee == 0 ? t.free : formatRupiah(fee)),
                 if (data.tax case final tax? when tax > 0)
                   DetailRow(t.slipTax, '-${formatRupiah(tax)}'),
                 DetailRow(t.slipTotal, formatRupiah(data.total), strong: true),

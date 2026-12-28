@@ -48,6 +48,48 @@ class Goal {
   final int percent;
 }
 
+/// Money set aside for a fixed term. Every amount comes from the server.
+class Deposit {
+  Deposit.fromJson(Json json)
+    : id = json['id'] as int,
+      number = json['number'] as String,
+      status = json['status'] as String,
+      amount = json['amount'] as int,
+      months = json['months'] as int,
+      rate = json['rate'] as num,
+      atMaturity = json['atMaturity'] as String,
+      startsOn = json['startsOn'] as String,
+      maturesOn = json['maturesOn'] as String,
+      renewals = json['renewals'] as int,
+      payout = json['payout'] as String,
+      earned = json['earned'] as int,
+      interest = json['interest'] as int,
+      tax = json['tax'] as int,
+      withdraw = json['withdraw'] as Json;
+
+  final int id;
+  final String number;
+  final String status;
+  final int amount;
+  final int months;
+
+  /// Percent a year.
+  final num rate;
+  final String atMaturity;
+  final String startsOn;
+  final String maturesOn;
+  final int renewals;
+
+  /// The account that gets the money.
+  final String payout;
+  final int earned;
+  final int interest;
+  final int tax;
+
+  /// What leaving today gives.
+  final Json withdraw;
+}
+
 class ActivityItem {
   ActivityItem.fromJson(Json json)
     : id = json['id'] as String,
@@ -88,6 +130,7 @@ class Home {
       unread = json['unread'] as int,
       accounts = accountsOf(json),
       goals = goalsOf(json),
+      deposits = depositsOf(json),
       upcoming = [for (final u in json['upcoming'] as List? ?? const []) u as Json],
       recent = _items(json['recent']);
 
@@ -99,6 +142,7 @@ class Home {
   final int unread;
   final List<Account> accounts;
   final List<Goal> goals;
+  final List<Deposit> deposits;
 
   /// Bills and scheduled transfers, soonest first.
   final List<Json> upcoming;
@@ -111,6 +155,10 @@ List<Account> accountsOf(Json json) => [
 
 List<Goal> goalsOf(Json json) => [
   for (final g in json['goals'] as List? ?? const []) Goal.fromJson(g as Json),
+];
+
+List<Deposit> depositsOf(Json json) => [
+  for (final d in json['deposits'] as List? ?? const []) Deposit.fromJson(d as Json),
 ];
 
 /// Waits for a chosen person. Without one it stops here and asks nothing: the
@@ -254,9 +302,17 @@ Future<Json> _ask(Ref ref, String function, [Json args = const {}]) async {
 
 final billsProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'bills'));
 final goalsProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'goals'));
+final depositsProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'deposits'));
 final schedulesProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'schedules'));
 final cardProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'card'));
 final dailyLimitProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'daily_limit'));
+
+/// The months of an account that are over, newest first, as yyyy-mm-01.
+final statementMonthsProvider = FutureProvider.autoDispose.family<List<String>, int>(
+  (ref, account) async =>
+      ((await _ask(ref, 'statement_months', {'p_account': account}))['months'] as List)
+          .cast<String>(),
+);
 
 /// The code that others scan to pay into one account.
 final qrProvider = FutureProvider.autoDispose.family<Json, ({int account, int? amount})>(
@@ -289,6 +345,8 @@ void refreshBankData(Ref ref) {
     ..invalidate(notificationsProvider)
     ..invalidate(billsProvider)
     ..invalidate(goalsProvider)
+    ..invalidate(depositsProvider)
+    ..invalidate(statementMonthsProvider)
     ..invalidate(schedulesProvider)
     ..invalidate(cardProvider)
     ..invalidate(dailyLimitProvider);

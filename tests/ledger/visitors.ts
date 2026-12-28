@@ -38,7 +38,7 @@ export async function openSandbox() {
   const [account] = (await api(phone, "home")).accounts as { id: number; number: string }[];
   const [{ bank_id }] = await sql`select bank_id from core.sessions where user_id = ${users.at(-1)!}`;
   const [{ number }] = await sql`select number from core.accounts
-    where bank_id = ${bank_id} and customer_id = ${sari.id} and product_code <> 'goal' order by id limit 1`;
+    where bank_id = ${bank_id} and customer_id = ${sari.id} and product_code not in ('goal', 'deposit') order by id limit 1`;
   return {
     staff, phone, ids, bank: bank_id as string, sari: number as string,
     budi: { id: account.id, number: account.number, customer: budi.id },

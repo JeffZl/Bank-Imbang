@@ -20,7 +20,7 @@ class QrCodeView extends StatelessWidget {
         aspectRatio: 1,
         child: CustomPaint(
           painter: _QrPainter(
-            QrImage(QrCode(payload: QrPayload.fromString(text))),
+            QrImage(QrCode.fromData(data: text, errorCorrectLevel: QrErrorCorrectLevel.M)),
             dark: context.colors.codeDark,
             light: context.colors.codeLight,
           ),

@@ -86,6 +86,29 @@ void main() {
           cost: 300000,
           done: 'Money put aside',
         ),
+        'a deposit': (
+          location: '/deposits/new',
+          send: (tester) async {
+            await tester.enterText(find.byType(TextField), '10000000');
+            await tester.pump();
+            await tap(tester, find.textContaining('3 months'));
+            await tap(tester, find.text('Continue'));
+            await tap(tester, find.text('Open deposit of Rp10.000.000'));
+            await enterPin(tester);
+          },
+          cost: 10000000,
+          done: 'Deposit opened',
+        ),
+        'leaving a deposit': (
+          location: '/deposits/1',
+          send: (tester) async {
+            await tap(tester, find.text('Withdraw early'));
+            await tap(tester, find.text('Withdraw Rp9.950.000'));
+            await enterPin(tester);
+          },
+          cost: -9950000,
+          done: 'Deposit paid out',
+        ),
         'a purchase': (
           location: '/card/purchase',
           send: (tester) async {
@@ -149,7 +172,14 @@ void main() {
     await open(tester, bank, '/bills', store);
     await ways['a bill']!.send(tester);
     bank.offline = true;
-    for (final location in ['/transfer', '/goals/1', '/card/purchase', '/schedules/new']) {
+    for (final location in [
+      '/transfer',
+      '/goals/1',
+      '/deposits/1',
+      '/deposits/new',
+      '/card/purchase',
+      '/schedules/new',
+    ]) {
       await open(tester, bank, location, store);
       expect(find.text('Status not known yet'), findsOneWidget, reason: location);
       expect(find.byType(FilledButton), findsNothing, reason: location);
@@ -352,5 +382,75 @@ void main() {
     await ways['a bill']!.send(tester);
     await tester.pumpAndSettle();
     expect(find.textContaining('No money has left your account.'), findsOneWidget);
+  });
+
+  testWidgets('before a deposit opens, everything it will do is on screen', (tester) async {
+    final bank = FakeBank();
+    await open(tester, bank, '/deposits/new');
+    await tester.enterText(find.byType(TextField), '5000000');
+    await tester.pump();
+    await tap(tester, find.text('Continue'));
+    expect(find.textContaining('Rp8.000.000'), findsWidgets);
+    expect(find.text('Check before you continue'), findsNothing);
+    await tester.enterText(find.byType(TextField), '10000000');
+    await tester.pump();
+    await tap(tester, find.textContaining('3 months'));
+    await tap(tester, find.text('Renew together with the interest'));
+    await tap(tester, find.text('Continue'));
+    for (final text in [
+      '3 months',
+      '3.25% a year',
+      'Apr 15, 2026',
+      '+Rp80.136',
+      '-Rp16.027',
+      'Rp10.064.109',
+      'Renew together with the interest',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(find.textContaining('pay a penalty of Rp50.000'), findsOneWidget);
+    await tap(tester, find.text('Open deposit of Rp10.000.000'));
+    await enterPin(tester);
+    await tester.pumpAndSettle();
+    expect(bank.sent.single, containsPair('p_at_maturity', 'renew_all'));
+    expect(bank.sent.single, containsPair('p_months', 3));
+  });
+
+  testWidgets('leaving early shows the penalty, and a matured deposit has none', (tester) async {
+    await open(tester, FakeBank(), '/deposits/1');
+    await tap(tester, find.text('Withdraw early'));
+    expect(find.text('Not matured yet'), findsOneWidget);
+    expect(find.text('-Rp50.000'), findsOneWidget);
+    await tap(tester, find.text('Withdraw Rp9.950.000'));
+    await enterPin(tester);
+    await tester.pumpAndSettle();
+    // On the receipt it is a penalty, not a fee.
+    expect(find.text('Penalty'), findsOneWidget);
+    expect(find.text('Fee'), findsNothing);
+
+    await open(tester, FakeBank()..depositMatured = true, '/deposits/1');
+    await tap(tester, find.text('Withdraw'));
+    expect(find.text('Not matured yet'), findsNothing);
+    expect(find.text('+Rp81.918'), findsOneWidget);
+    expect(find.text('Withdraw Rp10.065.535'), findsOneWidget);
+  });
+
+  testWidgets('when the amount changed meanwhile, nothing is withdrawn', (tester) async {
+    final bank = FakeBank()..depositChanged = true;
+    await open(tester, bank, '/deposits/1');
+    await ways['leaving a deposit']!.send(tester);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('The amount you receive has changed.'), findsOneWidget);
+    expect(bank.available, start);
+  });
+
+  testWidgets('what happens at maturity can be changed until then', (tester) async {
+    final bank = FakeBank();
+    await open(tester, bank, '/deposits/1');
+    await tap(tester, find.text('Renew, interest to my account'));
+    expect(bank.depositEnd, 'renew_principal');
+    bank.offline = true;
+    await open(tester, bank, '/deposits/1');
+    expect(bank.depositEnd, 'renew_principal');
   });
 }

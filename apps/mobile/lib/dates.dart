@@ -35,6 +35,14 @@ String formatDay(BuildContext context, String day, DateTime now) {
   };
 }
 
+/// Percent a year, as the server says it: 3,25% or 3.25%.
+String formatRate(BuildContext context, num rate) =>
+    '${NumberFormat('0.##', _locale(context)).format(rate)}%';
+
 /// A calendar day from the server, yyyy-mm-dd.
 String formatDate(BuildContext context, String day) =>
     DateFormat.yMMMd(_locale(context)).format(DateTime.parse(day));
+
+/// A month from its first day: "November 2026".
+String formatMonth(BuildContext context, String day) =>
+    DateFormat.yMMMM(_locale(context)).format(DateTime.parse(day));

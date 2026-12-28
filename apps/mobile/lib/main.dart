@@ -12,6 +12,12 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(['Public Sans'], text);
+    // The same license, with another copyright line.
+    yield LicenseEntryWithLineBreaks(
+      ['Noto Sans SC'],
+      "© 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.\n"
+      '${text.substring(text.indexOf('\n') + 1)}',
+    );
   });
   await initializeSupabase();
   final preferences = await loadPreferences();

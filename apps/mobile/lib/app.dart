@@ -12,6 +12,7 @@ import 'screens/activity_screen.dart';
 import 'screens/bills_screen.dart';
 import 'screens/card_screen.dart';
 import 'screens/gate.dart';
+import 'screens/deposits_screen.dart';
 import 'screens/goals_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/join_screen.dart';
@@ -52,6 +53,9 @@ GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
     _page('/bills', (_) => const BillsScreen()),
     _page('/schedules', (_) => const SchedulesScreen()),
     _page('/schedules/new', (_) => const TransferScreen(scheduled: true)),
+    _page('/deposits', (_) => const DepositsScreen()),
+    _page('/deposits/new', (_) => const NewDepositScreen()),
+    _page('/deposits/:id', (state) => DepositScreen(id: int.tryParse(state.pathParameters['id']!))),
     _page('/goals', (_) => const GoalsScreen()),
     _page('/goals/:id', (state) => GoalScreen(id: int.tryParse(state.pathParameters['id']!))),
     _page('/card/purchase', (_) => const PurchaseScreen()),

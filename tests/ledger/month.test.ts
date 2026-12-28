@@ -97,6 +97,32 @@ test("one action closes the rest of the month, and the customer sees interest an
   expect(days).toBeGreaterThan(0);
 });
 
+test("the month that just ended has its statement, and its place in the reports", async () => {
+  const { staff, phone, budi, sari, as } = sandbox;
+  const { months } = await api(phone, "statement_months", { p_account: budi.id });
+  const month = await api(phone, "statement", { p_account: budi.id, p_month: months[0] });
+  const { accounts } = await api(phone, "home");
+  expect(month).toMatchObject({ code: "ok", name: "Budi Santoso", number: budi.number, month: months[0] });
+  expect(month.closing).toBe(accounts.find((a: Reply) => a.id === budi.id).ledger);
+  // The same words and amounts as the activity shows.
+  const { items } = await api(phone, "activity", {});
+  const last = month.entries.at(-1);
+  expect(items.find((i: Reply) => i.id === `l${last.id}`)).toMatchObject({ kind: last.kind, amount: last.amount, day: last.date });
+
+  // Not the month that still runs, and not the account of somebody else.
+  const now = new Date(`${months[0]}T00:00:00Z`);
+  now.setUTCMonth(now.getUTCMonth() + 1);
+  expect(await api(phone, "statement", { p_account: budi.id, p_month: now.toISOString().slice(0, 10) })).toEqual({ code: "statement_not_ready" });
+  const [other] = await sql`select id::int from core.accounts where bank_id = ${sandbox.bank} and number = ${sari}`;
+  expect(await api(phone, "statement", { p_account: other.id, p_month: months[0] })).toEqual({ code: "account_not_found" });
+  expect(await api(phone, "statement_months", { p_account: other.id })).toEqual({ code: "account_not_found" });
+
+  await as("finance");
+  const reports = await api(staff, "financial_reports");
+  expect(reports).toMatchObject({ code: "ok", date: month.to, lastDate: month.to });
+  expect(reports.balance.assets).toBe(reports.balance.liabilitiesAndEquity);
+});
+
 test("customer service wakes an account that was dormant", async () => {
   const { staff, budi, bank, as } = sandbox;
   await as("customer_service");

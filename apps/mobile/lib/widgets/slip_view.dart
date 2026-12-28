@@ -21,6 +21,7 @@ SlipData slipData(BuildContext context, Json json) {
   final day = json['date'] as String?;
   // The bank itself is on the other side, not its cash.
   final fromBank = const {'interest', 'account_fee'}.contains(json['kind']);
+  final penalty = json['kind'] == 'deposit_out';
   SlipParty party(String side) {
     final data = json[side] as Json? ?? const {};
     return (
@@ -34,7 +35,8 @@ SlipData slipData(BuildContext context, Json json) {
     from: party('from'),
     to: party('to'),
     amount: json['amount'] as int,
-    fee: fromBank ? null : json['fee'] as int,
+    fee: fromBank || (penalty && json['fee'] == 0) ? null : json['fee'] as int,
+    deducted: penalty ? t.depositPenalty : null,
     tax: json['tax'] as int?,
     total: json['total'] as int,
     time: formatDateTime(context, at),
