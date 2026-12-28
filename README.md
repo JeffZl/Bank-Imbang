@@ -4,14 +4,17 @@ A core banking simulator: a mobile app for customers and a website for bank staf
 
 **This is a simulation.** The bank is fictional and the money is fake. It copies how a bank's systems work, but it is not licensed, certified, or safe for real money. Never enter real personal or bank details.
 
+![The customer app beside the staff website, with a Rp50.000.000 transfer waiting for approval](docs/demo.png)
+
 ## Status
 
-Phases 1 to 4 of 9 are built.
+Phases 1 to 5 of 9 are built. It is not online yet, so for now you run it yourself (see [Run it](#run-it)).
 
 - **Ledger:** double-entry journals, balances, holds, reversals, and book checks, all inside Postgres.
 - **Sandboxes:** each visitor gets a private copy of a bank with 30 customers and 90 days of activity, deleted after 24 hours.
-- **Customer app** (web and Android): balances, activity, transfers with a PIN, receipts, live notifications, and opening an account for an invented person.
-- **Staff website:** customers, counter, cash drawers and vault, live approvals, journals, and the trial balance. Each role sees its own work, and the database refuses everything else.
+- **Customer app** (web and Android): balances, activity, transfers with a PIN, receipts, live notifications, connected devices, and opening an account for an invented person.
+- **Staff website:** customers, counter, cash drawers and vault, live approvals, fraud cases, journals, trial balance, and the audit log. Each role sees its own work, and the database refuses everything else.
+- **Proof page:** 1,000 real transfers at once, five taps on one button, and a check of the whole books.
 
 ## The Rp50 million story
 
@@ -20,6 +23,71 @@ Open `/demo` on the staff website while the customer app runs on port 5000. It s
 1. Budi sends Rp50.000.000 on the phone. The money is put on hold, because a supervisor must approve transfers from Rp25 million.
 2. The request appears on the staff website by itself. The supervisor approves it, and every rule is checked again.
 3. The phone says that the money arrived, and the slip shows the debit and the credit behind it.
+
+![The staff slip: debit on the left, credit on the right, equal totals at the center line](docs/slip.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  phone[Customer app<br>Flutter] --> api
+  staff[Staff website<br>Next.js] --> api
+  subgraph Supabase
+    api[api: functions with a role check] --> core[(core: tables, ledger, audit log)]
+    core -- private channels --> live[Realtime]
+    cron[Cron] --> core
+  end
+  live -. an ID and a status .-> phone
+  live -. an ID and a status .-> staff
+```
+
+- **All money logic is in Postgres functions.** Both apps follow the same rules because neither has any. They show what the server returns and never calculate a balance, fee, or limit.
+- **The apps can only call functions in the `api` schema.** The tables are in `core`, which is not exposed. Each function finds the caller from their session, never from an ID the app sends.
+- **Every table has a bank ID, and row-level security is forced on all of them,** so one sandbox can never read another.
+- **Live messages carry an ID and a status only.** The app then loads the details with its own permission.
+
+## The ledger
+
+Every movement of money is one journal whose debits equal its credits. Customer money is a liability, because the bank owes it, so a deposit debits cash and credits the customer:
+
+| Event | Debit | Credit |
+|---|---|---|
+| Cash deposit of Rp500.000 | Teller cash 500.000 | Budi's savings 500.000 |
+| Budi sends Sari Rp100.000 | Budi's savings 100.000 | Sari's savings 100.000 |
+
+- One function, `core.post_journal`, is the only way to move money. It locks the accounts in ID order, checks status, balance, and limits after locking, then writes the journal and the balances in one transaction.
+- The database refuses a journal that does not balance. A trigger checks it when the transaction commits.
+- Posted journals cannot be edited or deleted. A mistake is fixed by a second, opposite journal.
+- Amounts are whole rupiah in `bigint`, never a float.
+- Every request carries a key. Repeating it returns the first result.
+
+## See the proof
+
+![The proof page after 1,000 transfers](docs/proof.png)
+
+The proof page runs in the visitor's own bank, in front of them:
+
+- **1,000 transfers at once:** the browser sends real requests between 20 test accounts, 50 at a time. The server decides what each number from 1 to 1,000 is, so asking again after a lost answer cannot send one twice.
+- **Tap 5 times:** the same transfer is sent five times at the same moment. One journal is created.
+- **Check the books:** seven checks count everything again from the journals and show both sides.
+
+## Fraud rules
+
+![A fraud case: a large transfer from a new device is on hold until the officer decides](docs/fraud.png)
+
+Five simple rules with visible reasons, and no AI. Every number is a setting in the database.
+
+| Rule | What happens |
+|---|---|
+| Rp10 million or more to someone never paid before, between 23:00 and 05:00 | Held first |
+| Rp10 million or more within an hour of a new device or PIN | Held first |
+| 5 or more transfers in 10 minutes | Reported |
+| 3 or more transfers in a day of Rp20 million up to the Rp25 million approval limit | Reported |
+| 90% or more of incoming money (from Rp5 million) sent out within 30 minutes | Reported |
+
+An officer clears the case or freezes the account, always with a note. Clearing checks every rule again before money moves. Opening a frozen account needs a supervisor. The customer only learns that a transfer is under review. Tellers and customer service see that an account is frozen, but not why.
+
+To try it: in the customer app, open Profile, then Connected devices, choose "Simulate a new device", and send Rp12.000.000.
 
 ## A lost connection never sends money twice
 
@@ -55,6 +123,36 @@ pnpm test:ledger  # database tests against the development project
 pnpm test:android # the lost connection test, on a connected phone or emulator
 pnpm tokens    # rebuild both themes after editing design/tokens.json
 ```
+
+Results on 28 December 2026, against a small Supabase project in Ireland, tested from Indonesia:
+
+| Check | Result |
+|---|---|
+| Shared unit tests | 77 passed |
+| Customer app tests | 396 passed |
+| Browser tests for the staff website | 92 passed |
+| Database tests | 75 passed |
+| 1,000 transfers from one browser, 50 at a time | 838 posted, 162 refused for low balance, 8.9 seconds, customers' total unchanged |
+| The same transfer sent five times at once | 1 journal |
+| Rp50 million story | the supervisor sees the request after 0.8 seconds, the phone shows the approval after 0.7 seconds |
+
+The limits of this small server: a new sandbox takes about 1.5 to 3 seconds. Five visitors who start at the same moment wait up to 14 seconds, and a start that passes 8 seconds can fail and has to be repeated. During the 1,000 transfers, another sandbox kept working, typically answering in 0.6 seconds and in 3 seconds at worst.
+
+What the tests cover most: thousands of random operations followed by every book check, two transfers that together exceed the balance, opposite transfers at the same time, one key sent in parallel, each fraud rule just below, at, and above its number, and every database function tried by all eight roles, a customer, and someone who is nobody. A new function that is missing from that list fails the test.
+
+Still open: the lost connection test on a real phone has not been repeated since the staff website and the fraud rules were added, and the Chinese banking terms need a check by a fluent reader.
+
+## What a real bank adds
+
+This project shows how the books work. It leaves out most of what keeps a real bank safe:
+
+- **Strong login:** verified identity, two factors, and devices bound to a customer. Here a visitor picks who they want to be.
+- **Key storage in hardware,** for PINs and signatures. Here PINs are hashed in the database.
+- **Network separation** between customers, staff, and the core system.
+- **Monitoring day and night,** with people who respond to it.
+- **Disaster recovery:** a second site, tested backups, and a known time to be back.
+- **Regulation:** a license, reporting, deposit insurance, and checks against money laundering.
+- **Independent audits** of the code, the books, and the people.
 
 ## Fonts
 

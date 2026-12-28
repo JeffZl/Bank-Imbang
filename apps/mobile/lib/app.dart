@@ -18,6 +18,7 @@ import 'screens/notifications_screen.dart';
 import 'screens/open_account_screen.dart';
 import 'screens/preview_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/security_screen.dart';
 import 'screens/slip_screen.dart';
 import 'screens/transfer_screen.dart';
 import 'settings.dart';
@@ -38,6 +39,8 @@ GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
     ),
     GoRoute(path: '/open-account', builder: (_, _) => const OpenAccountScreen()),
     _page('/transfer', (_) => const TransferScreen()),
+    _page('/change-pin', (_) => const ChangePinScreen()),
+    _page('/devices', (_) => const DevicesScreen()),
     _page('/notifications', (_) => const NotificationsScreen()),
     _page('/slip/:id', (state) => SlipScreen(id: state.pathParameters['id']!)),
     _page('/account/:id', (state) => AccountScreen(id: int.tryParse(state.pathParameters['id']!))),

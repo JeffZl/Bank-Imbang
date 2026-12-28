@@ -11,6 +11,7 @@ import '../theme/theme.dart';
 import '../widgets/layout.dart';
 import '../widgets/screen.dart';
 import 'gate.dart';
+import 'security_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -23,6 +24,7 @@ class ProfileScreen extends ConsumerWidget {
       title: t.navProfile,
       children: [
         if (sandbox != null) ...[PersonChoice(sandbox), const SizedBox(height: 24)],
+        if (sandbox?.person != null) ...[const SecurityLinks(), const SizedBox(height: 24)],
         Choices<Locale?>(
           title: t.language,
           value: ref.watch(localeProvider),

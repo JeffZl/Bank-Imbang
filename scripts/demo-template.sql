@@ -53,6 +53,8 @@ declare
   v_from int;
   v_to int;
   v_amount bigint;
+  v_sent bigint;
+  v_offset int := 0;
   v_diff bigint;
   v_result jsonb;
 begin
@@ -165,40 +167,50 @@ begin
       end if;
     end loop;
     if d = c_days - 12 then
-      assert core.set_account_status(v_main[c_frozen], 'frozen', 'Pola transfer tidak biasa', v_fraud) = 'ok';
+      assert core.set_account_status(v_main[c_frozen], 'frozen', 'Pola transfer tidak biasa', v_fraud, v_at) = 'ok';
     end if;
     reset role;
   end loop;
 
-  -- The last day: one customer close to the daily limit, and round balances for
-  -- the two people a visitor can be. Available is the ledger less Rp50.000.
+  -- The last day: round balances for the two people a visitor can be. Available
+  -- is the ledger less Rp50.000. More than half an hour before the end, so what
+  -- a visitor sends does not look like money passing through.
   set local role bank_api;
-  foreach v_amount in array array[20000000, 19500000, 21000000, 18000000, 17500000] loop
-    v_n := v_n + 1;
-    v_result := core.transfer_internal('template:' || v_n, v_main[c_near_limit], v_numbers[c_near_limit + 7],
-      v_amount - coalesce((
-        select case when v_amount = 20000000 then sum(t.amount) end from core.transfers as t
-        join core.accounts as a on a.bank_id = t.bank_id and a.id = t.from_account_id
-        join core.accounts as m on m.bank_id = a.bank_id and m.customer_id = a.customer_id and m.id = v_main[c_near_limit]
-        where t.bank_id = v_bank and t.business_date = v_day and t.status = 'completed'), 0)::bigint,
-      'Pembayaran barang', 'customer:' || (select customer_id from core.accounts
-        where bank_id = v_bank and id = v_main[c_near_limit]), v_at + make_interval(mins => v_n % 50));
-    assert v_result ->> 'code' = 'ok', v_result::text;
-  end loop;
+  -- Budi has paid Sari before, so a large transfer to Sari is not to someone new.
+  v_result := core.transfer_internal('template:known', v_main[1], v_numbers[2], 250000, 'Patungan',
+    'customer:' || (select customer_id from core.accounts where bank_id = v_bank and id = v_main[1]),
+    v_at + interval '1 minute');
+  assert v_result ->> 'code' = 'ok', v_result::text;
   for i in 1 .. 2 loop
     select (array[125800000, 18300000])[i] - ledger into v_diff
     from core.account_balances where bank_id = v_bank and account_id = v_main[i];
     if v_diff <> 0 then
       v_result := core.counter_cash('template:round:' || i,
         case when v_diff > 0 then 'cash_deposit' else 'cash_withdrawal' end, v_main[i], abs(v_diff),
-        v_teller, v_at + interval '55 minutes');
+        v_teller, v_at + interval '2 minutes');
       assert v_result ->> 'code' = 'ok', v_result::text;
     end if;
+  end loop;
+  -- One customer close to the daily limit, whose three transfers just below the
+  -- approval limit raise a real fraud alert.
+  select coalesce(sum(t.amount), 0) into v_sent from core.transfers as t
+  join core.accounts as a on a.bank_id = t.bank_id and a.id = t.from_account_id
+  join core.accounts as m on m.bank_id = a.bank_id and m.customer_id = a.customer_id and m.id = v_main[c_near_limit]
+  where t.bank_id = v_bank and t.business_date = v_day and t.status = 'completed';
+  foreach v_amount in array array[24000000, 23000000, 22000000, 14000000, 13000000 - v_sent] loop
+    v_n := v_n + 1;
+    v_offset := v_offset + 7;
+    v_result := core.transfer_internal('template:' || v_n, v_main[c_near_limit], v_numbers[c_near_limit + 7],
+      v_amount, 'Pembayaran barang', 'customer:' || (select customer_id from core.accounts
+        where bank_id = v_bank and id = v_main[c_near_limit]), v_at + make_interval(mins => v_offset));
+    assert v_result ->> 'code' = 'ok', v_result::text;
   end loop;
   v_result := core.transfer_internal('template:waiting', v_main[c_waiting], v_numbers[c_waiting + 9], 40000000,
     'Uang muka ruko', 'customer:' || (select customer_id from core.accounts
       where bank_id = v_bank and id = v_main[c_waiting]), v_at + interval '56 minutes');
   assert v_result ->> 'code' = 'held', v_result::text;
+  assert (select count(*) = 1 and bool_and(l.rule = 'near_limit' and cardinality(l.transfers) = 3)
+    from core.fraud_alerts as l where l.bank_id = v_bank), 'the template needs exactly one fraud alert';
   assert (select bool_and(ok) and count(*) = 7 from core.check_books()), 'the template books do not balance';
   reset role;
 

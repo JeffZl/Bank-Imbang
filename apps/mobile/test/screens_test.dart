@@ -24,6 +24,9 @@ void main() {
     'notifications': (location: '/notifications', bank: FakeBank.new),
     'transfer': (location: '/transfer', bank: FakeBank.new),
     'profile': (location: '/profile', bank: FakeBank.new),
+    'change pin': (location: '/change-pin', bank: () => FakeBank()..pin = '654321'),
+    'devices': (location: '/devices', bank: FakeBank.new),
+    'new device': (location: '/devices', bank: () => FakeBank()..newDevice = true),
   };
 
   Future<void> scrollThrough(WidgetTester tester) async {

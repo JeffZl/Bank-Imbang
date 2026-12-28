@@ -5,10 +5,12 @@ import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { CounterLink } from "@/components/bank/cash-page";
 import { ProductField } from "@/components/bank/customers-page";
-import { Details, Loaded, MoreButton, Page, Panel, Section } from "@/components/bank/page";
+import { Details, Loaded, MoreButton, Page, Panel, ReasonForm, Section } from "@/components/bank/page";
+import { useMoney } from "@/components/bank/money";
 import { RequestList } from "@/components/bank/requests";
 import { Money, useCodeText, useDates, usePersonText, useProductText } from "@/components/bank/text";
 import { useBank, useBankPages } from "@/components/bank/use-bank";
+import { useSandbox } from "@/components/sandbox-provider";
 import { StatusLabel } from "@/components/status-label";
 import { Button } from "@/components/ui/button";
 import type { Activity, Customer, Product } from "@/lib/bank";
@@ -25,6 +27,14 @@ export function CustomerPage({ id }: { id: number }) {
         {(data) => (
           <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
             <div className="grid grid-cols-1 gap-8">
+              {data.openCase ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-waiting-subtle p-4 text-waiting">
+                  <p className="font-semibold">{t("caseOpen")}</p>
+                  <Button variant="outline" asChild>
+                    <Link href={`/fraud?id=${data.openCase}`}>{t("seeCase")}</Link>
+                  </Button>
+                </div>
+              ) : null}
               {data.requests.length > 0 ? (
                 <Section title={t("waiting")}>
                   <Panel className="overflow-hidden">
@@ -60,7 +70,10 @@ function Personal({ customer }: { customer: Customer }) {
             [t("dailyLeft"), <Money key="left" value={customer.dailyLeft} />],
           ]}
         />
-        {customer.playable ? <p className="text-xs text-muted-foreground">{t("playable")}</p> : null}
+        {customer.playable ? (
+          <p className="text-xs text-muted-foreground">{t(customer.demoPin === false ? "ownPin" : "playable")}</p>
+        ) : null}
+        {customer.role === "customer_service" && customer.playable ? <ResetPin customer={customer.id} /> : null}
       </Panel>
     </Section>
   );
@@ -114,6 +127,7 @@ function Accounts({ customer, onOpened }: { customer: Customer; onOpened: () => 
                 </p>
               </div>
               {customer.role === "teller" ? <CounterLink number={account.number}>{t("toCounter")}</CounterLink> : null}
+              <AccountAction role={customer.role} account={account} />
             </li>
           ))}
         </ul>
@@ -157,6 +171,95 @@ function OpenAccount({ customer, onClose }: { customer: number; onClose: (opened
         </Button>
       </div>
     </Panel>
+  );
+}
+
+/** The PIN goes back to the one that the demo shows. */
+function ResetPin({ customer }: { customer: number }) {
+  const t = useTranslations("Customers");
+  const codeText = useCodeText();
+  const { busy, decide } = useMoney();
+  const [asking, setAsking] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  async function reset() {
+    const reply = await decide("reset_pin", { p_customer: customer });
+    setAsking(false);
+    setMessage(reply.code === "ok" ? t("pinReset") : codeText(reply.code));
+  }
+  return (
+    <div className="grid gap-2">
+      {asking ? (
+        <>
+          <p>{t("resetPinBody")}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={busy} onClick={() => void reset()}>
+              {t("resetPinNow")}
+            </Button>
+            <Button variant="outline" disabled={busy} onClick={() => setAsking(false)}>
+              {t("cancel")}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <Button variant="outline" className="justify-self-start" onClick={() => setAsking(true)}>
+          {t("resetPin")}
+        </Button>
+      )}
+      <p role="status" className="empty:hidden">
+        {message}
+      </p>
+    </div>
+  );
+}
+
+/** What this role can do to one account: freeze it, or ask a supervisor to open or close it. */
+function AccountAction({ role, account }: { role: Customer["role"]; account: Customer["accounts"][number] }) {
+  const t = useTranslations("Customers");
+  const codeText = useCodeText();
+  const { send, decide } = useMoney();
+  const { sandbox } = useSandbox();
+  const [asking, setAsking] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const action =
+    role === "fraud_officer" && account.status === "active"
+      ? "freeze"
+      : role === "fraud_officer" && account.status === "frozen"
+        ? "unfreeze"
+        : role === "customer_service" && account.status === "active"
+          ? "close"
+          : null;
+  if (!action || sandbox?.code !== "ok") return null;
+
+  async function submit(reason: string) {
+    const reply =
+      action === "freeze"
+        ? await decide("freeze_account", { p_account: account.id, p_note: reason })
+        : await send(action === "unfreeze" ? "request_unfreeze" : "request_closing", { p_account: account.id, p_reason: reason });
+    setAsking(false);
+    setMessage(reply.code === "ok" ? null : reply.code === "held" ? t("sentToSupervisor") : codeText(reply.code));
+  }
+  return (
+    <div className="grid basis-full gap-2">
+      {asking ? (
+        <ReasonForm
+          id={`reason-${account.id}`}
+          label={t(`${action}Reason`)}
+          hint={t(`${action}Hint`)}
+          submit={t(`${action}Now`)}
+          cancel={t("cancel")}
+          destructive={action === "freeze"}
+          onSubmit={submit}
+          onCancel={() => setAsking(false)}
+        />
+      ) : (
+        <Button variant="outline" className="justify-self-start" onClick={() => { setMessage(null); setAsking(true); }}>
+          {t(action)}
+        </Button>
+      )}
+      <p role="status" className="empty:hidden">
+        {message}
+      </p>
+    </div>
   );
 }
 
@@ -231,6 +334,15 @@ function ActivityList({ id }: { id: number }) {
   );
 }
 
+const otherEvents = {
+  "customer.registered": "event_registered",
+  "pin.locked": "event_pin",
+  "pin.changed": "event_pin_changed",
+  "pin.reset": "event_pin_reset",
+  "device.added": "event_device",
+  "device.removed": "event_device_removed",
+} as const;
+
 function History({ customer }: { customer: Customer }) {
   const t = useTranslations("Customers");
   const statuses = useTranslations("Status");
@@ -250,7 +362,7 @@ function History({ customer }: { customer: Customer }) {
                 ? t("event_status", { number, status: statuses(after?.status ?? "active") })
                 : event.action === "account.opened"
                   ? t("event_opened", { number, product: product(after?.product ?? "savings") })
-                  : t(event.action === "pin.locked" ? "event_pin" : "event_registered");
+                  : t(otherEvents[event.action]);
             return (
               <li key={event.id} className="grid gap-1 border-b p-4 last:border-b-0">
                 <p className="wrap-break-word">{what}</p>

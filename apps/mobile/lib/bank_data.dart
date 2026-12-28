@@ -220,6 +220,14 @@ final notificationsProvider = FutureProvider.autoDispose<List<Json>>((ref) async
   return (reply['items'] as List).cast<Json>();
 });
 
+/// Where this customer is signed in, this device first.
+final devicesProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
+  await readySandbox(ref);
+  final reply = await ref.read(bankProvider).call('devices');
+  if (reply['code'] != 'ok') throw const ApiException(.failed);
+  return (reply['items'] as List).cast<Json>();
+});
+
 /// After money moved or a live update arrived.
 void refreshBankData(Ref ref) {
   ref.invalidate(homeProvider);
@@ -233,6 +241,15 @@ void refreshBankData(Ref ref) {
 final liveUpdatesProvider = Provider<void>((ref) {
   final channel = ref.watch(sandboxProvider.select((s) => s.value?.channel));
   if (channel == null) return;
-  final updates = ref.watch(bankServerProvider).listen(channel).listen((_) => refreshBankData(ref));
+  final updates = ref.watch(bankServerProvider).listen(channel).listen((status) {
+    // Someone reset the PIN or signed a device out. All data depends on this.
+    if (status == 'pin' || status == 'device') {
+      ref
+        ..invalidate(sandboxProvider)
+        ..invalidate(devicesProvider);
+    } else {
+      refreshBankData(ref);
+    }
+  });
   ref.onDispose(updates.cancel);
 });

@@ -14,6 +14,7 @@ class Sandbox {
         {'kind': 'customer', 'id': final int id, 'name': final String name} => (id: id, name: name),
         _ => null,
       },
+      demoPin = (json['person'] as Json?)?['demoPin'] as bool? ?? true,
       channel = json['channel'] as String?,
       expiresAt = DateTime.parse(json['expiresAt'] as String);
 
@@ -22,6 +23,9 @@ class Sandbox {
 
   /// Null until a customer is chosen.
   final Person? person;
+
+  /// Whether the PIN is still the one that the demo shows on screen.
+  final bool demoPin;
 
   /// Names the bank and the customer. Different for every sandbox and person.
   final String? channel;

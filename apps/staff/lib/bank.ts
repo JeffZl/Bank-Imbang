@@ -26,7 +26,9 @@ export type RequestKind =
   | "cash_withdrawal"
   | "reversal"
   | "vault_transfer"
-  | "drawer_close";
+  | "drawer_close"
+  | "unfreeze"
+  | "close_account";
 export type RequestStatus = "pending" | "approved" | "rejected" | "failed" | "expired";
 
 export type BankRequest = {
@@ -57,7 +59,8 @@ export type JournalKind =
   | "cash_deposit"
   | "cash_withdrawal"
   | "transfer"
-  | "reversal";
+  | "reversal"
+  | "account_close";
 export const journalKinds = [
   "transfer",
   "cash_deposit",
@@ -65,6 +68,7 @@ export const journalKinds = [
   "vault_transfer",
   "drawer_close",
   "reversal",
+  "account_close",
   "opening",
 ] as const satisfies JournalKind[];
 
@@ -135,6 +139,8 @@ export type StaffHome = {
   journalsToday?: number;
   newAccounts?: AccountRef[];
   frozen?: AccountRef[];
+  openCases?: number;
+  cases?: FraudCase[];
 };
 
 export type Cash = {
@@ -164,6 +170,10 @@ export type Customer = {
   birthDate: string;
   nationalId: string;
   playable: boolean;
+  /** Whether the PIN shown on screen still works. */
+  demoPin: boolean | null;
+  /** Only for those who may know why: the fraud case that waits for a decision. */
+  openCase: number | null;
   dailyLeft: number;
   accounts: {
     id: number;
@@ -178,7 +188,10 @@ export type Customer = {
   history: {
     id: number;
     at: string;
-    action: "customer.registered" | "account.opened" | "account.status" | "pin.locked";
+    action:
+      | "customer.registered" | "account.opened" | "account.status"
+      | "pin.locked" | "pin.changed" | "pin.reset"
+      | "device.added" | "device.removed";
     by: PersonRef;
     account: string | null;
     after: { status?: AccountStatus; product?: Product; reason?: string } | null;
@@ -234,4 +247,69 @@ export type LedgerEntries = {
     name: string | null;
   }[];
   next: number | null;
+};
+
+export const fraudRules = ["many", "night", "near_limit", "new_device", "new_pin", "pass_through"] as const;
+export type FraudRule = (typeof fraudRules)[number];
+
+export type FraudCase = {
+  id: number;
+  status: "open" | "cleared" | "frozen";
+  openedAt: string;
+  customer: { id: number; name: string; cif: string };
+  decidedBy: PersonRef;
+  decidedAt: string | null;
+  note: string | null;
+  /** Money that waits for this decision. */
+  held: number;
+  accounts: AccountRef[];
+  alerts: {
+    id: number;
+    rule: FraudRule;
+    at: string;
+    transfers: { id: number; amount: number; at: string; status: Activity["status"]; to: string; posted: boolean }[];
+  }[];
+};
+
+/** The bank's numbers behind the rules, as text. */
+export type FraudNumbers = Record<
+  | "large_from" | "many_count" | "many_minutes" | "night_from" | "night_to"
+  | "near_from" | "near_count" | "new_minutes" | "pass_from" | "pass_percent" | "pass_minutes",
+  string
+>;
+
+export type AuditEntry = {
+  id: number;
+  at: string;
+  by: PersonRef;
+  action: string;
+  target: { kind: string; id: number; label?: string; customerId?: number; role?: Role };
+  before: Record<string, string | number | null> | null;
+  after: Record<string, string | number | null> | null;
+};
+
+export type ProofRun = {
+  id: number;
+  kind: "load" | "tap";
+  startedAt: string;
+  finishedAt: string | null;
+  succeeded: number;
+  refused: number;
+  other: number;
+  journals: number;
+  journalId: number | null;
+  seconds: number | null;
+  totalBefore: number;
+  totalAfter: number;
+};
+export type Proof = { size: number; retryAt: string | null; load: ProofRun | null; tap: ProofRun | null };
+
+export const bookChecks = [
+  "journals_balance", "balances_match_entries", "holds_match", "accounting_equation",
+  "accounts_match_control", "clearing_explained", "drawers_match",
+] as const;
+export type Books = {
+  at: string;
+  journals: number;
+  checks: { key: (typeof bookChecks)[number]; ok: boolean; left: number; right: number; problems: number }[];
 };

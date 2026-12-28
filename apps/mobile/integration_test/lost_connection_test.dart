@@ -117,7 +117,7 @@ class _CuttingServer implements BankServer {
   int requests = 0;
 
   @override
-  Stream<void> listen(String channel) => _server.listen(channel);
+  Stream<String?> listen(String channel) => _server.listen(channel);
 
   @override
   Future<Json> call(String function, Json args) async {

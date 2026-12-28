@@ -29,12 +29,12 @@ export const navigation = [
   { key: "approvals", href: "/approvals", icon: ClipboardCheck, group: "work", ready: true },
   { key: "counter", href: "/counter", icon: Banknote, group: "work", ready: true },
   { key: "cash", href: "/cash", icon: Vault, group: "work", ready: true },
-  { key: "fraud", href: "/fraud", icon: ShieldAlert, group: "work", ready: false },
+  { key: "fraud", href: "/fraud", icon: ShieldAlert, group: "work", ready: true },
   { key: "loans", href: "/loans", icon: HandCoins, group: "work", ready: false },
   { key: "ledger", href: "/ledger", icon: BookOpenText, group: "books", ready: true },
   { key: "clearing", href: "/clearing", icon: ArrowLeftRight, group: "books", ready: false },
-  { key: "proof", href: "/proof", icon: BadgeCheck, group: "books", ready: false },
-  { key: "audit", href: "/audit", icon: ScrollText, group: "books", ready: false },
+  { key: "proof", href: "/proof", icon: BadgeCheck, group: "books", ready: true },
+  { key: "audit", href: "/audit", icon: ScrollText, group: "books", ready: true },
   { key: "operations", href: "/operations", icon: Settings2, group: "books", ready: false },
 ] as const;
 

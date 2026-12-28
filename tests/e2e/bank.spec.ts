@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { request } from "./bank-data";
+import { proof, request } from "./bank-data";
 import { expect, test } from "./fixtures";
 
 const setCookies = (page: Page, cookies: Record<string, string>) =>
@@ -21,7 +21,14 @@ const pages: [number, string][] = [
   [person.supervisor, "/approvals?id=1"],
   [person.supervisor, "/approvals?view=done&id=10"],
   [person.supervisor, "/cash"],
+  [person.supervisor, "/approvals?id=5"],
+  [person.supervisor, "/approvals?id=6"],
   [person.fraud, "/tasks"],
+  [person.fraud, "/fraud"],
+  [person.fraud, "/fraud?id=1"],
+  [person.fraud, "/fraud?view=done&id=8"],
+  [person.fraud, "/fraud?view=frozen"],
+  [person.fraud, "/customers/1"],
   [person.finance, "/tasks"],
   [person.finance, "/ledger"],
   [person.finance, "/ledger/journals"],
@@ -30,6 +37,8 @@ const pages: [number, string][] = [
   [person.operations, "/tasks"],
   // Not for this role: it says so and offers to switch.
   [person.operations, "/counter"],
+  [person.operations, "/proof"],
+  [person.auditor, "/audit"],
   [person.auditor, "/more"],
 ];
 
@@ -48,6 +57,10 @@ for (const width of [360, 768, 1024, 1440]) {
           await page.goto(path);
           await expect(page.locator("main h1")).toBeVisible();
           await expect(page.locator("main .animate-pulse")).toHaveCount(0);
+          if (path === "/proof") {
+            await page.locator("section").last().getByRole("button").click();
+            await expect(page.locator("section").last().getByRole("listitem")).toHaveCount(7);
+          }
           const found = await page.evaluate(() => {
             const shown = [...document.querySelectorAll<HTMLElement>("main *")].filter((e) => e.offsetParent);
             return {
@@ -132,6 +145,107 @@ test("a rejection needs a reason, and a refused approval says why", async ({ pag
     p_approve: false,
     p_reason: "No documents",
   });
+});
+
+test("a fraud case is decided with a note, and only by the officer", async ({ page, server }) => {
+  server.person = person.fraud;
+  await setCookies(page, { locale: "en" });
+  server.answer = (name) => (name === "decide_case" ? { code: "ok", status: "cleared" } : undefined);
+  await page.goto("/fraud?id=1");
+  await expect(page.getByText("From Rp10.000.000, to someone never paid before, between 23:00 and 05:00.")).toBeVisible();
+  await page.getByRole("button", { name: "Nothing wrong" }).click();
+  const close = page.getByRole("button", { name: "Close the case as safe" });
+  await expect(close).toBeDisabled();
+  await page.getByLabel("Note").fill("Called the customer");
+  await close.click();
+  await expect.poll(() => server.calls.find((call) => call.name === "decide_case")?.args).toEqual({
+    p_id: 1, p_action: "clear", p_note: "Called the customer",
+  });
+  server.person = person.auditor;
+  await page.goto("/fraud?id=1");
+  await expect(page.getByText("Waiting for a fraud officer's decision.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Freeze account" })).toHaveCount(0);
+});
+
+test("a thousand transfers are sent once each, also when answers are lost", async ({ page, server }) => {
+  server.person = person.auditor;
+  await setCookies(page, { locale: "en" });
+  const asked = new Map<number, number>();
+  let finished = false;
+  server.answer = (name, args) => {
+    if (name === "start_proof") return { code: "ok", run: 7, size: 1000 };
+    if (name === "proof") return { code: "ok", ...proof, load: null, tap: null };
+    if (name === "finish_proof") {
+      finished = true;
+      return { code: "ok", result: proof.load! };
+    }
+    if (name !== "proof_transfer") return undefined;
+    const number = args.p_number as number;
+    asked.set(number, (asked.get(number) ?? 0) + 1);
+    // Every hundredth answer is lost the first time.
+    if (number % 100 === 0 && asked.get(number) === 1) return null;
+    return { code: number % 10 === 0 ? "insufficient_funds" : "ok" };
+  };
+  await page.goto("/proof");
+  await page.getByRole("button", { name: "Send 1.000 transfers at once" }).click();
+  await expect(page.getByText("Not one rupiah was lost or created.")).toBeVisible({ timeout: 30_000 });
+  expect(finished).toBe(true);
+  expect([...asked.keys()].sort((a, b) => a - b)).toEqual(Array.from({ length: 1000 }, (_, i) => i + 1));
+  expect([...asked.values()].filter((times) => times === 2)).toHaveLength(10);
+});
+
+test("five taps send the same request and show the same journal", async ({ page, server }) => {
+  server.person = person.operations;
+  await setCookies(page, { locale: "en" });
+  server.answer = (name) =>
+    name === "start_proof" ? { code: "ok", run: 7, size: 1 }
+    : name === "proof_transfer" ? { code: "ok", reference: "TRF-1" }
+    : name === "finish_proof" ? { code: "ok", result: proof.tap! } : undefined;
+  await page.goto("/proof");
+  await page.getByRole("button", { name: "Tap 5 times" }).click();
+  await expect(page.getByText("TRF-1")).toHaveCount(5);
+  await expect(page.getByText("1 journal was created")).toBeVisible();
+  const sent = server.calls.filter((call) => call.name === "proof_transfer").map((call) => call.args);
+  expect(sent).toEqual(Array(5).fill({ p_run: 7, p_number: 1 }));
+});
+
+test("the proof page says when the next test can run", async ({ page, server }) => {
+  server.person = person.finance;
+  await setCookies(page, { locale: "en" });
+  server.answer = (name) => (name === "start_proof" ? { code: "proof_busy", retryAt: new Date(Date.now() + 60_000).toISOString() } : undefined);
+  await page.goto("/proof");
+  const start = page.getByRole("button", { name: "Send 1.000 transfers at once" });
+  await start.click();
+  await expect(page.getByText("Another test is running on the same server.")).toBeVisible();
+  await expect(page.getByText("Can run again at")).toBeVisible();
+  await expect(start).toBeDisabled();
+});
+
+test("customer service resets a PIN and asks to close an account", async ({ page, server }) => {
+  server.person = person.service;
+  await setCookies(page, { locale: "en" });
+  server.answer = (name) =>
+    name === "reset_pin" ? { code: "ok" } : name === "request_closing" ? { code: "last_account" } : undefined;
+  await page.goto("/customers/1");
+  await page.getByRole("button", { name: "Reset PIN" }).click();
+  await page.getByRole("button", { name: "Reset to 123456" }).click();
+  await expect(page.getByText("The PIN is 123456 again.")).toBeVisible();
+  await page.getByRole("button", { name: "Close account" }).click();
+  await page.getByLabel("Reason for closing").fill("Moving abroad");
+  await page.getByRole("button", { name: "Send to supervisor" }).click();
+  await expect(page.getByText("The customer has no other active account")).toBeVisible();
+  // Nobody but fraud, supervisors, and auditors hears about a case.
+  await expect(page.getByText("A fraud case is waiting")).toHaveCount(0);
+});
+
+test("the audit log can be narrowed down", async ({ page, server }) => {
+  server.person = person.auditor;
+  await setCookies(page, { locale: "en" });
+  await page.goto("/audit");
+  await expect(page.getByText("Active to Frozen")).toBeVisible();
+  await page.getByLabel("Type").selectOption({ label: "Who viewed a customer" });
+  await page.getByLabel("Staff member").selectOption({ index: 1 });
+  await expect.poll(() => server.calls.filter((call) => call.name === "audit_log").at(-1)?.args).toMatchObject({ p_kind: "view", p_staff: 1 });
 });
 
 test("a new request appears without refreshing", async ({ page, server }) => {

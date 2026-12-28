@@ -1,36 +1,19 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import type { Database } from "../../apps/staff/lib/database.types";
-import { newVisitor, sql } from "./project";
+import { sql } from "./project";
+import { api, cleanUp, key, openSandbox, type Client, type Reply } from "./visitors";
 
 // One sandbox used by two devices through the real API: the staff website, which
 // changes roles, and Budi's phone.
-type Client = SupabaseClient<Database, "api">;
-type Reply = { code: string; [key: string]: any };
-type Role = "customer_service" | "teller" | "supervisor" | "fraud_officer" | "loan_officer" | "finance" | "operations" | "auditor";
-
-const users: string[] = [];
-const ids = {} as Record<Role, number>;
+let sandbox: Awaited<ReturnType<typeof openSandbox>>;
 let staff: Client;
 let phone: Client;
+let ids: (typeof sandbox)["ids"];
 let bank: string;
-let budi: { id: number; number: string; customer: number };
+let budi: (typeof sandbox)["budi"];
 let sari: string;
+let as: (typeof sandbox)["as"];
+let failingChecks: (typeof sandbox)["failingChecks"];
 
-async function signIn(): Promise<Client> {
-  const client = newVisitor();
-  const { data, error } = await client.auth.signInAnonymously();
-  if (error || !data.user) throw error ?? new Error("no user");
-  users.push(data.user.id);
-  return client;
-}
-async function api(client: Client, name: string, args: object = {}): Promise<Reply> {
-  const { data, error } = await client.rpc(name as "home", args as never);
-  if (error) throw new Error(`${name}: ${error.message}`);
-  return data as unknown as Reply;
-}
-const key = () => crypto.randomUUID();
-const as = (role: Role) => api(staff, "choose_person", { p_kind: "staff", p_id: ids[role] });
 const counter = (kind: string, number: string, amount: number, to: string | null = null, k = key()) =>
   api(staff, "counter", { p_key: k, p_kind: kind, p_number: number, p_to_number: to, p_amount: amount });
 const send = (amount: number) =>
@@ -39,71 +22,12 @@ const decide = (id: number, approve = true, reason: string | null = null) =>
   api(staff, "decide_request", { p_id: id, p_approve: approve, p_reason: reason });
 const newest = async () => (await api(staff, "approvals", { p_waiting: true })).items[0];
 const available = async () => (await api(phone, "home")).available as number;
-async function failingChecks() {
-  return sql.begin(async (tx) => {
-    await tx`select set_config('app.bank_id', ${bank}, true)`;
-    return (await tx`select check_key from core.check_books() where not ok`).map((row) => row.check_key);
-  });
-}
 
 beforeAll(async () => {
-  staff = await signIn();
-  phone = await signIn();
-  await api(staff, "start_sandbox");
-  const { demoCode } = await api(staff, "create_demo_code");
-  await api(phone, "join_sandbox", { p_demo_code: demoCode });
-  const state = await api(staff, "session_state");
-  for (const member of state.staff) ids[member.role as Role] = member.id;
-  await api(phone, "choose_person", { p_kind: "customer", p_id: state.customers[0].id });
-  const [account] = (await api(phone, "home")).accounts;
-  budi = { id: account.id, number: account.number, customer: state.customers[0].id };
-  [{ bank_id: bank }] = await sql`select bank_id from core.sessions where user_id = ${users[0]}`;
-  [{ number: sari }] = await sql`select number from core.accounts where bank_id = ${bank} and customer_id = ${state.customers[1].id}`;
+  sandbox = await openSandbox();
+  ({ staff, phone, ids, bank, budi, sari, as, failingChecks } = sandbox);
 });
-afterAll(async () => {
-  for (const { bank_id } of await sql`select distinct bank_id from core.sessions where user_id in ${sql(users)}`) {
-    await sql`select core.delete_bank(${bank_id})`;
-  }
-  await sql`delete from auth.users where id in ${sql(users)} and is_anonymous`;
-  await sql.end();
-});
-
-test("each role can use exactly its own functions", async () => {
-  const customers: Role[] = ["customer_service", "teller", "supervisor", "fraud_officer", "loan_officer", "auditor"];
-  // Arguments that are refused later, so an allowed role changes nothing.
-  const rules: [string, object, Role[]][] = [
-    ["search_customers", {}, customers],
-    ["customer", { p_id: 0 }, customers],
-    ["customer_activity", { p_id: 0 }, customers],
-    ["register_customer", { p_seed: 1, p_product: "none" }, ["customer_service"]],
-    ["open_account", { p_key: key(), p_customer: 0, p_product: "savings" }, ["customer_service"]],
-    ["cash", {}, ["teller", "supervisor", "auditor"]],
-    ["find_account", { p_number: "1" }, ["teller"]],
-    ["review_counter", { p_kind: "cash_deposit", p_number: "1", p_to_number: null, p_amount: 0 }, ["teller"]],
-    ["counter", { p_key: key(), p_kind: "cash_deposit", p_number: "1", p_to_number: null, p_amount: 0 }, ["teller"]],
-    ["request_vault_transfer", { p_key: key(), p_direction: "return", p_amount: 0 }, ["teller"]],
-    ["review_count", { p_notes: { "3": 1 } }, ["teller"]],
-    ["close_drawer", { p_key: key(), p_notes: { "3": 1 } }, ["teller"]],
-    ["approvals", { p_waiting: true }, ["teller", "supervisor", "finance", "auditor"]],
-    ["decide_request", { p_id: 0, p_approve: true }, ["supervisor"]],
-    ["trial_balance", {}, ["finance", "auditor"]],
-    ["journals", {}, ["finance", "auditor"]],
-    ["ledger_entries", { p_account: "1010" }, ["finance", "auditor"]],
-    ["journal", { p_id: "0" }, [...customers, "finance"]],
-    ["request_reversal", { p_key: key(), p_journal: 0, p_reason: "x" }, ["finance"]],
-    ["settle_request", { p_key: key() }, ["teller", "finance"]],
-    ["home", {}, []],
-  ];
-  for (const role of Object.keys(ids) as Role[]) {
-    await as(role);
-    const answers = await Promise.all(rules.map(([name, args]) => api(staff, name, args)));
-    const allowed = rules.filter((_, i) => !["not_allowed", "no_person"].includes(answers[i].code)).map(([name]) => name);
-    expect(allowed, role).toEqual(rules.filter(([, , roles]) => roles.includes(role)).map(([name]) => name));
-  }
-  // The phone is a customer, so nothing meant for staff opens.
-  const refused = await Promise.all(rules.slice(0, -1).map(([name, args]) => api(phone, name, args)));
-  expect(new Set(refused.map((r) => r.code))).toEqual(new Set(["not_allowed"]));
-});
+afterAll(cleanUp);
 
 test("a large transfer waits, is approved once, and reaches the slip", async () => {
   const before = await available();

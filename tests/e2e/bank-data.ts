@@ -1,4 +1,5 @@
 import type * as Bank from "../../apps/staff/lib/bank";
+import { bookChecks } from "../../apps/staff/lib/bank";
 import { canOpen } from "../../apps/staff/lib/roles";
 
 /** The page each function belongs to. The server refuses other roles. */
@@ -12,6 +13,8 @@ const pageOf: Record<string, string> = {
   journals: "ledger",
   ledger_entries: "ledger",
   journal: "journal",
+  fraud_cases: "fraud",
+  audit_log: "audit",
 };
 
 // Long names and large amounts, so a page that fits these fits everything.
@@ -82,6 +85,22 @@ export const requests = [
     amount: 20_000,
     data: { expected: 492_415_000, counted: 492_395_000 },
   }),
+  request(5, {
+    kind: "close_account",
+    requestedBy: { kind: "staff", id: 1, name: "Ratna Kusumadewi", role: "customer_service" },
+    from: null,
+    account: account(1, long),
+    data: { reason: "Diminta nasabah" },
+  }),
+  request(6, {
+    kind: "unfreeze",
+    amount: 0,
+    requestedBy: { kind: "staff", id: 4, name: "Surya Darmawangsa", role: "fraud_officer" },
+    from: null,
+    to: null,
+    account: account(4, long, "frozen"),
+    data: { reason: "Sudah dikonfirmasi lewat telepon" },
+  }),
   request(4, {
     kind: "reversal",
     requestedBy: { kind: "staff", id: 6, name: "Dewi Anggraini", role: "finance" },
@@ -94,6 +113,60 @@ export const requests = [
 const decided = [
   request(9, { status: "approved", decidedBy: supervisor, decidedAt: at, journalId: 1 }),
   request(10, { status: "failed", decidedBy: supervisor, decidedAt: at, reason: "insufficient_funds" }),
+];
+
+const transfer = (id: number, status: Bank.Activity["status"]) => ({
+  id, amount: 24_000_000, at, status, to: long, posted: status === "completed",
+});
+export const fraudCase = (id: number, over: Partial<Bank.FraudCase> = {}): Bank.FraudCase => ({
+  id,
+  status: "open",
+  openedAt: at,
+  customer: { id: 1, name: long, cif: "CIF000001" },
+  decidedBy: { kind: "system" },
+  decidedAt: null,
+  note: null,
+  held: 1_250_000_000,
+  accounts: [account(1, long)],
+  // Every rule, so the longest list is the one that is checked.
+  alerts: (["night", "many", "near_limit", "new_device", "new_pin", "pass_through"] as const).map((rule, i) => ({
+    id: i, rule, at, transfers: [transfer(i * 2, i ? "completed" : "held"), transfer(i * 2 + 1, "completed")],
+  })),
+  ...over,
+});
+const decidedCases = [
+  fraudCase(8, { status: "frozen", held: 0, accounts: [account(1, long, "frozen")], note: "Nomor telepon tidak aktif", decidedAt: at,
+    decidedBy: { kind: "staff", id: 4, name: "Surya Darmawangsa", role: "fraud_officer" } }),
+  fraudCase(7, { status: "cleared", held: 0, note: "Pembayaran rutin", decidedAt: at }),
+];
+const numbers: Bank.FraudNumbers = {
+  large_from: "10000000", many_count: "5", many_minutes: "10", night_from: "23:00", night_to: "05:00",
+  near_from: "20000000", near_count: "3", new_minutes: "60", pass_from: "5000000", pass_percent: "90", pass_minutes: "30",
+};
+const run = (kind: "load" | "tap"): Bank.ProofRun => ({
+  id: 1, kind, startedAt: at, finishedAt: at, succeeded: kind === "tap" ? 1 : 941, refused: kind === "tap" ? 0 : 59, other: 0,
+  journals: kind === "tap" ? 1 : 941, journalId: 1, seconds: 9.4, totalBefore: 20_902_865_000, totalAfter: 20_902_865_000,
+});
+export const proof: Bank.Proof = { size: 1000, retryAt: null, load: run("load"), tap: run("tap") };
+
+const officer: Bank.PersonRef = { kind: "staff", id: 4, name: "Surya Darmawangsa", role: "fraud_officer" };
+const entry = (id: number, action: string, target: Bank.AuditEntry["target"], after: Bank.AuditEntry["after"] = null, before: Bank.AuditEntry["before"] = null): Bank.AuditEntry =>
+  ({ id, at, by: officer, action, target, before, after });
+const who = { kind: "customer", id: 1, label: long, customerId: 1 };
+const what = { kind: "account", id: 1, label: `${long}, 1086548931`, customerId: 1 };
+/** Every action the bank records. */
+const auditEntries = [
+  entry(1, "customer.viewed", who),
+  entry(2, "account.status", what, { status: "frozen", reason: "Nomor telepon tidak aktif sejak tiga hari yang lalu" }, { status: "active" }),
+  entry(3, "request.created", { kind: "request", id: 1, label: long }, { kind: "transfer", amount: 1_250_000_000 }),
+  entry(4, "request.failed", { kind: "request", id: 1, label: long }, { kind: "close_account", amount: 0, reason: "insufficient_funds" }),
+  entry(5, "alert.raised", { kind: "case", id: 1, label: long, customerId: 1 }, { rule: "pass_through" }),
+  entry(6, "journal.posted", { kind: "journal", id: 1, label: "DEP-20260115-000481" }, { kind: "cash_deposit", amount: 500_000 }),
+  entry(7, "session.person", { kind: "staff", id: 2, label: "Bayu Adiputra", role: "teller" }),
+  entry(8, "proof.finished", { kind: "proof", id: 1 }, { kind: "load", succeeded: 941, refused: 59 }),
+  ...["request.approved", "request.rejected", "request.expired", "journal.reversed", "account.opened", "case.cleared", "case.frozen",
+    "customer.registered", "pin.locked", "pin.changed", "pin.reset", "device.added", "device.removed", "transfer.expired", "proof.started",
+  ].map((action, i) => entry(20 + i, action, who)),
 ];
 
 const drawer: Bank.Drawer = {
@@ -139,11 +212,11 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
         at,
         role: roleRef,
         ...(role === "supervisor" ? { waiting: 4, openDrawers: 1 } : {}),
-        ...(["supervisor", "teller", "finance"].includes(role) ? { requests: requests.slice(0, 2) } : {}),
+        ...(["supervisor", "teller", "finance", "customer_service", "fraud_officer"].includes(role) ? { requests: requests.slice(0, 2) } : {}),
         ...(role === "teller" ? { drawer } : {}),
         ...(role === "finance" ? { journalsToday: 27 } : {}),
         ...(role === "customer_service" ? { newAccounts: [account(1, long)] } : {}),
-        ...(role === "fraud_officer" ? { frozen: [account(4, long, "frozen")] } : {}),
+        ...(role === "fraud_officer" ? { frozen: [account(4, long, "frozen")], openCases: 1, cases: [fraudCase(1)] } : {}),
       }),
     approvals: ({ p_waiting }) =>
       ok({ items: p_waiting ? requests : decided, next: null, canDecide: role === "supervisor", at }),
@@ -184,6 +257,8 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
         birthDate: "1988-06-26",
         nationalId: "00••••••••••1326",
         playable: true,
+        demoPin: true,
+        openCase: ["fraud_officer", "supervisor", "auditor"].includes(role) ? 1 : null,
         dailyLeft: 100_000_000,
         accounts: (["active", "frozen"] as const).map((status, id) => ({
           id,
@@ -197,6 +272,7 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
         requests: requests.slice(0, 1),
         history: [
           { id: 1, at, action: "account.status", by: supervisor, account: "1086548931", after: { status: "frozen", reason: "Diminta nasabah" } },
+          { id: 3, at, action: "pin.changed", by: { kind: "customer", id: 1, name: long }, account: null, after: null },
           { id: 2, at, action: "customer.registered", by: { kind: "system" }, account: null, after: null },
         ],
       }),
@@ -273,6 +349,16 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
         review: Number(p_amount) >= 25_000_000,
       }),
     review_count: () => ok({ expected: 492_415_000, counted: 100_000, difference: -492_315_000 }),
+    fraud_cases: ({ p_open }) =>
+      ok({ items: p_open ? [fraudCase(1)] : decidedCases, next: null, canDecide: role === "fraud_officer", rules: numbers, frozen: [account(4, long, "frozen")] }),
+    audit_log: () => ok({ items: auditEntries, next: 99 }),
+    proof: () => ok(proof),
+    check_books: () =>
+      ok<Bank.Books>({
+        at,
+        journals: 2_631,
+        checks: bookChecks.map((key, i) => ({ key, ok: i !== 4, left: 20_902_865_000, right: i === 4 ? 20_902_864_000 : 20_902_865_000, problems: i === 4 ? 1 : 0 })),
+      }),
     close_drawer: () => ({ code: "held", requestId: 5 }),
   };
   for (const [name, page] of Object.entries(pageOf)) {

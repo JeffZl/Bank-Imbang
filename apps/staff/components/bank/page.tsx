@@ -1,11 +1,14 @@
 "use client";
 
 import { LockKeyhole } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { useMoney } from "@/components/bank/money";
 import { useSandbox } from "@/components/sandbox-provider";
 import { LoadingRows, StateMessage } from "@/components/states";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { pageRoles, type BankPage } from "@/lib/roles";
 import type { Reply } from "@/lib/sandbox";
 import { callApi } from "@/lib/supabase-browser";
@@ -198,3 +201,77 @@ export function Field({
     </div>
   );
 }
+
+/** One line of explanation that is recorded, and the button it unlocks. */
+export function ReasonForm({
+  id,
+  label,
+  hint,
+  submit,
+  cancel,
+  destructive = false,
+  onSubmit,
+  onCancel,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  submit: string;
+  cancel: string;
+  destructive?: boolean;
+  onSubmit: (reason: string) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const { busy } = useMoney();
+  const [reason, setReason] = useState("");
+  return (
+    <form
+      className="grid gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit(reason);
+      }}
+    >
+      <Field id={id} label={label} hint={hint}>
+        <Input
+          id={id}
+          aria-describedby={`${id}-hint`}
+          autoFocus
+          required
+          maxLength={200}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={busy || reason.trim() === ""}>
+          {submit}
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={onCancel}>
+          {cancel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Two or three views of one page. The first has no parameter in its address. */
+export function Tabs({ label, tabs, current }: { label: string; tabs: { href: string; name: string }[]; current: string }) {
+  return (
+    <nav aria-label={label} className="flex gap-2 border-b">
+      {tabs.map(({ href, name }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={href === current ? "page" : undefined}
+          className="flex min-h-11 items-center border-b-2 border-transparent px-3 text-muted-foreground aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary lg:min-h-9"
+        >
+          {name}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export const selectStyle =
+  "h-9 w-full rounded-md border border-input bg-surface px-3 max-md:h-11 max-md:text-base pointer-coarse:h-11";

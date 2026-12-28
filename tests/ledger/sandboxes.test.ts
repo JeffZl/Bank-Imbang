@@ -96,7 +96,7 @@ test("a copy holds everything in the template, ends today, and balances", async 
   // Only the bank, the dates, and the date inside a reference may differ.
   const digest = (name: string, bank: string) => sql.unsafe(`
     select count(*)::int as rows, md5(coalesce(string_agg(row::text, '' order by row::text), '')) as hash
-    from (select to_jsonb(t) - '{bank_id,business_date,opened_on,posted_at,created_at,resolved_at,at,reference,requested_at,expires_at,decided_at,last_used_at,read_at,closed_at,counted_at}'::text[] as row
+    from (select to_jsonb(t) - '{bank_id,business_date,opened_on,posted_at,created_at,resolved_at,at,reference,requested_at,expires_at,decided_at,last_used_at,read_at,closed_at,counted_at,opened_at}'::text[] as row
       from core.${name} as t where bank_id = '${bank}') as x`);
   for (const { name } of tables) {
     expect([...(await digest(name, copy))], name).toEqual([...(await digest(name, template))]);
@@ -113,8 +113,9 @@ test("a copy holds everything in the template, ends today, and balances", async 
     select (select count(*)::int from core.holds where bank_id = ${copy} and resolved_at is null) as holds,
       (select count(*)::int from core.approval_requests as q join core.banks as b on b.id = q.bank_id
         where q.bank_id = ${copy} and q.status = 'pending' and q.expires_at = b.expires_at) as requests,
+      (select count(*)::int from core.fraud_cases where bank_id = ${copy} and status = 'open' and opened_at between now() - interval '1 hour' and now()) as cases,
       (select count(*)::int from core.notifications where bank_id = ${copy} and read_at is null) as unread`;
-  expect({ ...open }).toEqual({ holds: 1, requests: 1, unread: 2 });
+  expect({ ...open }).toEqual({ holds: 1, requests: 1, cases: 1, unread: 2 });
   await sql.begin(async (tx) => {
     await tx`select set_config('app.bank_id', ${copy}, true)`;
     await tx`set local role bank_api`;

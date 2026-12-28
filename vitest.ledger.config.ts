@@ -14,6 +14,9 @@ export default defineConfig({
           include: ["tests/ledger/**/*.test.ts"],
           exclude: [load],
           sequence: { groupOrder: 0 },
+          // One file at a time: most start a sandbox, and several at once keep the
+          // small shared server so busy that calls run into their time limit.
+          maxWorkers: 1,
         },
       },
       // Afterwards and alone: it uses all of the small database server, so

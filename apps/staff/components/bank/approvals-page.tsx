@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Loaded, MoreButton, Page, Panel } from "@/components/bank/page";
+import { Loaded, MoreButton, Page, Panel, Tabs } from "@/components/bank/page";
 import { RequestDetail, RequestList } from "@/components/bank/requests";
 import { useDates } from "@/components/bank/text";
 import { useBankPages } from "@/components/bank/use-bank";
@@ -35,24 +35,15 @@ export function ApprovalsPage() {
   // After a decision the request moves to the other list and stays open here.
   const selected = [...all(waiting), ...all(decided)].find((request) => request.id === id);
 
-  const tab = (view: "waiting" | "done") => (
-    <Link
-      href={view === "done" ? "/approvals?view=done" : "/approvals"}
-      aria-current={(view === "done") === done ? "page" : undefined}
-      className="flex min-h-11 items-center border-b-2 border-transparent px-3 text-muted-foreground aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary lg:min-h-9"
-    >
-      {t(view === "done" ? "tabDone" : "tabWaiting")}
-    </Link>
-  );
-
   return (
     <Page title={nav("approvals")}>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className={cn("grid grid-cols-1 gap-4", selected && "max-lg:hidden")}>
-          <nav aria-label={nav("approvals")} className="flex gap-2 border-b">
-            {tab("waiting")}
-            {tab("done")}
-          </nav>
+          <Tabs
+            label={nav("approvals")}
+            current={done ? "/approvals?view=done" : "/approvals"}
+            tabs={[{ href: "/approvals", name: t("tabWaiting") }, { href: "/approvals?view=done", name: t("tabDone") }]}
+          />
           <Loaded
             page="approvals"
             query={{ ...query, data: query.data?.pages[0] as Reply<Answer> | undefined }}

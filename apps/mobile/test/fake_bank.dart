@@ -27,6 +27,9 @@ class FakeBank implements BankServer {
   int available = 125750000;
   int unread = 0;
   int wrongPins = 0;
+  String pin = '123456';
+  bool newDevice = false;
+  final otherDevices = [2, 3];
 
   /// The status of a slip that is opened or loaded again.
   String slipStatus = 'completed';
@@ -36,7 +39,7 @@ class FakeBank implements BankServer {
   Completer<void>? gate;
   final calls = <String>[];
   final sent = <Json>[];
-  final events = StreamController<void>.broadcast();
+  final events = StreamController<String?>.broadcast();
   final _keys = <String, Json>{};
   Json? _late;
 
@@ -49,7 +52,7 @@ class FakeBank implements BankServer {
   String get channel => '$bank:customer:$person';
 
   @override
-  Stream<void> listen(String channel) => events.stream;
+  Stream<String?> listen(String channel) => events.stream;
 
   @override
   Future<Json> call(String function, Json args) async {
@@ -87,7 +90,7 @@ class FakeBank implements BankServer {
               'channel': person == null ? null : channel,
               'person': people
                   .where((p) => p['id'] == person)
-                  .map((p) => {'kind': 'customer', ...p})
+                  .map((p) => {'kind': 'customer', ...p, 'demoPin': pin == '123456'})
                   .firstOrNull,
               'customers': people,
             }
@@ -146,6 +149,22 @@ class FakeBank implements BankServer {
     'request_transfer' => _transfer(args),
     'settle_transfer' => _keys.putIfAbsent(args['p_key'] as String, () => {'code': 'not_sent'}),
     'check_pin' => _pin(args['p_pin'] as String) ?? {'code': 'ok'},
+    'change_pin' => _change(args),
+    'simulate_new_device' => _simulate(),
+    'remove_device' => _remove(args['p_id'] as int),
+    'devices' => {
+      'code': 'ok',
+      'items': [
+        for (final id in [1, ...otherDevices])
+          {
+            'id': id,
+            'platform': const ['web', 'android', 'windows'][id - 1],
+            'lastSeenAt': '2026-01-15T03:42:00Z',
+            'isNew': id == 1 && newDevice,
+            'current': id == 1,
+          },
+      ],
+    },
     'slip' => {
       'code': 'ok',
       'slip': slip(sent.lastOrNull?['p_amount'] as int? ?? 150000, slipStatus),
@@ -197,9 +216,22 @@ class FakeBank implements BankServer {
     return {'code': 'ok'};
   }
 
+  Json _change(Json args) {
+    if (_pin(args['p_old'] as String) case final refusal?) return refusal;
+    pin = args['p_new'] as String;
+    return {'code': 'ok'};
+  }
+
+  Json _simulate() {
+    newDevice = true;
+    return {'code': 'ok'};
+  }
+
+  Json _remove(int id) => {'code': otherDevices.remove(id) ? 'ok' : 'not_found'};
+
   Json? _pin(String pin) {
     if (wrongPins >= 3) return {'code': 'pin_locked', 'until': '2026-01-15T03:57:00Z'};
-    if (pin == '123456') {
+    if (pin == this.pin) {
       wrongPins = 0;
       return null;
     }

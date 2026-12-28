@@ -39,7 +39,7 @@ export function RequestList({ requests, selected, done = false }: { requests: Ba
                 </span>
               </span>
               <span className="grid shrink-0 justify-items-end gap-1">
-                <Money value={request.amount} className="font-semibold" />
+                {request.kind === "unfreeze" ? null : <Money value={request.amount} className="font-semibold" />}
                 {request.status === "pending" ? null : <StatusLabel status={request.status} />}
               </span>
               <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -89,6 +89,7 @@ export function RequestDetail({ request, canDecide }: { request: BankRequest; ca
   const codeText = useCodeText();
   const { title, why } = text(request);
   const { from, to, account, data } = request;
+  const source = from ?? account;
   return (
     <Panel>
       <div className="grid gap-1 border-b p-4">
@@ -96,22 +97,21 @@ export function RequestDetail({ request, canDecide }: { request: BankRequest; ca
           <h2 className="text-base font-semibold">{title}</h2>
           <StatusLabel status={request.status} />
         </div>
-        <Money value={request.amount} className="text-xl font-bold" />
+        {request.kind === "unfreeze" ? null : <Money value={request.amount} className="text-xl font-bold" />}
         <p className="text-muted-foreground">{why}</p>
       </div>
-      {from || to || account ? (
+      {source || to ? (
         <div className="grid gap-3 border-b p-4">
-          {from ? <AccountLine label={t("from")} account={from} /> : null}
-          {from && to ? <ArrowDown aria-hidden className="size-4 text-primary" /> : null}
+          {source ? <AccountLine label={t(from ? "from" : "account")} account={source} /> : null}
+          {source && to ? <ArrowDown aria-hidden className="size-4 text-primary" /> : null}
           {to ? <AccountLine label={t("to")} account={to} /> : null}
-          {account ? <AccountLine label={t("account")} account={account} /> : null}
         </div>
       ) : null}
       <div className="border-b p-4">
         <Details
           rows={[
             [t("note"), request.note],
-            [t("reversalReason"), data.reason],
+            [t(request.kind === "reversal" ? "reversalReason" : "requestReason"), data.reason],
             [
               t("journal"),
               request.target ? (
@@ -155,6 +155,14 @@ function Decision({ request }: { request: BankRequest }) {
   const t = useTranslations("Requests");
   const codeText = useCodeText();
   const { busy, decide } = useMoney();
+  const amount = formatRupiah(request.amount);
+  // Opening a frozen account moves no money, so its buttons name no amount.
+  const approve =
+    request.kind === "unfreeze"
+      ? { idle: t("approveUnfreeze"), busy: t("approvingUnfreeze") }
+      : request.kind === "close_account"
+        ? { idle: t("approveClosing"), busy: t("approvingClosing") }
+        : { idle: t("approve", { amount }), busy: t("approving", { amount }) };
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -192,7 +200,7 @@ function Decision({ request }: { request: BankRequest }) {
           </Field>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="destructive" disabled={busy || reason.trim() === ""}>
-              {sending ? t("rejecting") : t("rejectAmount", { amount: formatRupiah(request.amount) })}
+              {sending ? t("rejecting") : request.kind === "unfreeze" ? t("reject") : t("rejectAmount", { amount })}
             </Button>
             <Button variant="outline" disabled={busy} onClick={() => setRejecting(false)}>
               {t("back")}
@@ -202,9 +210,7 @@ function Decision({ request }: { request: BankRequest }) {
       ) : (
         <div className="flex flex-wrap gap-2">
           <Button className={cn("max-sm:grow")} disabled={busy} onClick={() => void send(true)}>
-            {sending
-              ? t("approving", { amount: formatRupiah(request.amount) })
-              : t("approve", { amount: formatRupiah(request.amount) })}
+            {sending ? approve.busy : approve.idle}
           </Button>
           <Button variant="outline" disabled={busy} onClick={() => setRejecting(true)}>
             {t("reject")}

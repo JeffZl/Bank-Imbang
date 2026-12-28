@@ -22,8 +22,9 @@ abstract interface class BankServer {
   /// Throws an [ApiException] when there is no usable answer.
   Future<Json> call(String function, Json args);
 
-  /// An event each time something changed for the customer who owns [channel].
-  Stream<void> listen(String channel);
+  /// What changed, each time something does for the customer who owns [channel].
+  /// Null when it is not known.
+  Stream<String?> listen(String channel);
 }
 
 final bankServerProvider = Provider<BankServer>((ref) => _SupabaseServer(Supabase.instance.client));
@@ -46,13 +47,13 @@ class _SupabaseServer implements BankServer {
   }
 
   @override
-  Stream<void> listen(String channel) {
+  Stream<String?> listen(String channel) {
     late final RealtimeChannel subscription;
     var joined = false;
-    final events = StreamController<void>(onCancel: () => _client.removeChannel(subscription));
+    final events = StreamController<String?>(onCancel: () => _client.removeChannel(subscription));
     subscription = _client
         .channel(channel, opts: const RealtimeChannelConfig(private: true))
-        .onBroadcast(event: 'transfer', callback: (_) => events.add(null))
+        .onBroadcast(event: 'transfer', callback: (message) => events.add(_status(message)))
         .subscribe((status, _) {
           if (status != RealtimeSubscribeStatus.subscribed || events.isClosed) return;
           // Joining again means that something may have been missed.
@@ -61,6 +62,11 @@ class _SupabaseServer implements BankServer {
         });
     return events.stream;
   }
+
+  static String? _status(Json message) => switch (message) {
+    {'payload': {'status': final String status}} || {'status': final String status} => status,
+    _ => null,
+  };
 }
 
 /// Whether the last call reached the server. While it did not, tries again

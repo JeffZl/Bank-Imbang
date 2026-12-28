@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Loaded, Page, Panel, Section } from "@/components/bank/page";
 import { RequestList } from "@/components/bank/requests";
+import { CaseList } from "@/components/bank/fraud-page";
 import { Money, useDates, useProductText } from "@/components/bank/text";
 import { useBank } from "@/components/bank/use-bank";
 import { useSandbox } from "@/components/sandbox-provider";
@@ -24,7 +25,25 @@ export function HomePage() {
       <Loaded query={query} page="approvals">
         {(home) => (
           <div className="grid max-w-3xl grid-cols-1 gap-8">
-            {home.requests ? <Waiting home={home} /> : null}
+            {home.cases ? (
+              <Section
+                title={t("openCases", { count: home.openCases ?? 0 })}
+                action={
+                  <Button variant="ghost" asChild>
+                    <Link href="/fraud">{t("seeAll")}</Link>
+                  </Button>
+                }
+              >
+                {home.cases.length === 0 ? (
+                  <StateMessage kind="empty" title={t("noCases")} body={t("noCasesBody")} />
+                ) : (
+                  <Panel className="overflow-hidden">
+                    <CaseList cases={home.cases} />
+                  </Panel>
+                )}
+              </Section>
+            ) : null}
+            {home.requests && (home.requests.length > 0 || !home.cases) ? <Waiting home={home} /> : null}
             {home.role === "teller" ? <DrawerSummary home={home} /> : null}
             {home.role === "supervisor" || home.role === "auditor" ? (
               <Line text={t("openDrawers", { count: home.openDrawers ?? 0 })} href="/cash" action={t("openCash")} />
@@ -61,7 +80,7 @@ export function HomePage() {
 
 function Waiting({ home }: { home: StaffHome }) {
   const t = useTranslations("Home");
-  const mine = home.role === "teller" || home.role === "finance";
+  const mine = home.role !== "supervisor";
   const requests = home.requests ?? [];
   return (
     <Section

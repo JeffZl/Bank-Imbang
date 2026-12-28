@@ -228,3 +228,37 @@ test("tellers and supervisors working at the same time leave every drawer right"
   expect(seen.outcomes).toBeGreaterThanOrEqual(3);
   expect(await brokenChecks(bank)).toEqual([]);
 });
+
+test("two visitors reach for the last place: one gets it, and one visitor never gets two", async () => {
+  // Alone in this run, so no other test finds the bank full. The fillers end by
+  // themselves if this test is stopped halfway.
+  const users: string[] = [crypto.randomUUID(), crypto.randomUUID()];
+  const fillers = await sql`
+    select core.new_bank('sandbox', current_date, now() + interval '5 minutes') as id
+    from generate_series(1, 19 - (select count(*)::int from core.banks where kind = 'sandbox' and expires_at > now()))`;
+  const start = (user: string) => db.begin(async (tx) => {
+    await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: user, role: "authenticated" })}, true)`;
+    await tx`set local role authenticated`;
+    return (await tx`select api.start_sandbox() as reply`)[0].reply.code as string;
+  });
+  try {
+    await sql`insert into auth.users (id, is_anonymous) select unnest(${users}::uuid[]), true`;
+    const codes = await Promise.all(users.map(start));
+    expect([...codes].sort()).toEqual(["full", "ok"]);
+    const lucky = users[codes.indexOf("ok")];
+    // Two taps, once there is room again.
+    const other = users.find((user) => user !== lucky)!;
+    await sql`select core.delete_bank(${fillers[0].id}), core.delete_bank(${fillers[1].id})`;
+    fillers.splice(0, 2);
+    const before = await sql`select count(*)::int as n from core.banks where kind = 'sandbox'`;
+    expect(await Promise.all([start(other), start(other)])).toEqual(["ok", "ok"]);
+    const after = await sql`select count(*)::int as n from core.banks where kind = 'sandbox'`;
+    expect(after[0].n).toBe(before[0].n + 1);
+  } finally {
+    for (const { id } of fillers) await sql`select core.delete_bank(${id})`;
+    for (const { bank_id } of await sql`select bank_id from core.sessions where user_id in ${sql(users)}`) {
+      await sql`select core.delete_bank(${bank_id})`;
+    }
+    await sql`delete from auth.users where id in ${sql(users)} and is_anonymous`;
+  }
+});

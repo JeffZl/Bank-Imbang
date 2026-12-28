@@ -1,12 +1,20 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../sandbox.dart';
 import '../theme/theme.dart';
 
 /// Six digits, by touch or keyboard. Calls [onDone] with the last one.
 class PinPad extends StatefulWidget {
-  const PinPad({required this.onDone, this.message, this.enabled = true, super.key});
+  const PinPad({
+    required this.onDone,
+    this.message,
+    this.enabled = true,
+    this.showHint = true,
+    super.key,
+  });
 
   static const length = 6;
 
@@ -15,6 +23,9 @@ class PinPad extends StatefulWidget {
   /// Why the last PIN was refused.
   final String? message;
   final bool enabled;
+
+  /// Below the digits: the demo's PIN, or what to do about a forgotten one.
+  final bool showHint;
 
   @override
   State<PinPad> createState() => _PinPadState();
@@ -96,7 +107,17 @@ class _PinPadState extends State<PinPad> {
               ],
             ),
           ),
-          Text(t.demoPin, style: context.text.bodySmall!.copyWith(color: c.mutedText)),
+          if (widget.showHint)
+            Consumer(
+              builder: (context, ref, _) {
+                final demo = ref.watch(sandboxProvider.select((s) => s.value?.demoPin ?? true));
+                return Text(
+                  demo ? t.demoPin : t.forgotPin,
+                  textAlign: TextAlign.center,
+                  style: context.text.bodySmall!.copyWith(color: c.mutedText),
+                );
+              },
+            ),
           if (widget.message case final message?)
             Semantics(
               liveRegion: true,

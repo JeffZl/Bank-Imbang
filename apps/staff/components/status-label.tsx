@@ -28,6 +28,7 @@ const styles = {
   closed: { icon: CircleX, className: "bg-background text-muted-foreground" },
   open: { icon: CircleCheck, className: "bg-success-subtle text-success" },
   counting: { icon: Hourglass, className: "bg-waiting-subtle text-waiting" },
+  cleared: { icon: CircleCheck, className: "bg-success-subtle text-success" },
   frozen: { icon: Snowflake, className: "bg-destructive-subtle text-destructive" },
 } satisfies Record<string, { icon: LucideIcon; className: string }>;
 

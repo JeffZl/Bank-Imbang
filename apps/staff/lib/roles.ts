@@ -16,11 +16,14 @@ export type Role = (typeof roles)[number];
  */
 export const pageRoles = {
   customers: ["customer_service", "teller", "supervisor", "fraud_officer", "loan_officer", "auditor"],
-  approvals: ["supervisor", "teller", "finance", "auditor"],
+  approvals: ["supervisor", "teller", "customer_service", "fraud_officer", "finance", "auditor"],
   counter: ["teller"],
   cash: ["teller", "supervisor", "auditor"],
   ledger: ["finance", "auditor"],
-  journal: ["finance", "teller", "supervisor", "customer_service", "fraud_officer", "loan_officer", "auditor"],
+  journal: ["finance", "teller", "supervisor", "customer_service", "fraud_officer", "loan_officer", "operations", "auditor"],
+  fraud: ["fraud_officer", "supervisor", "auditor"],
+  proof: roles,
+  audit: ["auditor"],
   register: ["customer_service"],
 } as const satisfies Record<string, readonly Role[]>;
 export type BankPage = keyof typeof pageRoles;

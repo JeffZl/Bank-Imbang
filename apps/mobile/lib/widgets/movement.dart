@@ -46,6 +46,7 @@ class Movement extends StatelessWidget {
     'cash_deposit' => t.kindDeposit,
     'cash_withdrawal' => t.kindWithdrawal,
     'reversal' => t.kindReversal,
+    'account_close' => t.kindClosing,
     _ => item.incoming ? t.transferFrom(item.party ?? '') : t.transferTo(item.party ?? ''),
   };
 

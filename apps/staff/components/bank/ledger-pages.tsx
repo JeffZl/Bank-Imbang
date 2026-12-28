@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useDeferredValue, useState } from "react";
-import { Field, Loaded, MoreButton, Page, Panel } from "@/components/bank/page";
+import { Field, Loaded, MoreButton, Page, Panel, selectStyle, Tabs } from "@/components/bank/page";
 import { Money, useDates } from "@/components/bank/text";
 import { useBank, useBankPages } from "@/components/bank/use-bank";
 import { StateMessage } from "@/components/states";
@@ -15,28 +15,19 @@ import { journalKinds, type JournalKind, type JournalRow, type LedgerEntries, ty
 import { formatDigits } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-const selectStyle =
-  "h-9 w-full rounded-md border border-input bg-surface px-3 max-md:h-11 max-md:text-base pointer-coarse:h-11";
-
 function LedgerPage({ children }: { children: React.ReactNode }) {
   const t = useTranslations("Ledger");
   const nav = useTranslations("Navigation");
   const path = usePathname();
-  const tab = (href: string, name: string) => (
-    <Link
-      href={href}
-      aria-current={path === href ? "page" : undefined}
-      className="flex min-h-11 items-center border-b-2 border-transparent px-3 text-muted-foreground aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary lg:min-h-9"
-    >
-      {name}
-    </Link>
-  );
   return (
     <Page title={nav("ledger")}>
-      <nav aria-label={nav("ledger")} className="-mb-2 flex gap-2 border-b">
-        {tab("/ledger", t("trialBalance"))}
-        {tab("/ledger/journals", t("journals"))}
-      </nav>
+      <div className="-mb-2">
+        <Tabs
+          label={nav("ledger")}
+          current={path}
+          tabs={[{ href: "/ledger", name: t("trialBalance") }, { href: "/ledger/journals", name: t("journals") }]}
+        />
+      </div>
       {children}
     </Page>
   );

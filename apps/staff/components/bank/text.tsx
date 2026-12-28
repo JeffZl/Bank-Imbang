@@ -44,7 +44,8 @@ export function useRequestText() {
       title: kind === "vault_transfer" ? t(`vault_${data.direction ?? "open"}`) : t(kind),
       subject: request.from?.name ?? request.account?.name ?? request.target?.reference ?? person,
       why: t(
-        kind === "reversal" ? "whyReversal" : kind === "vault_transfer" ? "whyVault" : kind === "drawer_close" ? "whyDrawer" : "whyAmount",
+        kind === "reversal" ? "whyReversal" : kind === "vault_transfer" ? "whyVault" : kind === "drawer_close" ? "whyDrawer"
+          : kind === "unfreeze" ? "whyUnfreeze" : kind === "close_account" ? "whyClosing" : "whyAmount",
       ),
     };
   };

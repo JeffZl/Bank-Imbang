@@ -249,7 +249,7 @@
   "deleteDigit": "Hapus angka",
   "doneTitle": "Transfer berhasil",
   "heldTitle": "Transfer sedang ditinjau",
-  "heldBody": "Uang ditahan sampai supervisor memutuskan, paling lambat {time}. Jika tidak disetujui, uang kembali ke saldo Anda.",
+  "heldBody": "Uang ditahan sampai bank selesai memeriksa, paling lambat {time}. Jika tidak disetujui, uang kembali ke saldo Anda.",
   "@heldBody": {
     "placeholders": {
       "time": {
@@ -417,5 +417,39 @@
   "rejectedTitle": "Transfer tidak disetujui",
   "expiredTitle": "Transfer kedaluwarsa",
   "returnedTitle": "Transfer dibatalkan bank",
-  "moneyBack": "Uang sudah kembali ke saldo Anda."
+  "moneyBack": "Uang sudah kembali ke saldo Anda.",
+  "security": "Keamanan",
+  "changePin": "Ganti PIN",
+  "devices": "Perangkat terhubung",
+  "pinOld": "Masukkan PIN Anda sekarang",
+  "pinNew": "Pilih PIN baru, 6 angka",
+  "pinRepeat": "Masukkan PIN baru sekali lagi",
+  "pinNotReal": "Ini simulasi. Jangan pakai PIN yang Anda gunakan di tempat lain.",
+  "pinSame": "PIN baru sama dengan PIN lama. Pilih yang lain.",
+  "pinDifferent": "Kedua PIN tidak sama. Pilih PIN baru lagi.",
+  "pinChanged": "PIN sudah diganti",
+  "pinChangedBody": "Selama satu jam, transfer besar mungkin diperiksa bank dulu.",
+  "pinUnknown": "Belum diketahui apakah PIN berubah",
+  "pinUnknownBody": "Koneksi terputus. Coba PIN baru dulu. Jika ditolak, PIN lama masih berlaku.",
+  "tryAgainPin": "Coba lagi",
+  "finish": "Kembali ke profil",
+  "forgotPin": "Lupa PIN? Layanan nasabah di website petugas bisa mengaturnya ulang.",
+  "thisDevice": "Perangkat ini",
+  "lastUsed": "Terakhir dipakai {time}",
+  "@lastUsed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "newDevice": "Baru",
+  "newDeviceBody": "Selama satu jam, transfer besar dari perangkat ini diperiksa bank dulu.",
+  "removeDevice": "Keluarkan",
+  "browser": "Browser",
+  "simulateTitle": "Coba keamanannya",
+  "simulateBody": "Bank lebih berhati-hati dengan perangkat yang belum dikenal. Jadikan perangkat ini baru, lalu kirim transfer besar.",
+  "simulateNewDevice": "Simulasikan perangkat baru",
+  "kindClosing": "Penutupan rekening",
+  "newDeviceTitle": "Perangkat ini dianggap baru"
 }

@@ -17,7 +17,16 @@ export type Database = {
 "approvals":
 { Args: { "p_before"?: number,"p_waiting": boolean }; Returns: Json
                            },
+"audit_log":
+{ Args: { "p_before"?: number,"p_date"?: string,"p_kind"?: string,"p_staff"?: number }; Returns: Json
+                           },
 "cash":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"change_pin":
+{ Args: { "p_new": string,"p_old": string }; Returns: Json
+                           },
+"check_books":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "check_pin":
@@ -41,14 +50,29 @@ export type Database = {
 "customer_activity":
 { Args: { "p_before_at"?: string,"p_before_id"?: string,"p_id": number }; Returns: Json
                            },
+"decide_case":
+{ Args: { "p_action": string,"p_id": number,"p_note": string }; Returns: Json
+                           },
 "decide_request":
 { Args: { "p_approve": boolean,"p_id": number,"p_reason"?: string }; Returns: Json
+                           },
+"devices":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "find_account":
 { Args: { "p_number": string }; Returns: Json
                            },
 "find_recipient":
 { Args: { "p_number": string }; Returns: Json
+                           },
+"finish_proof":
+{ Args: { "p_run": number }; Returns: Json
+                           },
+"fraud_cases":
+{ Args: { "p_before"?: number,"p_open": boolean }; Returns: Json
+                           },
+"freeze_account":
+{ Args: { "p_account": number,"p_note": string }; Returns: Json
                            },
 "home":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -77,14 +101,26 @@ export type Database = {
 "open_own_account":
 { Args: { "p_seed": number }; Returns: Json
                            },
+"proof":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"proof_transfer":
+{ Args: { "p_number": number,"p_run": number }; Returns: Json
+                           },
 "read_notifications":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "register_customer":
 { Args: { "p_product": string,"p_seed": number }; Returns: Json
                            },
+"remove_device":
+{ Args: { "p_id": number }; Returns: Json
+                           },
 "remove_recipient":
 { Args: { "p_id": number }; Returns: Json
+                           },
+"request_closing":
+{ Args: { "p_account": number,"p_key": string,"p_reason": string }; Returns: Json
                            },
 "request_reversal":
 { Args: { "p_journal": number,"p_key": string,"p_reason": string }; Returns: Json
@@ -92,8 +128,14 @@ export type Database = {
 "request_transfer":
 { Args: { "p_amount": number,"p_from": number,"p_key": string,"p_note": string,"p_pin": string,"p_to_number": string }; Returns: Json
                            },
+"request_unfreeze":
+{ Args: { "p_account": number,"p_key": string,"p_reason": string }; Returns: Json
+                           },
 "request_vault_transfer":
 { Args: { "p_amount": number,"p_direction": string,"p_key": string }; Returns: Json
+                           },
+"reset_pin":
+{ Args: { "p_customer": number }; Returns: Json
                            },
 "reset_sandbox":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -119,11 +161,17 @@ export type Database = {
 "settle_transfer":
 { Args: { "p_key": string }; Returns: Json
                            },
+"simulate_new_device":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "slip":
 { Args: { "p_id": string }; Returns: Json
                            },
 "staff_home":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"start_proof":
+{ Args: { "p_kind": string }; Returns: Json
                            },
 "start_sandbox":
 { Args: Record<PropertyKey, never>; Returns: Json
