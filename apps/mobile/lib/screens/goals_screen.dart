@@ -18,26 +18,6 @@ import '../widgets/money_flow.dart';
 import '../widgets/screen.dart';
 import '../widgets/states.dart';
 
-/// How far a goal is. The server works out the percentage.
-class GoalBar extends StatelessWidget {
-  const GoalBar(this.goal, {super.key});
-
-  final Goal goal;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: LinearProgressIndicator(
-        value: goal.percent / 100,
-        minHeight: 8,
-        color: context.colors.primary,
-        backgroundColor: context.colors.primarySubtle,
-      ),
-    ),
-  );
-}
-
 /// Goals as a list. Each opens its own screen.
 class GoalList extends StatelessWidget {
   const GoalList(this.goals, {this.hidden = false, super.key});
@@ -55,7 +35,7 @@ class GoalList extends StatelessWidget {
           amount: hidden ? 'Rp••••••' : formatRupiah(goal.saved),
           details: [if (!hidden) t.goalProgress('${goal.percent}', formatRupiah(goal.target))],
           onTap: () => context.push('/goals/${goal.id}'),
-          child: Padding(padding: const EdgeInsets.only(top: 8), child: GoalBar(goal)),
+          child: Padding(padding: const EdgeInsets.only(top: 8), child: ShareBar(goal.percent)),
         ),
     ]);
   }
@@ -337,7 +317,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
                   child: Text(formatRupiah(goal.saved), style: context.text.displayLarge!.money),
                 ),
               ),
-              GoalBar(goal),
+              ShareBar(goal.percent),
               Text(t.goalProgress('${goal.percent}', formatRupiah(goal.target))),
               DetailRow(t.goalLeft, formatRupiah(goal.left)),
             ],

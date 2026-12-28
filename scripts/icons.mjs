@@ -5,6 +5,7 @@ import { tokens } from "./tokens.mjs";
 
 const { primary, onPrimary } = tokens.color.light;
 const res = "apps/mobile/android/app/src/main/res";
+const appIcon = "apps/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset";
 const icons = [
   ["apps/mobile/web/favicon.png", 32, 1, 5],
   ["apps/mobile/web/icons/Icon-192.png", 192, 1, 5],
@@ -17,6 +18,9 @@ const icons = [
   [`${res}/mipmap-xhdpi/ic_launcher.png`, 96, 1, 5],
   [`${res}/mipmap-xxhdpi/ic_launcher.png`, 144, 1, 5],
   [`${res}/mipmap-xxxhdpi/ic_launcher.png`, 192, 1, 5],
+  // An iPhone rounds the corners itself and allows no transparency.
+  ...[[20, 1, 2, 3], [29, 1, 2, 3], [40, 1, 2, 3], [60, 2, 3], [76, 1, 2], [83.5, 2], [1024, 1]].flatMap(([size, ...scales]) =>
+    scales.map((scale) => [`${appIcon}/Icon-App-${size}x${size}@${scale}x.png`, size * scale, 0.85, 0])),
 ];
 
 const browser = await chromium.launch({ channel: "chrome" });
@@ -30,7 +34,7 @@ for (const [path, size, scale, corner] of icons) {
         <path d="M11 4h2v16h-2zM4 9h5v6H4zM15 9h5v6h-5z"/>
       </g>
     </svg>`);
-  writeFileSync(path, await page.screenshot({ omitBackground: true }));
+  writeFileSync(path, await page.screenshot({ omitBackground: corner > 0 }));
 }
 await browser.close();
 console.log(`wrote ${icons.length} icons`);

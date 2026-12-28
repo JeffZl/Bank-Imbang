@@ -111,7 +111,8 @@ test("a loan paid on time matches the example worked out by hand", async () => {
   expect((await loans(bank))[0]).toMatchObject({ status: "paid", paid: 12, principalLeft: 0 });
   expect([await book(bank, "1210"), await book(bank, "1310"), await book(bank, "4030")]).toEqual([0, 0, -794_222]);
   expect(await brokenChecks(bank)).toEqual([]);
-});
+  // A whole year of closings takes almost a minute.
+}, 180_000);
 
 test("an application passes two people, and every rule is asked again before the money moves", async () => {
   const bank = await bankOn("2026-05-04", [10_000_000, 10_000_000]);

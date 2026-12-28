@@ -861,7 +861,9 @@
       },
       "device": {
         "added": "Perangkat baru dipakai",
-        "removed": "Perangkat dikeluarkan"
+        "removed": "Perangkat dikeluarkan",
+        "unlock_on": "Buka dengan sidik jari atau wajah dinyalakan",
+        "unlock_off": "Buka dengan sidik jari atau wajah dimatikan"
       },
       "proof": {
         "started": "Uji bukti dimulai",

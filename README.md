@@ -8,7 +8,7 @@ A core banking simulator: a mobile app for customers and a website for bank staf
 
 ## Status
 
-Phases 1 to 8 of 9 are built. A few extras are left, such as fingerprint unlock and an iPhone build. It is not online yet, so for now you run it yourself (see [Run it](#run-it)).
+Everything planned is built, except that the iPhone app has never been compiled, because that needs a Mac (see [iPhone](#iphone)). It is not online yet, so for now you run it yourself (see [Run it](#run-it)).
 
 - **Ledger:** double-entry journals, balances, holds, reversals, and book checks, all inside Postgres.
 - **Sandboxes:** each visitor gets a private copy of a bank with 30 customers and 90 days of activity, deleted after 24 hours.
@@ -16,6 +16,8 @@ Phases 1 to 8 of 9 are built. A few extras are left, such as fingerprint unlock 
 - **Everyday payments:** QR codes, bills, phone credit, scheduled transfers, savings goals, a virtual debit card, and a daily limit customers choose themselves.
 - **Time deposits:** 1 to 12 months at a fixed rate, paid out or renewed at maturity, with a penalty for leaving early.
 - **Loans:** calculate, apply, review, approval, installments, late fees, paying off early, and writing off.
+- **Spending:** what went out each month, by kind. Each amount opens into the transactions behind it.
+- **Fingerprint or face:** opens the app on a phone. Money still needs the PIN.
 - **Statements:** a PDF for each month that is over, in Indonesian, English, or Chinese.
 - **Other banks:** transfers in three ways, a simulator that answers with success, delay, rejection, or silence, and a page that explains every rupiah in clearing.
 - **End of day:** the bank has its own date. Closing it adds interest, pays and taxes it at the end of a month, takes fees, and checks the books.
@@ -138,6 +140,23 @@ From Rp5 million to Rp200 million for 6, 12, 24, or 36 months, at 12% a year on 
 | The interest of the first month, a part each day | Interest receivable 120.000 | Loan interest income 120.000 |
 | The first installment | Budi's savings 1.066.185 | Customer loans 946.185, interest receivable 120.000 |
 
+## Spending
+
+The Activity tab leads to a summary of each month: transfers, bills, card, cash, loan installments, and fees, with their share of the total.
+
+- **Only money that is gone counts.** Moving it to an own account, a savings goal, or a deposit is not spending. A refused or reversed transfer disappears from the month it was sent in.
+- **Fees are on their own,** also when they were part of a transfer.
+- **By hand:** transfers of Rp2.000.000 and Rp1.000.000, the second to another bank for Rp2.500, are Rp3.000.000 of transfers and Rp2.500 of fees.
+
+## Fingerprint and face
+
+The phone compares the finger or face itself, and nothing about either leaves it. What the bank sees is a random key:
+
+- Turning it on needs the PIN. The bank then gives this phone a key and keeps only its hash.
+- The key opens the app after five minutes away, and nothing else. Every payment still asks for the PIN.
+- A new PIN, a reset by customer service, or signing the device out ends it. So do three wrong PINs, for 15 minutes.
+- Without a connection the app stays locked, because the bank has to accept the key.
+
 ## Reports and statements
 
 - **Balance sheet and profit and loss,** for any closed day. They use the totals saved when that day closed, so they never change afterwards. Assets on one side meet liabilities and equity on the other.
@@ -195,6 +214,12 @@ pnpm mobile         # customer app in Chrome
 pnpm mobile:serve   # or serve it on port 5000, which /demo uses
 ```
 
+### iPhone
+
+The project is in `apps/mobile/ios`. With a Mac and Xcode, fill in `apps/mobile/.env` and run `flutter run --dart-define-from-file=.env` in `apps/mobile`. An iPhone also needs your own Apple ID for signing, in Xcode under Signing & Capabilities.
+
+Without a Mac, GitHub can check that it compiles: Actions, then "iPhone build", then Run workflow. The result is not signed, so it cannot be installed.
+
 The design preview exists only in development: `/preview` on the staff website, and Profil > Pratinjau desain in the customer app.
 
 ## Check it
@@ -207,32 +232,32 @@ pnpm test:android # the lost connection test, on a connected phone or emulator
 pnpm tokens    # rebuild both themes after editing design/tokens.json
 ```
 
-Results on 28 December 2026, against a small Supabase project in Ireland, tested from Indonesia:
+Results on 29 December 2026, against a small Supabase project in Ireland, tested from Indonesia:
 
 | Check | Result |
 |---|---|
 | Shared unit tests | 77 passed |
-| Customer app tests | 1,105 passed |
+| Customer app tests | 1,172 passed |
 | Browser tests for the staff website | 103 passed |
-| Database tests | 148 passed, one of them on a second run after the busy server timed out |
+| Database tests | 154 passed, six of them on a second run: a new sandbox twice took longer than 8 seconds right after others were deleted (five tests), and one test had too little time for the year it closes |
 | 1,000 transfers from one browser, 50 at a time | 838 posted, 162 refused for low balance, 8.9 seconds, customers' total unchanged |
 | The same transfer sent five times at once | 1 journal |
 | A simulated year of 365 closed days with random transfers | books balance, and every interest payment equals a second calculation from the entries |
 | Closing one day in a sandbox | about 2.7 seconds |
 | Rp50 million story | the supervisor sees the request after 0.8 to 1.4 seconds, the phone shows the approval after 0.5 to 1.1 seconds (once in 11 tries it took 5.5) |
 
-The limits of this small server: a new sandbox takes about 1.5 to 3 seconds. Five visitors who start at the same moment wait up to 14 seconds, and a start that passes 8 seconds can fail and has to be repeated. During the 1,000 transfers, another sandbox kept working, typically answering in 0.6 seconds and in 3 seconds at worst.
+The limits of this small server: a new sandbox takes about 2 to 3.5 seconds, and 4.6 when two start together. Five visitors who start at the same moment wait up to 14 seconds, and a start that passes 8 seconds fails and has to be repeated. That also happens while the server cleans up after deleted sandboxes. During the 1,000 transfers, another sandbox kept working, typically answering in 0.6 seconds and in 3 seconds at worst.
 
-What the tests cover most: a closing stopped at every step and continued, which must end like one that never stopped, a year with every kind of time deposit, a year of loans with missed and early payments, 4,003 loan schedules against a second calculation, reports compared with the journal lines across New Year, transfers that race against a closing, thousands of random operations, transfers to other banks, bills, goals, and card purchases included, followed by every book check, two transfers that together exceed the balance, opposite transfers at the same time, one key sent in parallel, each fraud rule just below, at, and above its number, and every database function tried by all eight roles, a customer, and someone who is nobody. A new function that is missing from that list fails the test.
+What the tests cover most: a closing stopped at every step and continued, which must end like one that never stopped, a year with every kind of time deposit, a year of loans with missed and early payments, a month of spending worked out by hand, 4,003 loan schedules against a second calculation, reports compared with the journal lines across New Year, transfers that race against a closing, thousands of random operations, transfers to other banks, bills, goals, and card purchases included, followed by every book check, two transfers that together exceed the balance, opposite transfers at the same time, one key sent in parallel, each fraud rule just below, at, and above its number, and every database function tried by all eight roles, a customer, and someone who is nobody. A new function that is missing from that list fails the test.
 
-Still open: the lost connection test on a real phone has not been repeated since the staff website, the fraud rules, and payments were added, scanning a code with a phone's camera is untested (in Chrome it works with a simulated camera), and the Chinese banking terms need a check by a fluent reader.
+Still open: fingerprint and face unlock are tested with a simulated sensor only, the iPhone app has never been compiled or run, the lost connection test on a real phone has not been repeated since the staff website, the fraud rules, and payments were added, scanning a code with a phone's camera is untested (in Chrome it works with a simulated camera), and the Chinese banking terms need a check by a fluent reader.
 
 ## What a real bank adds
 
 This project shows how the books work. It leaves out most of what keeps a real bank safe:
 
 - **Strong login:** verified identity, two factors, and devices bound to a customer. Here a visitor picks who they want to be.
-- **Key storage in hardware,** for PINs and signatures. Here PINs are hashed in the database.
+- **Key storage in hardware,** for PINs and signatures. Here PINs are hashed in the database, and the key for fingerprint unlock is in the phone's encrypted storage but not tied to the finger itself.
 - **Network separation** between customers, staff, and the core system.
 - **Monitoring day and night,** with people who respond to it.
 - **Disaster recovery:** a second site, tested backups, and a known time to be back.

@@ -15,6 +15,7 @@ class Sandbox {
         _ => null,
       },
       demoPin = (json['person'] as Json?)?['demoPin'] as bool? ?? true,
+      quickUnlock = (json['person'] as Json?)?['quickUnlock'] as bool? ?? false,
       channel = json['channel'] as String?,
       expiresAt = DateTime.parse(json['expiresAt'] as String);
 
@@ -26,6 +27,9 @@ class Sandbox {
 
   /// Whether the PIN is still the one that the demo shows on screen.
   final bool demoPin;
+
+  /// Whether the bank accepts this device's key instead of the PIN to open the app.
+  final bool quickUnlock;
 
   /// Names the bank and the customer. Different for every sandbox and person.
   final String? channel;

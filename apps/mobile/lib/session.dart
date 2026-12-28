@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'store.dart';
+
 enum SessionProblem { unconfigured, offline, rateLimited, failed }
 
 class SessionException implements Exception {
@@ -76,7 +78,7 @@ Future<void> initializeSupabase() async {
 
 /// Keeps the session in the device's encrypted storage.
 class SecureSessionStorage extends LocalStorage {
-  const SecureSessionStorage([this._storage = const FlutterSecureStorage()]);
+  const SecureSessionStorage([this._storage = deviceStorage]);
 
   static const _key = 'session';
   final FlutterSecureStorage _storage;

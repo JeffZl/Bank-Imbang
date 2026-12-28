@@ -1,6 +1,8 @@
 import 'package:bank_imbang/api.dart';
 import 'package:bank_imbang/app.dart';
+import 'package:bank_imbang/l10n/l10n.dart';
 import 'package:bank_imbang/lock.dart';
+import 'package:bank_imbang/quick_unlock.dart';
 import 'package:bank_imbang/session.dart';
 import 'package:bank_imbang/settings.dart';
 import 'package:bank_imbang/store.dart';
@@ -54,6 +56,24 @@ class FakeBackend implements SessionBackend {
   Future<void> forget() async => calls.add('forget');
 }
 
+/// A phone that knows a finger, or not.
+class FakeBiometrics implements Biometrics {
+  FakeBiometrics({this.known = true, this.matches = true});
+
+  final bool known;
+  bool matches;
+  int asked = 0;
+
+  @override
+  Future<bool> ready() async => known;
+
+  @override
+  Future<bool> confirm(L10n t) async {
+    asked++;
+    return matches;
+  }
+}
+
 Future<void> pumpBank(
   WidgetTester tester, {
   Size size = const Size(360, 800),
@@ -64,6 +84,7 @@ Future<void> pumpBank(
   FakeBank? bank,
   LocalStore? store,
   DateTime Function()? clock,
+  Biometrics? biometrics,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -85,6 +106,7 @@ Future<void> pumpBank(
         sessionBackendProvider.overrideWithValue(backend ?? FakeBackend()),
         bankServerProvider.overrideWithValue(bank ?? FakeBank()),
         storeProvider.overrideWithValue(store ?? MemoryStore()),
+        biometricsProvider.overrideWithValue(biometrics ?? FakeBiometrics(known: false)),
         // No camera here. A tap stands for a code in front of it.
         scannerProvider.overrideWithValue(
           (onCode) => TextButton(

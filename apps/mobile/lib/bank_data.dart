@@ -358,6 +358,11 @@ final depositsProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'de
 final loansProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'loans'));
 final schedulesProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'schedules'));
 final cardProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'card'));
+
+/// One month's spending, or this month's for null.
+final spendingProvider = FutureProvider.autoDispose.family<Json, String?>(
+  (ref, month) => _ask(ref, 'spending', {'p_month': month}),
+);
 final dailyLimitProvider = FutureProvider.autoDispose<Json>((ref) => _ask(ref, 'daily_limit'));
 
 /// The months of an account that are over, newest first, as yyyy-mm-01.
@@ -403,6 +408,7 @@ void refreshBankData(Ref ref) {
     ..invalidate(statementMonthsProvider)
     ..invalidate(schedulesProvider)
     ..invalidate(cardProvider)
+    ..invalidate(spendingProvider)
     ..invalidate(dailyLimitProvider);
 }
 

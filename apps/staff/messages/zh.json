@@ -861,7 +861,9 @@
       },
       "device": {
         "added": "使用了新设备",
-        "removed": "设备已退出登录"
+        "removed": "设备已退出登录",
+        "unlock_on": "已开启指纹或面容解锁",
+        "unlock_off": "已关闭指纹或面容解锁"
       },
       "proof": {
         "started": "验证测试开始",

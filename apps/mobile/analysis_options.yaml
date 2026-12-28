@@ -5,6 +5,7 @@ analyzer:
     - build/**
     - android/**
     - web/**
+    - ios/**
 
 formatter:
   page_width: 100

@@ -107,6 +107,12 @@ export type Database = {
 "devices":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"disable_quick_unlock":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"enable_quick_unlock":
+{ Args: { "p_pin": string }; Returns: Json
+                           },
 "financial_reports":
 { Args: { "p_date"?: string }; Returns: Json
                            },
@@ -187,6 +193,9 @@ export type Database = {
                            },
 "proof_transfer":
 { Args: { "p_number": number,"p_run": number }; Returns: Json
+                           },
+"quick_unlock":
+{ Args: { "p_key": string }; Returns: Json
                            },
 "read_notifications":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -292,6 +301,9 @@ export type Database = {
                            },
 "slip":
 { Args: { "p_id": string }; Returns: Json
+                           },
+"spending":
+{ Args: { "p_month"?: string }; Returns: Json
                            },
 "staff_home":
 { Args: Record<PropertyKey, never>; Returns: Json

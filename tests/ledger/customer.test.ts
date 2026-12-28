@@ -144,6 +144,70 @@ test("a wrong PIN does not use up the key, and three lock money actions", async 
   expect(await api(budi, "check_pin", { p_pin: "000000" })).toEqual({ code: "wrong_pin", attemptsLeft: 2 });
 });
 
+test("a fingerprint key opens the app on its own device only, until the PIN changes", async () => {
+  const turnedOn = async (client: Client) => (await api(client, "session_state")).person.quickUnlock;
+  const open = async (client: Client, unlockKey: string) => (await api(client, "quick_unlock", { p_key: unlockKey })).code;
+  expect(await turnedOn(budi)).toBe(false);
+  expect(await api(budi, "enable_quick_unlock", { p_pin: "000000" })).toEqual({ code: "wrong_pin", attemptsLeft: 2 });
+  const { code, key: unlockKey } = await api(budi, "enable_quick_unlock", { p_pin: PIN });
+  expect([code, await turnedOn(budi), await open(budi, unlockKey)]).toEqual(["ok", true, "ok"]);
+  expect(unlockKey).toMatch(/^[0-9a-f]{64}$/);
+  // The bank keeps only a hash, and never writes the key down.
+  const [{ kept }] = await sql`select (select count(*) from core.devices where bank_id = ${bank} and unlock_hash = ${unlockKey})
+    + (select count(*) from core.audit_logs as l where l.bank_id = ${bank} and to_jsonb(l)::text like ${"%" + unlockKey + "%"}) as kept`;
+  expect(Number(kept)).toBe(0);
+
+  // Not another person's, not a second device of the same person, and not a guess.
+  expect(await open(sari, unlockKey)).toBe("quick_unlock_off");
+  expect(await open(budi, "0".repeat(64))).toBe("quick_unlock_off");
+  const { customers, person } = await api(sari, "session_state");
+  await api(sari, "choose_person", { p_kind: "customer", p_id: customers[0].id });
+  expect([await turnedOn(sari), await open(sari, unlockKey)]).toEqual([false, "quick_unlock_off"]);
+  await api(sari, "choose_person", { p_kind: "customer", p_id: person.id });
+
+  // It is no PIN: money still asks for one. A locked PIN locks this too.
+  expect((await send(budi, newKey(), 1_000, unlockKey)).code).toBe("wrong_pin");
+  await sql`update core.pins set locked_until = now() + interval '1 minute' where bank_id = ${bank}`;
+  expect(await open(budi, unlockKey)).toBe("pin_locked");
+  await sql`update core.pins set wrong_attempts = 0, locked_until = null where bank_id = ${bank}`;
+
+  // A new PIN ends it, and so does turning it off.
+  await api(budi, "change_pin", { p_old: PIN, p_new: "654321" });
+  expect([await turnedOn(budi), await open(budi, unlockKey)]).toEqual([false, "quick_unlock_off"]);
+  await api(budi, "change_pin", { p_old: "654321", p_new: PIN });
+  const again = await api(budi, "enable_quick_unlock", { p_pin: PIN });
+  expect(await open(budi, again.key)).toBe("ok");
+  expect((await api(budi, "disable_quick_unlock")).code).toBe("ok");
+  expect([await turnedOn(budi), await open(budi, again.key)]).toEqual([false, "quick_unlock_off"]);
+  // A changed PIN is watched by the fraud rules, which the next tests do not expect.
+  await sql`update core.pins set changed_at = null where bank_id = ${bank}`;
+});
+
+test("the spending of a month is the same as in the ledger", async () => {
+  const first = await api(budi, "spending");
+  expect(first).toMatchObject({ code: "ok", running: true, month: first.months[0] });
+  expect(first.months.length).toBeGreaterThan(2);
+  const month = first.months[1];
+  const spent = await api(budi, "spending", { p_month: month });
+  expect(first.before).toBe(spent.total);
+  expect(spent.running).toBe(false);
+  expect(spent.groups.map((g: Reply) => g.kind)).toEqual(expect.arrayContaining(["transfers", "loans", "cash", "fees"]));
+  const sums = spent.groups.map((g: Reply) => g.items.reduce((sum: number, item: Reply) => sum + item.amount, 0));
+  expect(sums).toEqual(spent.groups.map((g: Reply) => g.amount));
+  expect(sums.reduce((a: number, b: number) => a + b)).toBe(spent.total);
+  // Nothing in the template's older months came back or stayed with Budi.
+  const [{ total }] = await sql`select sum(l.amount)::float8 as total from core.accounts as a
+    join core.journal_lines as l on l.bank_id = a.bank_id and l.account_id = a.id and l.side = 'debit'
+    join core.journals as j on j.bank_id = l.bank_id and j.id = l.journal_id
+      and j.kind in ('transfer', 'transfer_out', 'cash_withdrawal', 'loan_payment', 'account_fee', 'bill_payment', 'card_purchase')
+    join core.sessions as s on s.bank_id = a.bank_id and s.customer_id = a.customer_id
+    where a.bank_id = ${bank} and a.id in (select id from core.accounts where bank_id = ${bank} and customer_id = (
+      select customer_id from core.accounts where bank_id = ${bank} and id = ${from}))
+      and date_trunc('month', l.business_date::timestamp) = ${month}::timestamp`;
+  expect(total).toBe(spent.total);
+  for (const p_month of ["2020-01-01", "2090-01-01"]) expect((await api(budi, "spending", { p_month })).code).toBe("month_not_found");
+});
+
 test("a large transfer waits on hold and gives the money back when nobody decides", async () => {
   const before = await available();
   const sent = await send(budi, newKey(), 25_000_000);

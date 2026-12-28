@@ -61,9 +61,14 @@ class LockNotifier extends AsyncNotifier<bool> {
 
   /// Returns the server's answer. Only the server can check a PIN, so the app
   /// stays locked without a connection.
-  Future<Json> unlock(String pin) async {
+  Future<Json> unlock(String pin) => _open('check_pin', {'p_pin': pin});
+
+  /// With this device's key, after the phone recognized the finger or face.
+  Future<Json> quickUnlock(String key) => _open('quick_unlock', {'p_key': key});
+
+  Future<Json> _open(String function, Json args) async {
     try {
-      final reply = await ref.read(bankProvider).call('check_pin', {'p_pin': pin});
+      final reply = await ref.read(bankProvider).call(function, args);
       // Without a sandbox there is nothing left to protect.
       if (const {'ok', 'no_sandbox', 'no_person'}.contains(reply['code'])) {
         await ref.read(storeProvider).delete(_saved);

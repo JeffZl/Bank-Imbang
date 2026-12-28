@@ -1600,5 +1600,54 @@
         "type": "String"
       }
     }
+  },
+  "spending": "Pengeluaran",
+  "spendingTotal": "Total pengeluaran",
+  "spendingRunning": "Bulan ini belum selesai.",
+  "spendingBefore": "Bulan sebelumnya {amount}",
+  "@spendingBefore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "spendingNone": "Belum ada pengeluaran",
+  "spendingNoneBody": "Tidak ada uang yang keluar pada bulan ini.",
+  "spendingNote": "Memindahkan uang antar rekening sendiri, ke tujuan tabungan, atau ke deposito bukan pengeluaran. Uang yang kembali tidak dihitung.",
+  "spendTransfers": "Transfer",
+  "spendCard": "Belanja kartu",
+  "spendFees": "Biaya",
+  "spendingNewest": "{count} transaksi terbaru ditampilkan. Sisanya ada di Aktivitas.",
+  "@spendingNewest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "monthEarlier": "Bulan sebelumnya",
+  "monthLater": "Bulan berikutnya",
+  "quickUnlock": "Sidik jari atau wajah",
+  "quickUnlockBody": "Buka aplikasi tanpa mengetik PIN. Untuk mengirim uang, PIN tetap diminta. Sidik jari dan wajah Anda tidak pernah keluar dari ponsel ini. Jika PIN berubah, nyalakan lagi.",
+  "quickUnlockOn": "Sudah menyala",
+  "quickUnlockTurnOn": "Nyalakan",
+  "quickUnlockTurnOff": "Matikan",
+  "quickUnlockNone": "Tidak tersedia di sini",
+  "quickUnlockNoneBody": "Ini hanya ada di aplikasi ponsel, dan ponselnya harus sudah mengenal sidik jari atau wajah Anda.",
+  "quickUnlockPin": "Masukkan PIN untuk menyalakannya",
+  "quickUnlockNotConfirmed": "Sidik jari atau wajah belum dikenali. Coba lagi.",
+  "quickUnlockReason": "Buka Bank Imbang",
+  "quickUnlockHint": "Sidik jari atau wajah",
+  "quickUnlockUsePin": "Pakai PIN",
+  "quickUnlockOpen": "Buka dengan sidik jari atau wajah",
+  "errQuickUnlockOff": "PIN berubah atau perangkat ini dikeluarkan, jadi sidik jari dan wajah dimatikan. Masukkan PIN Anda.",
+  "spendingCount": "{count} transaksi",
+  "@spendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

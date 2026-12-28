@@ -7,6 +7,7 @@ import '../bank_data.dart';
 import '../dates.dart';
 import '../l10n/l10n.dart';
 import '../messages.dart';
+import '../quick_unlock.dart';
 import '../sandbox.dart';
 import '../theme/theme.dart';
 import '../widgets/async_body.dart';
@@ -36,6 +37,7 @@ class SecurityLinks extends StatelessWidget {
         child: Column(
           children: [
             link(t.changePin, Icons.pin_outlined, '/change-pin'),
+            link(t.quickUnlock, Icons.fingerprint, '/quick-unlock'),
             link(t.dailyLimit, Icons.speed_outlined, '/daily-limit'),
             link(t.devices, Icons.devices_outlined, '/devices'),
           ],
@@ -147,6 +149,102 @@ class _ChangePinScreenState extends ConsumerState<ChangePinScreen> {
           ),
         ],
       },
+    );
+  }
+}
+
+/// Opening the app with a finger or face. Money still asks for the PIN.
+class QuickUnlockScreen extends ConsumerStatefulWidget {
+  const QuickUnlockScreen({super.key});
+
+  @override
+  ConsumerState<QuickUnlockScreen> createState() => _QuickUnlockScreenState();
+}
+
+class _QuickUnlockScreenState extends ConsumerState<QuickUnlockScreen> {
+  /// The phone recognized the customer, so the PIN is next.
+  bool _confirmed = false;
+  bool _busy = false;
+  String? _message;
+
+  Future<void> _confirm() async {
+    final t = L10n.of(context);
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final confirmed = await ref.read(biometricsProvider).confirm(t);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _confirmed = confirmed;
+      _message = confirmed ? null : t.quickUnlockNotConfirmed;
+    });
+  }
+
+  Future<void> _turnOn(String pin) async {
+    final reply = await ref.read(quickUnlockProvider.notifier).turnOn(pin);
+    if (!mounted) return;
+    setState(() {
+      _confirmed = reply['code'] != 'ok';
+      _message = reply['code'] == 'ok' ? null : replyMessage(context, reply);
+    });
+  }
+
+  Future<void> _turnOff() async {
+    setState(() => _busy = true);
+    final reply = await ref.read(quickUnlockProvider.notifier).turnOff();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _message = reply['code'] == 'ok' ? null : replyMessage(context, reply);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L10n.of(context);
+    final online = ref.watch(onlineProvider);
+    final on = ref.watch(quickUnlockProvider).value != null;
+    return FlowPage(
+      title: t.quickUnlock,
+      children: [
+        AsyncBody(
+          value: ref.watch(biometricsReadyProvider),
+          onRetry: () => ref.invalidate(biometricsReadyProvider),
+          rows: 2,
+          builder: (ready) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 20,
+            children: [
+              if (on) ...[
+                StateMessage(kind: .done, title: t.quickUnlockOn, body: t.quickUnlockBody),
+                OutlinedButton(
+                  onPressed: online && !_busy ? _turnOff : null,
+                  child: Text(t.quickUnlockTurnOff),
+                ),
+              ] else if (!ready)
+                StateMessage(kind: .empty, title: t.quickUnlockNone, body: t.quickUnlockNoneBody)
+              else if (_confirmed) ...[
+                Text(t.quickUnlockPin, style: context.text.titleMedium),
+                PinPad(
+                  onDone: _turnOn,
+                  enabled: online,
+                  message: online ? _message : t.needConnection,
+                ),
+              ] else ...[
+                Text(t.quickUnlockBody, style: context.text.bodyMedium),
+                FilledButton.icon(
+                  onPressed: online && !_busy ? _confirm : null,
+                  icon: const Icon(Icons.fingerprint),
+                  label: Text(t.quickUnlockTurnOn),
+                ),
+              ],
+              if (_message case final message? when !_confirmed) ErrorText(message),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

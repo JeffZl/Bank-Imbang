@@ -26,6 +26,7 @@ import 'screens/qr_screen.dart';
 import 'screens/schedules_screen.dart';
 import 'screens/security_screen.dart';
 import 'screens/slip_screen.dart';
+import 'screens/spending_screen.dart';
 import 'screens/transfer_screen.dart';
 import 'settings.dart';
 import 'shell.dart';
@@ -68,6 +69,8 @@ GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
     _page('/daily-limit', (_) => const DailyLimitScreen()),
     _page('/change-pin', (_) => const ChangePinScreen()),
     _page('/devices', (_) => const DevicesScreen()),
+    _page('/quick-unlock', (_) => const QuickUnlockScreen()),
+    _page('/spending', (_) => const SpendingScreen()),
     _page('/notifications', (_) => const NotificationsScreen()),
     _page('/slip/:id', (state) => SlipScreen(id: state.pathParameters['id']!)),
     _page('/account/:id', (state) => AccountScreen(id: int.tryParse(state.pathParameters['id']!))),

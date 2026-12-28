@@ -29,6 +29,10 @@ class FakeBank implements BankServer {
   int wrongPins = 0;
   String pin = '123456';
   bool newDevice = false;
+
+  /// This device's key for opening the app without the PIN.
+  String? unlockKey;
+  bool hasSpent = true;
   final otherDevices = [2, 3];
 
   /// The status of a slip that is opened or loaded again.
@@ -133,7 +137,14 @@ class FakeBank implements BankServer {
               'channel': person == null ? null : channel,
               'person': people
                   .where((p) => p['id'] == person)
-                  .map((p) => {'kind': 'customer', ...p, 'demoPin': pin == '123456'})
+                  .map(
+                    (p) => {
+                      'kind': 'customer',
+                      ...p,
+                      'demoPin': pin == '123456',
+                      'quickUnlock': unlockKey != null,
+                    },
+                  )
                   .firstOrNull,
               'customers': people,
             }
@@ -453,6 +464,14 @@ class FakeBank implements BankServer {
     'settle_transfer' => _keys.putIfAbsent(args['p_key'] as String, () => {'code': 'not_sent'}),
     'check_pin' => _pin(args['p_pin'] as String) ?? {'code': 'ok'},
     'change_pin' => _change(args),
+    'enable_quick_unlock' =>
+      _pin(args['p_pin'] as String) ?? {'code': 'ok', 'key': unlockKey = 'key-1'},
+    'disable_quick_unlock' => () {
+      unlockKey = null;
+      return {'code': 'ok'};
+    }(),
+    'quick_unlock' => {'code': args['p_key'] == unlockKey ? 'ok' : 'quick_unlock_off'},
+    'spending' => _spending(args['p_month'] as String? ?? '2026-01-01'),
     'simulate_new_device' => _simulate(),
     'remove_device' => _remove(args['p_id'] as int),
     'devices' => {
@@ -572,7 +591,55 @@ class FakeBank implements BankServer {
   Json _change(Json args) {
     if (_pin(args['p_old'] as String) case final refusal?) return refusal;
     pin = args['p_new'] as String;
+    unlockKey = null;
     return {'code': 'ok'};
+  }
+
+  Json _spending(String month) {
+    final name = elsewhere['name'] as String?;
+    final now = month == '2026-01-01';
+    Json item(int id, String kind, String? party, int amount) => {
+      'id': 'l$id',
+      'slip': 't1',
+      'kind': kind,
+      'direction': 'out',
+      'amount': amount,
+      'party': party,
+      'note': id == 1 ? 'Uang sewa kos bulanan' : '',
+      'status': 'completed',
+      'at': '2026-01-14T03:42:00Z',
+      'day': '2026-01-14',
+      'account': '1084880218',
+    };
+    Json group(String kind, int amount, int count, int percent, List<Json> items) => {
+      'kind': kind,
+      'amount': amount,
+      'count': count,
+      'percent': percent,
+      'items': items,
+    };
+    return {
+      'code': 'ok',
+      'at': '2026-01-15T03:42:00Z',
+      'month': month,
+      'months': ['2026-01-01', '2025-12-01'],
+      'running': now,
+      'before': now ? 9852370 : null,
+      'total': hasSpent ? 1254254370 : 0,
+      'groups': [
+        if (hasSpent) ...[
+          group('transfers', 1250000000, 61, 100, [
+            item(1, 'transfer', name, 1249000000),
+            item(2, 'transfer_out', name, 1000000),
+          ]),
+          group('loans', 2132370, 1, 0, [item(3, 'loan_payment', null, 2132370)]),
+          group('cash', 1880000, 1, 0, [item(4, 'cash_withdrawal', null, 1880000)]),
+          group('bills', 201500, 1, 0, [item(5, 'bill_payment', 'Listrik Contoh', 201500)]),
+          group('card', 38000, 1, 0, [item(6, 'card_purchase', 'Kopi Contoh', 38000)]),
+          group('fees', 2500, 1, 0, [item(2, 'transfer_out', name, 2500)]),
+        ],
+      ],
+    };
   }
 
   Json _simulate() {

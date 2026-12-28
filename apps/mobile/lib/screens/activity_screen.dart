@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
@@ -46,6 +47,15 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       child: ScreenBody(
         title: t.navActivity,
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => context.push('/spending'),
+              icon: const Icon(Icons.bar_chart),
+              label: Text(t.spending),
+            ),
+          ),
+          const SizedBox(height: 16),
           TextField(
             // Searching needs the server.
             enabled: online,

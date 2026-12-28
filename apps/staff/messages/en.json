@@ -861,7 +861,9 @@
       },
       "device": {
         "added": "New device used",
-        "removed": "Device signed out"
+        "removed": "Device signed out",
+        "unlock_on": "Fingerprint or face unlock turned on",
+        "unlock_off": "Fingerprint or face unlock turned off"
       },
       "proof": {
         "started": "Proof test started",

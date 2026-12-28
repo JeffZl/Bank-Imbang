@@ -19,6 +19,7 @@ String replyMessage(BuildContext context, Json reply) {
     'no_template' => t.demoNotReady,
     'wrong_pin' => t.wrongPin(reply['attemptsLeft'] as int),
     'pin_locked' => t.pinLocked(time('until')),
+    'quick_unlock_off' => t.errQuickUnlockOff,
     'invalid_number' => t.errInvalidNumber,
     'recipient_not_found' => t.errRecipientNotFound,
     'recipient_not_active' => t.errRecipientNotActive,

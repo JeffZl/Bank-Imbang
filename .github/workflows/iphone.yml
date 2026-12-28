@@ -1,0 +1,31 @@
+# Compiles the customer app for iPhone, which needs a Mac. Started by hand:
+# Actions > iPhone build > Run workflow. It is not signed, so it shows that the
+# app builds but cannot be installed on a phone.
+name: iPhone build
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build ios --release --no-codesign
+      - name: Keep the app
+        run: ditto -c -k --keepParent build/ios/iphoneos/Runner.app "$RUNNER_TEMP/bank-imbang-unsigned.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bank-imbang-iphone-unsigned
+          path: ${{ runner.temp }}/bank-imbang-unsigned.zip
+          retention-days: 7

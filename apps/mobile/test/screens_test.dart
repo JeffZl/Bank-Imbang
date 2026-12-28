@@ -75,6 +75,9 @@ void main() {
     'daily limit': (location: '/daily-limit', bank: () => FakeBank()..dailyLimit = 1000000),
     'change pin': (location: '/change-pin', bank: () => FakeBank()..pin = '654321'),
     'devices': (location: '/devices', bank: FakeBank.new),
+    'spending': (location: '/spending', bank: FakeBank.new),
+    'nothing spent': (location: '/spending', bank: () => FakeBank()..hasSpent = false),
+    'fingerprint not available': (location: '/quick-unlock', bank: FakeBank.new),
     'new device': (location: '/devices', bank: () => FakeBank()..newDevice = true),
   };
 

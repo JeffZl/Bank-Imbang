@@ -7,6 +7,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 
+/// The device's encrypted storage. On an iPhone it would otherwise move along
+/// with a backup.
+const deviceStorage = FlutterSecureStorage(
+  iOptions: IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device),
+);
+
 /// What the app remembers between starts: the last known data, a transfer
 /// without an answer, and when the app was left.
 abstract interface class LocalStore {
@@ -34,7 +40,7 @@ extension JsonStore on LocalStore {
 
 /// The device's encrypted storage.
 class SecureStore implements LocalStore {
-  const SecureStore([this._storage = const FlutterSecureStorage()]);
+  const SecureStore([this._storage = deviceStorage]);
 
   final FlutterSecureStorage _storage;
 

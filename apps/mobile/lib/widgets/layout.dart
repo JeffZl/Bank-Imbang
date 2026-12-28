@@ -183,6 +183,26 @@ class Choices<T> extends StatelessWidget {
   );
 }
 
+/// How much of the whole something is. The text beside it says the same.
+class ShareBar extends StatelessWidget {
+  const ShareBar(this.percent, {super.key});
+
+  final int percent;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: LinearProgressIndicator(
+        value: percent / 100,
+        minHeight: 8,
+        color: context.colors.primary,
+        backgroundColor: context.colors.primarySubtle,
+      ),
+    ),
+  );
+}
+
 /// Rows on one surface with lines between them.
 class RowList extends StatelessWidget {
   const RowList(this.children, {super.key});
