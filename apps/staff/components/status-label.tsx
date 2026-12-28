@@ -27,6 +27,7 @@ const styles = {
   dormant: { icon: Clock, className: "bg-background text-muted-foreground" },
   closed: { icon: CircleX, className: "bg-background text-muted-foreground" },
   open: { icon: CircleCheck, className: "bg-success-subtle text-success" },
+  closing: { icon: LoaderCircle, className: "bg-waiting-subtle text-waiting" },
   counting: { icon: Hourglass, className: "bg-waiting-subtle text-waiting" },
   cleared: { icon: CircleCheck, className: "bg-success-subtle text-success" },
   waiting: { icon: Hourglass, className: "bg-waiting-subtle text-waiting" },

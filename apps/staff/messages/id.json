@@ -54,7 +54,8 @@
     "sent": "Menunggu jawaban",
     "stuck": "Tidak ada jawaban",
     "accepted": "Diterima",
-    "blocked": "Diblokir"
+    "blocked": "Diblokir",
+    "closing": "Sedang ditutup"
   },
   "States": {
     "loading": "Memuat",
@@ -234,7 +235,17 @@
     "sender_not_found": "Rekening pengirim tidak ditemukan.",
     "own_limit": "Melebihi batas harian yang dipasang nasabah.",
     "blocked_by_customer": "Nasabah memblokir kartu ini sendiri. Hanya nasabah yang bisa membukanya lagi.",
-    "no_card": "Nasabah ini tidak punya kartu."
+    "no_card": "Nasabah ini tidak punya kartu.",
+    "day_closing": "Hari sedang ditutup. Coba lagi sebentar lagi. Uang tidak berpindah.",
+    "bank_busy": "Masih ada transaksi yang berjalan. Coba lagi sebentar lagi.",
+    "drawers_open": "Laci kas masih terbuka. Tutup dulu, lalu coba lagi.",
+    "customers_busy": "Beberapa nasabah sedang bertransaksi. Coba langkah ini lagi.",
+    "books_do_not_match": "Pembukuan tidak cocok. Tanggal tidak berganti sampai ini diperbaiki.",
+    "step_failed": "Langkah ini gagal dan tidak mengubah apa pun. Coba lagi.",
+    "invalid_date": "Tanggal ini tidak berlaku.",
+    "not_dormant": "Rekening ini tidak pasif.",
+    "no_activity": "Tidak ada aktivitas nasabah selama 180 hari.",
+    "customer_returned": "Nasabah datang dan memakai rekeningnya lagi."
   },
   "People": {
     "system": "Sistem"
@@ -260,7 +271,11 @@
     "bill_payment": "Pembayaran tagihan",
     "card_purchase": "Belanja dengan kartu",
     "goal_in": "Menabung untuk tujuan",
-    "goal_out": "Diambil dari tujuan"
+    "goal_out": "Diambil dari tujuan",
+    "interest_accrual": "Bunga harian",
+    "interest": "Pembayaran bunga",
+    "interest_tax": "Pajak bunga",
+    "account_fee": "Biaya bulanan"
   },
   "Gl": {
     "vault_cash": "Kas brankas",
@@ -575,7 +590,9 @@
     "event_card_blocked": "Kartu diblokir",
     "event_card_unblocked": "Blokir kartu dibuka",
     "event_card_limits": "Batas kartu diubah",
-    "event_limit": "Batas harian sendiri diubah"
+    "event_limit": "Batas harian sendiri diubah",
+    "wake": "Aktifkan kembali",
+    "woken": "Rekening aktif lagi."
   },
   "Ledger": {
     "trialBalance": "Neraca saldo",
@@ -687,7 +704,7 @@
     "tapResult": "{count, plural, other {# jurnal dibuat}}",
     "openJournal": "Lihat jurnal",
     "booksTitle": "Periksa pembukuan",
-    "booksBody": "Tujuh pemeriksaan menghitung ulang semuanya dari jurnal. Kedua sisi harus sama.",
+    "booksBody": "Sembilan pemeriksaan menghitung ulang semuanya dari jurnal. Kedua sisi harus sama.",
     "booksStart": "Periksa pembukuan",
     "booksRunning": "Memeriksa",
     "booksRight": "Semua cocok. {journals} jurnal diperiksa pukul {time}.",
@@ -722,7 +739,15 @@
     "check_drawers_match": "Uang di laci teller cocok",
     "means_drawers_match": "Buku besar mencatat jumlah yang sama dengan isi semua laci.",
     "left_drawers_match": "Menurut buku besar",
-    "right_drawers_match": "Menurut laci"
+    "right_drawers_match": "Menurut laci",
+    "check_interest_explained": "Bunga yang harus dibayar terjelaskan",
+    "means_interest_explained": "Utang bunga di buku besar sama dengan jumlah bunga harian setiap rekening.",
+    "left_interest_explained": "Di buku besar",
+    "right_interest_explained": "Jumlah bunga harian",
+    "check_closed_days_match": "Hari yang sudah ditutup tidak berubah",
+    "means_closed_days_match": "Total yang disimpan saat hari ditutup masih sama dengan jurnalnya.",
+    "left_closed_days_match": "Total tersimpan",
+    "right_closed_days_match": "Dari jurnal"
   },
   "Audit": {
     "intro": "Setiap tindakan tercatat dan tidak bisa diubah atau dihapus.",
@@ -806,6 +831,10 @@
       },
       "limit": {
         "changed": "Batas harian nasabah diubah"
+      },
+      "day": {
+        "closing": "Penutupan hari dimulai",
+        "closed": "Hari ditutup"
       }
     },
     "field_status": "Status",
@@ -823,7 +852,9 @@
     "kind_limit": "Batas harian",
     "field_each": "Sekali belanja",
     "field_daily": "Per hari",
-    "limitOff": "Dimatikan"
+    "limitOff": "Dimatikan",
+    "kind_day": "Tutup hari",
+    "field_until": "Sampai"
   },
   "AuditWords": {
     "pending": "Menunggu",
@@ -859,7 +890,10 @@
     "bill_payment": "pembayaran tagihan",
     "card_purchase": "belanja dengan kartu",
     "goal_in": "menabung untuk tujuan",
-    "goal_out": "diambil dari tujuan"
+    "goal_out": "diambil dari tujuan",
+    "interest_accrual": "bunga harian",
+    "interest": "pembayaran bunga",
+    "account_fee": "biaya bulanan"
   },
   "Transfers": {
     "instant": "Instan",
@@ -906,7 +940,7 @@
     "readOnly": "Hanya bagian operasional yang mengirim batch dan menanyakan transfer."
   },
   "Operations": {
-    "intro": "Transfer terjadwal dijalankan sekali untuk setiap tanggal, walau tombolnya ditekan dua kali.",
+    "intro": "Menutup hari bank, dan menjalankan transfer terjadwal. Tidak ada yang berjalan dua kali untuk tanggal yang sama.",
     "readOnly": "Hanya bagian operasional yang menjalankan transfer terjadwal.",
     "due": "Jatuh tempo sampai {date}",
     "dueBody": "Yang gagal, misalnya karena saldo kurang, tidak menghentikan yang lain. Nasabahnya diberi tahu.",
@@ -923,5 +957,50 @@
     "once": "Sekali",
     "weekly": "Setiap minggu",
     "monthly": "Setiap bulan"
+  },
+  "Closing": {
+    "title": "Tutup hari",
+    "businessDate": "Tanggal buku bank",
+    "openBody": "Bank punya tanggal sendiri. Menutup hari menjalankan delapan langkah: dari permintaan yang menunggu sampai pemeriksaan buku. Sampai selesai, uang tidak bisa bergerak.",
+    "closingBody": "Hari sedang ditutup. Setiap langkah dicatat dan dijalankan sekali, jadi aman untuk berhenti dan melanjutkan.",
+    "drawersOpen": "Laci kas masih terbuka: {names}. Teller harus menghitung dan menutupnya dulu.",
+    "openCash": "Buka halaman kas",
+    "waiting": "{count, plural, other {# permintaan yang belum diputuskan akan kedaluwarsa.}}",
+    "closeDay": "Tutup {date}",
+    "closeMonth": "Tutup sampai {date}",
+    "running": "Menutup hari",
+    "goOn": "Lanjutkan",
+    "tryAgain": "Coba langkah ini lagi",
+    "readOnly": "Hanya bagian operasional yang menutup hari.",
+    "reconnecting": "Tidak ada jawaban. Mencoba lagi, tidak ada langkah yang dijalankan dua kali.",
+    "noAnswer": "Tidak ada jawaban. Status di atas adalah yang terakhir diketahui.",
+    "closedOn": "{date} sudah ditutup",
+    "closingOn": "Menutup {date}",
+    "until": "Lanjut sampai {date}",
+    "step_requests": "Permintaan yang menunggu kedaluwarsa",
+    "step_clearing": "Kirim batch kliring",
+    "step_payments": "Jalankan transfer terjadwal",
+    "step_interest": "Tambahkan bunga harian",
+    "step_month_end": "Akhir bulan: bunga, pajak, biaya",
+    "step_dormant": "Tandai rekening pasif",
+    "step_books": "Periksa pembukuan",
+    "step_next_day": "Simpan total dan buka hari berikutnya",
+    "stepPending": "Belum",
+    "stepRunning": "Berjalan",
+    "state_done": "Selesai",
+    "state_failed": "Gagal",
+    "state_running": "Berjalan",
+    "state_pending": "Belum",
+    "result_requests": "{count, plural, other {# kedaluwarsa}}",
+    "result_clearing": "{count, plural, other {# transfer}}",
+    "result_payments": "{done} terkirim, {failed} tidak terkirim",
+    "result_accounts": "{count, plural, other {# rekening}}",
+    "result_notMonthEnd": "Hanya di hari terakhir bulan",
+    "result_books": "{count, plural, other {# pemeriksaan cocok}}",
+    "result_nothing": "Tidak ada",
+    "months": "Akhir bulan",
+    "interest": "Bunga dibayar",
+    "tax": "Pajak dipotong",
+    "fees": "Biaya bulanan"
   }
 }

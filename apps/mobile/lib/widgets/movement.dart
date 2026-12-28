@@ -31,7 +31,7 @@ class Movement extends StatelessWidget {
        incoming = item.incoming,
        status = item.status,
        detail = [
-         withDate ? formatShort(context, item.at) : formatTime(context, item.at),
+         withDate ? formatShort(context, item.day, item.at) : formatTime(context, item.at),
          if (item.note.isNotEmpty) item.note,
        ].join('  ');
 
@@ -47,6 +47,9 @@ class Movement extends StatelessWidget {
     'cash_withdrawal' => t.kindWithdrawal,
     'reversal' => t.kindReversal,
     'account_close' => t.kindClosing,
+    'interest' => t.kindInterest,
+    'interest_tax' => t.kindInterestTax,
+    'account_fee' => t.kindAccountFee,
     'transfer_return' => t.kindReturn(item.party ?? ''),
     'bill_payment' => t.kindBill(item.party ?? ''),
     'card_purchase' => t.kindPurchase(item.party ?? ''),

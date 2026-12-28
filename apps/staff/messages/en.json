@@ -54,7 +54,8 @@
     "sent": "Waits for an answer",
     "stuck": "No answer",
     "accepted": "Accepted",
-    "blocked": "Blocked"
+    "blocked": "Blocked",
+    "closing": "Closing"
   },
   "States": {
     "loading": "Loading",
@@ -234,7 +235,17 @@
     "sender_not_found": "The sending account was not found.",
     "own_limit": "Above the daily limit the customer set.",
     "blocked_by_customer": "The customer blocked this card. Only they can unblock it.",
-    "no_card": "This customer has no card."
+    "no_card": "This customer has no card.",
+    "day_closing": "The day is closing. Try again in a moment. No money has moved.",
+    "bank_busy": "Transactions are still running. Try again in a moment.",
+    "drawers_open": "A cash drawer is still open. Close it first, then try again.",
+    "customers_busy": "Some customers were busy. Try this step again.",
+    "books_do_not_match": "The books do not agree. The date does not change until this is fixed.",
+    "step_failed": "This step failed and changed nothing. Try again.",
+    "invalid_date": "This date is not valid.",
+    "not_dormant": "This account is not dormant.",
+    "no_activity": "No customer activity for 180 days.",
+    "customer_returned": "The customer came by to use the account again."
   },
   "People": {
     "system": "System"
@@ -260,7 +271,11 @@
     "bill_payment": "Bill payment",
     "card_purchase": "Card purchase",
     "goal_in": "Put aside for a goal",
-    "goal_out": "Taken from a goal"
+    "goal_out": "Taken from a goal",
+    "interest_accrual": "Daily interest",
+    "interest": "Interest payment",
+    "interest_tax": "Tax on interest",
+    "account_fee": "Monthly fee"
   },
   "Gl": {
     "vault_cash": "Vault cash",
@@ -575,7 +590,9 @@
     "event_card_blocked": "Card blocked",
     "event_card_unblocked": "Card unblocked",
     "event_card_limits": "Card limits changed",
-    "event_limit": "Own daily limit changed"
+    "event_limit": "Own daily limit changed",
+    "wake": "Make active again",
+    "woken": "The account is active again."
   },
   "Ledger": {
     "trialBalance": "Trial balance",
@@ -687,7 +704,7 @@
     "tapResult": "{count, plural, one {# journal was created} other {# journals were created}}",
     "openJournal": "See the journal",
     "booksTitle": "Check the books",
-    "booksBody": "Seven checks count everything again from the journals. Both sides must be equal.",
+    "booksBody": "Nine checks count everything again from the journals. Both sides must be equal.",
     "booksStart": "Check the books",
     "booksRunning": "Checking",
     "booksRight": "Everything agrees. {journals} journals checked at {time}.",
@@ -722,7 +739,15 @@
     "check_drawers_match": "Cash in teller drawers matches",
     "means_drawers_match": "The ledger holds the same amount as all drawers together.",
     "left_drawers_match": "In the ledger",
-    "right_drawers_match": "In the drawers"
+    "right_drawers_match": "In the drawers",
+    "check_interest_explained": "Interest owed is explained",
+    "means_interest_explained": "The interest the ledger owes equals every account's daily interest added up.",
+    "left_interest_explained": "In the ledger",
+    "right_interest_explained": "Daily interest added up",
+    "check_closed_days_match": "Closed days have not changed",
+    "means_closed_days_match": "The totals saved when a day closed still equal its journals.",
+    "left_closed_days_match": "Saved totals",
+    "right_closed_days_match": "From the journals"
   },
   "Audit": {
     "intro": "Every action is recorded and cannot be changed or deleted.",
@@ -806,6 +831,10 @@
       },
       "limit": {
         "changed": "Customer's daily limit changed"
+      },
+      "day": {
+        "closing": "Closing the day started",
+        "closed": "Day closed"
       }
     },
     "field_status": "Status",
@@ -823,7 +852,9 @@
     "kind_limit": "Daily limits",
     "field_each": "Per purchase",
     "field_daily": "Per day",
-    "limitOff": "Turned off"
+    "limitOff": "Turned off",
+    "kind_day": "Closing the day",
+    "field_until": "Up to"
   },
   "AuditWords": {
     "pending": "Waiting",
@@ -859,7 +890,10 @@
     "bill_payment": "bill payment",
     "card_purchase": "card purchase",
     "goal_in": "put aside for a goal",
-    "goal_out": "taken from a goal"
+    "goal_out": "taken from a goal",
+    "interest_accrual": "daily interest",
+    "interest": "interest payment",
+    "account_fee": "monthly fee"
   },
   "Transfers": {
     "instant": "Instant",
@@ -906,7 +940,7 @@
     "readOnly": "Only operations sends batches and asks about transfers."
   },
   "Operations": {
-    "intro": "Scheduled transfers run once for each date, even if the button is pressed twice.",
+    "intro": "Close the bank's day, and run scheduled transfers. Nothing runs twice for the same date.",
     "readOnly": "Only operations runs scheduled transfers.",
     "due": "Due up to {date}",
     "dueBody": "One that fails, for example for lack of money, does not stop the others. Its customer is told.",
@@ -923,5 +957,50 @@
     "once": "Once",
     "weekly": "Every week",
     "monthly": "Every month"
+  },
+  "Closing": {
+    "title": "Close the day",
+    "businessDate": "The bank's business date",
+    "openBody": "The bank has a date of its own. Closing the day runs eight steps, from waiting requests to a check of the books. Until it is done, no money can move.",
+    "closingBody": "The day is closing. Each step is recorded and done once, so it is safe to stop and go on.",
+    "drawersOpen": "A cash drawer is still open: {names}. The teller has to count and close it first.",
+    "openCash": "Open the cash page",
+    "waiting": "{count, plural, one {# undecided request will expire.} other {# undecided requests will expire.}}",
+    "closeDay": "Close {date}",
+    "closeMonth": "Close up to {date}",
+    "running": "Closing",
+    "goOn": "Go on",
+    "tryAgain": "Try this step again",
+    "readOnly": "Only operations closes the day.",
+    "reconnecting": "No answer. Trying again, and no step is done twice.",
+    "noAnswer": "No answer. The state above is the last one known.",
+    "closedOn": "{date} is closed",
+    "closingOn": "Closing {date}",
+    "until": "Going on to {date}",
+    "step_requests": "Waiting requests expire",
+    "step_clearing": "Send the clearing batch",
+    "step_payments": "Run scheduled transfers",
+    "step_interest": "Add the day's interest",
+    "step_month_end": "End of month: interest, tax, fees",
+    "step_dormant": "Mark dormant accounts",
+    "step_books": "Check the books",
+    "step_next_day": "Save totals and open the next day",
+    "stepPending": "Not yet",
+    "stepRunning": "Running",
+    "state_done": "Done",
+    "state_failed": "Failed",
+    "state_running": "Running",
+    "state_pending": "Not yet",
+    "result_requests": "{count, plural, other {# expired}}",
+    "result_clearing": "{count, plural, one {# transfer} other {# transfers}}",
+    "result_payments": "{done} sent, {failed} not sent",
+    "result_accounts": "{count, plural, one {# account} other {# accounts}}",
+    "result_notMonthEnd": "Only on the last day of the month",
+    "result_books": "{count, plural, one {# check agrees} other {# checks agree}}",
+    "result_nothing": "None",
+    "months": "Ends of months",
+    "interest": "Interest paid",
+    "tax": "Tax taken",
+    "fees": "Monthly fees"
   }
 }

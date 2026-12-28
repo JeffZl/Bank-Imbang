@@ -54,7 +54,8 @@
     "sent": "等待答复",
     "stuck": "无答复",
     "accepted": "已接受",
-    "blocked": "已冻结"
+    "blocked": "已冻结",
+    "closing": "结账中"
   },
   "States": {
     "loading": "加载中",
@@ -234,7 +235,17 @@
     "sender_not_found": "未找到付款账户。",
     "own_limit": "超过客户自设的每日限额。",
     "blocked_by_customer": "客户自行冻结了此卡，只有客户可以解冻。",
-    "no_card": "该客户没有卡片。"
+    "no_card": "该客户没有卡片。",
+    "day_closing": "正在日终结账，请稍后再试。资金未变动。",
+    "bank_busy": "仍有交易在处理中，请稍后再试。",
+    "drawers_open": "仍有未关闭的钱箱。请先关闭再重试。",
+    "customers_busy": "部分客户正在交易，请重试此步骤。",
+    "books_do_not_match": "账目不一致。修正之前营业日期不会变更。",
+    "step_failed": "此步骤失败，未产生任何更改。请重试。",
+    "invalid_date": "该日期无效。",
+    "not_dormant": "该账户不是睡眠账户。",
+    "no_activity": "客户已 180 天无交易。",
+    "customer_returned": "客户前来重新启用账户。"
   },
   "People": {
     "system": "系统"
@@ -260,7 +271,11 @@
     "bill_payment": "账单缴费",
     "card_purchase": "刷卡消费",
     "goal_in": "存入储蓄目标",
-    "goal_out": "从储蓄目标取回"
+    "goal_out": "从储蓄目标取回",
+    "interest_accrual": "每日计提利息",
+    "interest": "利息支付",
+    "interest_tax": "利息税",
+    "account_fee": "账户月费"
   },
   "Gl": {
     "vault_cash": "库存现金",
@@ -575,7 +590,9 @@
     "event_card_blocked": "卡片已冻结",
     "event_card_unblocked": "卡片已解冻",
     "event_card_limits": "卡片限额已修改",
-    "event_limit": "自设每日限额已修改"
+    "event_limit": "自设每日限额已修改",
+    "wake": "重新启用",
+    "woken": "账户已重新启用。"
   },
   "Ledger": {
     "trialBalance": "试算平衡表",
@@ -687,7 +704,7 @@
     "tapResult": "{count, plural, other {生成了 # 笔分录}}",
     "openJournal": "查看分录",
     "booksTitle": "检查账目",
-    "booksBody": "七项检查会根据分录重新计算所有数据，两侧必须相等。",
+    "booksBody": "九项核对从分录重新计算全部数据。两边必须相等。",
     "booksStart": "检查账目",
     "booksRunning": "正在检查",
     "booksRight": "全部相符。已于 {time} 检查 {journals} 笔分录。",
@@ -722,7 +739,15 @@
     "check_drawers_match": "柜员现金相符",
     "means_drawers_match": "总账金额与所有现金箱合计一致。",
     "left_drawers_match": "总账金额",
-    "right_drawers_match": "现金箱金额"
+    "right_drawers_match": "现金箱金额",
+    "check_interest_explained": "应付利息有据可查",
+    "means_interest_explained": "总账中的应付利息等于各账户每日利息之和。",
+    "left_interest_explained": "总账",
+    "right_interest_explained": "每日利息合计",
+    "check_closed_days_match": "已结账日期未被更改",
+    "means_closed_days_match": "结账时保存的总额仍与当日分录一致。",
+    "left_closed_days_match": "已保存总额",
+    "right_closed_days_match": "来自分录"
   },
   "Audit": {
     "intro": "每项操作都会被记录，且无法修改或删除。",
@@ -806,6 +831,10 @@
       },
       "limit": {
         "changed": "客户每日限额已修改"
+      },
+      "day": {
+        "closing": "日终结账开始",
+        "closed": "营业日已结账"
       }
     },
     "field_status": "状态",
@@ -823,7 +852,9 @@
     "kind_limit": "每日限额",
     "field_each": "单笔",
     "field_daily": "每日",
-    "limitOff": "已关闭"
+    "limitOff": "已关闭",
+    "kind_day": "日终结账",
+    "field_until": "截至"
   },
   "AuditWords": {
     "pending": "待处理",
@@ -859,7 +890,10 @@
     "bill_payment": "账单缴费",
     "card_purchase": "刷卡消费",
     "goal_in": "存入储蓄目标",
-    "goal_out": "从储蓄目标取回"
+    "goal_out": "从储蓄目标取回",
+    "interest_accrual": "每日计提利息",
+    "interest": "利息支付",
+    "account_fee": "账户月费"
   },
   "Transfers": {
     "instant": "即时转账",
@@ -906,7 +940,7 @@
     "readOnly": "仅运营人员可发送批次及查询转账。"
   },
   "Operations": {
-    "intro": "每个日期的定期转账只执行一次，即使按钮按了两次。",
+    "intro": "进行日终结账并执行定期转账。同一日期不会重复执行。",
     "readOnly": "只有运营人员可以执行定期转账。",
     "due": "截至 {date} 到期",
     "dueBody": "某笔失败（例如余额不足）不会影响其他转账，并会通知客户。",
@@ -923,5 +957,50 @@
     "once": "一次",
     "weekly": "每周",
     "monthly": "每月"
+  },
+  "Closing": {
+    "title": "日终结账",
+    "businessDate": "银行营业日期",
+    "openBody": "银行有自己的营业日期。日终结账依次执行八个步骤，从待处理申请到账目核对。完成之前，资金不能变动。",
+    "closingBody": "正在日终结账。每个步骤都有记录且只执行一次，因此可以安全地中断后继续。",
+    "drawersOpen": "仍有未关闭的钱箱：{names}。柜员须先清点并关闭。",
+    "openCash": "打开现金页面",
+    "waiting": "{count, plural, other {# 项未处理的申请将过期。}}",
+    "closeDay": "结账 {date}",
+    "closeMonth": "结账至 {date}",
+    "running": "正在结账",
+    "goOn": "继续",
+    "tryAgain": "重试此步骤",
+    "readOnly": "只有运营人员可以进行日终结账。",
+    "reconnecting": "没有收到答复。正在重试，任何步骤都不会重复执行。",
+    "noAnswer": "没有收到答复。上方显示的是最后已知状态。",
+    "closedOn": "{date} 已结账",
+    "closingOn": "正在结账 {date}",
+    "until": "继续至 {date}",
+    "step_requests": "待处理申请过期",
+    "step_clearing": "发送清算批次",
+    "step_payments": "执行定期转账",
+    "step_interest": "计提当日利息",
+    "step_month_end": "月末：利息、税款、费用",
+    "step_dormant": "标记睡眠账户",
+    "step_books": "核对账目",
+    "step_next_day": "保存总额并开启下一营业日",
+    "stepPending": "未开始",
+    "stepRunning": "进行中",
+    "state_done": "已完成",
+    "state_failed": "失败",
+    "state_running": "进行中",
+    "state_pending": "未开始",
+    "result_requests": "{count, plural, other {# 项已过期}}",
+    "result_clearing": "{count, plural, other {# 笔转账}}",
+    "result_payments": "{done} 笔已发送，{failed} 笔未发送",
+    "result_accounts": "{count, plural, other {# 个账户}}",
+    "result_notMonthEnd": "仅在每月最后一天",
+    "result_books": "{count, plural, other {# 项核对一致}}",
+    "result_nothing": "无",
+    "months": "各月末",
+    "interest": "已付利息",
+    "tax": "已扣税款",
+    "fees": "月费"
   }
 }

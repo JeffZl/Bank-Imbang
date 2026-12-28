@@ -390,5 +390,12 @@
   "errInvalidQr": "This is not a Bank Imbang code. Ours start with IMBANG:",
   "upcoming": "Upcoming payments",
   "qrCopy": "Copy code",
-  "qrCopied": "Code copied"
+  "qrCopied": "Code copied",
+  "kindInterest": "Interest",
+  "kindInterestTax": "Tax on interest",
+  "kindAccountFee": "Monthly fee",
+  "slipTax": "Tax on interest",
+  "slipBusinessDate": "Bank's date",
+  "errDayClosing": "The bank is closing its day. Try again in a moment. No money has left your account.",
+  "notifInterest": "Interest of {amount} was added to account {account}."
 }

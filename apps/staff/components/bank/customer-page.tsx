@@ -271,6 +271,28 @@ function ResetPin({ customer }: { customer: number }) {
   );
 }
 
+/** The customer came by, so nothing has to be approved. */
+function WakeAccount({ account }: { account: number }) {
+  const t = useTranslations("Customers");
+  const codeText = useCodeText();
+  const { busy, decide } = useMoney();
+  const [message, setMessage] = useState<string | null>(null);
+  async function wake() {
+    const reply = await decide("wake_account", { p_account: account });
+    setMessage(reply.code === "ok" ? t("woken") : codeText(reply.code));
+  }
+  return (
+    <div className="grid basis-full gap-2">
+      <Button variant="outline" className="justify-self-start" disabled={busy} onClick={() => void wake()}>
+        {t("wake")}
+      </Button>
+      <p role="status" className="empty:hidden">
+        {message}
+      </p>
+    </div>
+  );
+}
+
 /** What this role can do to one account: freeze it, or ask a supervisor to open or close it. */
 function AccountAction({ role, account }: { role: Customer["role"]; account: Customer["accounts"][number] }) {
   const t = useTranslations("Customers");
@@ -290,6 +312,7 @@ function AccountAction({ role, account }: { role: Customer["role"]; account: Cus
         : role === "customer_service" && account.status === "active"
           ? "close"
           : null;
+  if (role === "customer_service" && account.status === "dormant") return <WakeAccount account={account.id} />;
   if (!action || sandbox?.code !== "ok") return null;
 
   async function submit(reason: string) {
@@ -358,7 +381,7 @@ function ActivityList({ id }: { id: number }) {
                               <br />
                             </>
                           ) : null}
-                          {dates.dateTime(row.at)}
+                          {dates.date(row.day)}, {dates.time(row.at)}
                         </span>
                       </span>
                       <span className="grid shrink-0 justify-items-end gap-1">

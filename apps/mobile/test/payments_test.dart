@@ -331,4 +331,26 @@ void main() {
     }
     semantics.dispose();
   });
+
+  testWidgets('interest shows its tax, who paid it, and the date of the bank', (tester) async {
+    await open(tester, FakeBank(), '/slip/j9');
+    expect(find.text('Bank Imbang'), findsAtLeast(2));
+    expect(find.text('Rp206.712'), findsOneWidget);
+    expect(find.text('-Rp41.342'), findsOneWidget);
+    expect(find.text('Rp165.370'), findsOneWidget);
+    // The bank closed 31 January while the clock said 15 January.
+    expect(find.text('Jan 31, 2026'), findsOneWidget);
+    expect(find.text('Fee'), findsNothing);
+    await open(tester, FakeBank(), '/slip/t1');
+    expect(find.text("Bank's date"), findsNothing);
+  });
+
+  testWidgets('while the bank closes its day, a refused payment says no money left', (
+    tester,
+  ) async {
+    await open(tester, FakeBank()..refusal = {'code': 'day_closing'}, '/bills');
+    await ways['a bill']!.send(tester);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No money has left your account.'), findsOneWidget);
+  });
 }

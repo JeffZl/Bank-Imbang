@@ -48,6 +48,9 @@ const staffOnly: [string, object, Role[]][] = [
   ["simulate_incoming", { p_key: key(), p_number: "1", p_amount: 0 }, ["operations"]],
   ["scheduled_payments", {}, ["operations", "auditor"]],
   ["run_schedules", {}, ["operations"]],
+  ["day_closing", {}, ["operations", "auditor"]],
+  ["continue_closing", {}, ["operations"]],
+  ["wake_account", { p_account: 0 }, ["customer_service"]],
   ["block_customer_card", { p_customer: 0, p_blocked: true, p_reason: "x" }, ["customer_service"]],
   ["audit_log", {}, ["auditor"]],
   ["check_books", {}, all],
@@ -98,7 +101,7 @@ const elsewhere = [
   "whoami", "session_state", "start_sandbox", "reset_sandbox", "join_sandbox", "create_demo_code",
   "choose_person", "new_identity", "open_own_account", "my_channel",
   // Below.
-  "start_proof", "simulate_new_device",
+  "start_proof", "simulate_new_device", "close_day",
 ];
 const refused = (code: string) => ["not_allowed", "no_person", "no_sandbox"].includes(code);
 
@@ -117,6 +120,8 @@ test("each role can use exactly its own functions", async () => {
     const allowed = everything.filter((_, i) => !refused(answers[i].code)).map(([name]) => name);
     expect(allowed, role).toEqual(everything.filter(([, , who]) => who.includes(role)).map(([name]) => name));
     expect(refused((await api(staff, "simulate_new_device")).code), role).toBe(true);
+    // The template's drawer is open, so nobody really closes the day here.
+    expect((await api(staff, "close_day", { p_to_month_end: false })).code, role).toBe(role === "operations" ? "drawers_open" : "not_allowed");
   }
 });
 
@@ -125,6 +130,7 @@ test("a customer can use nothing meant for staff", async () => {
   const answers = await Promise.all(staffOnly.map(([name, args]) => api(phone, name, args)));
   expect(answers.map((a) => a.code)).toEqual(staffOnly.map(() => "not_allowed"));
   expect((await api(phone, "start_proof", { p_kind: "tap" })).code).toBe("not_allowed");
+  expect((await api(phone, "close_day", { p_to_month_end: false })).code).toBe("not_allowed");
   const own = await Promise.all(customersOnly.map(([name, args]) => api(phone, name, args)));
   expect(own.map((a) => refused(a.code))).toEqual(customersOnly.map(() => false));
 });
@@ -134,7 +140,7 @@ test("someone who is nobody yet can use none of it", async () => {
   const stranger = await signIn();
   const { demoCode } = await api(staff, "create_demo_code");
   const calls = [...staffOnly.map(([name, args]) => [name, args] as const), ...customersOnly,
-    ["start_proof", { p_kind: "tap" }] as const, ["simulate_new_device", {}] as const];
+    ["start_proof", { p_kind: "tap" }] as const, ["simulate_new_device", {}] as const, ["close_day", { p_to_month_end: false }] as const];
   for (const code of ["no_sandbox", "no_person"]) {
     const answers = await Promise.all(calls.map(([name, args]) => api(stranger, name, args)));
     expect(calls.map(([name], i) => [name, answers[i].code])).toEqual(calls.map(([name]) => [name, code]));

@@ -33,6 +33,7 @@ void main() {
         ..slipStatus = 'returned'
         ..clearing = 'rejected',
     ),
+    'interest': (location: '/slip/j9', bank: FakeBank.new),
     'notifications': (location: '/notifications', bank: FakeBank.new),
     'transfer': (location: '/transfer', bank: FakeBank.new),
     'profile': (location: '/profile', bank: FakeBank.new),

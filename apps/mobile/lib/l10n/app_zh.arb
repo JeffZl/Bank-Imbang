@@ -390,5 +390,12 @@
   "errInvalidQr": "这不是 Bank Imbang 的二维码。我们的代码以 IMBANG: 开头",
   "upcoming": "即将付款",
   "qrCopy": "复制代码",
-  "qrCopied": "代码已复制"
+  "qrCopied": "代码已复制",
+  "kindInterest": "利息",
+  "kindInterestTax": "利息税",
+  "kindAccountFee": "账户月费",
+  "slipTax": "利息税",
+  "slipBusinessDate": "银行营业日期",
+  "errDayClosing": "银行正在日终结账，请稍后再试。您的资金未减少。",
+  "notifInterest": "利息 {amount} 已存入账户 {account}。"
 }

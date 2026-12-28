@@ -12,9 +12,12 @@ String _locale(BuildContext context) => Localizations.localeOf(context).toString
 String formatTime(BuildContext context, DateTime at) =>
     DateFormat.Hm(_locale(context)).format(_jakarta(at));
 
-/// For lists: the day and time, without the year.
-String formatShort(BuildContext context, DateTime at) =>
-    DateFormat.MMMd(_locale(context)).add_Hm().format(_jakarta(at));
+/// For lists: the bank's day, which can run ahead of the clock, and the time.
+String formatShort(BuildContext context, String day, DateTime at) =>
+    '${DateFormat.MMMd(_locale(context)).format(DateTime.parse(day))} ${formatTime(context, at)}';
+
+/// Whether the bank had already moved on to another date.
+bool isOtherDay(String day, DateTime at) => _jakarta(at).toIso8601String().substring(0, 10) != day;
 
 String formatDateTime(BuildContext context, DateTime at) =>
     '${DateFormat.yMMMd(_locale(context)).add_Hm().format(_jakarta(at))} WIB';

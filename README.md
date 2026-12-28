@@ -8,13 +8,14 @@ A core banking simulator: a mobile app for customers and a website for bank staf
 
 ## Status
 
-Phases 1 to 6 of 9 are built. It is not online yet, so for now you run it yourself (see [Run it](#run-it)).
+Phases 1 to 6 of 9 are built, and phase 7 has started with closing the day. It is not online yet, so for now you run it yourself (see [Run it](#run-it)).
 
 - **Ledger:** double-entry journals, balances, holds, reversals, and book checks, all inside Postgres.
 - **Sandboxes:** each visitor gets a private copy of a bank with 30 customers and 90 days of activity, deleted after 24 hours.
 - **Customer app** (web and Android): balances, activity, transfers with a PIN, receipts, live notifications, connected devices, and opening an account for an invented person.
 - **Everyday payments:** QR codes, bills, phone credit, scheduled transfers, savings goals, a virtual debit card, and a daily limit customers choose themselves.
 - **Other banks:** transfers in three ways, a simulator that answers with success, delay, rejection, or silence, and a page that explains every rupiah in clearing.
+- **End of day:** the bank has its own date. Closing it adds interest, pays and taxes it at the end of a month, takes fees, and checks the books.
 - **Staff website:** customers, counter, cash drawers and vault, live approvals, fraud cases, journals, trial balance, and the audit log. Each role sees its own work, and the database refuses everything else.
 - **Proof page:** 1,000 real transfers at once, five taps on one button, and a check of the whole books.
 
@@ -59,6 +60,8 @@ Every movement of money is one journal whose debits equal its credits. Customer 
 | Budi sends Rp1.000.000 to another bank, fee Rp2.500 | Budi's savings 1.002.500 | Outgoing clearing 1.000.000, fee income 2.500 |
 | The other bank accepts | Outgoing clearing 1.000.000 | Central bank account 1.000.000 |
 | Or it refuses | Outgoing clearing 1.000.000, fee income 2.500 | Budi's savings 1.002.500 |
+| A day's interest for all customers | Interest expense 66.177 | Interest payable 66.177 |
+| Budi's interest for the month, less 20% tax | Interest payable 215.710, Budi's savings 43.142 | Budi's savings 215.710, tax payable 43.142 |
 
 - One function, `core.post_journal`, is the only way to move money. It locks the accounts in ID order, checks status, balance, and limits after locking, then writes the journal and the balances in one transaction.
 - The database refuses a journal that does not balance. A trigger checks it when the transaction commits.
@@ -92,6 +95,23 @@ Bank Sungai, Bank Karang, and Bank Rimba are fictional, and a simulator in the d
 
 Bills and QR payments use the same saved key as transfers, so a lost connection never pays twice.
 
+## Closing the day
+
+The bank has a business date that is separate from the clock. Operations closes it, one day at a time or up to the end of the month:
+
+1. Undecided requests expire, and their holds are released. All cash drawers must be closed first.
+2. The clearing batch goes to the other banks.
+3. Scheduled transfers run.
+4. Each account earns a day of interest: balance x yearly rate / 365.
+5. On the last day of a month, interest is paid, tax is taken from it, and monthly fees are charged.
+6. Accounts without customer activity for 180 days become dormant.
+7. All nine book checks run. If one fails, the date does not change.
+8. The day's totals are saved, and the next day opens.
+
+- **Each step is done exactly once.** What a step did and the record that it is done are saved in one transaction. After a crash, or when the page is closed, the closing goes on where it stopped.
+- **Nothing slips into a closed day.** Transfers in progress finish first, and new ones are refused until the next day opens.
+- **Interest is rounded once.** Each day keeps the balance and the rate, not a rounded amount. The month is added up, divided, and rounded down when it is paid.
+
 ## See the proof
 
 ![The proof page after 1,000 transfers](docs/proof.png)
@@ -100,7 +120,7 @@ The proof page runs in the visitor's own bank, in front of them:
 
 - **1,000 transfers at once:** the browser sends real requests between 20 test accounts, 50 at a time. The server decides what each number from 1 to 1,000 is, so asking again after a lost answer cannot send one twice.
 - **Tap 5 times:** the same transfer is sent five times at the same moment. One journal is created.
-- **Check the books:** seven checks count everything again from the journals and show both sides.
+- **Check the books:** nine checks count everything again from the journals and show both sides.
 
 ## Fraud rules
 
@@ -137,7 +157,7 @@ You need Node.js 22 or newer, pnpm, Flutter 3.50 or newer, and Chrome.
 pnpm install
 # copy the three .env.example files and fill them in (here, apps/staff, apps/mobile)
 pnpm db:push        # create the database in your development project
-pnpm demo:template  # build the bank that sandboxes are copied from
+pnpm demo:template  # build the bank that sandboxes are copied from, now and every night
 pnpm staff          # staff website at http://localhost:3100
 pnpm mobile         # customer app in Chrome
 pnpm mobile:serve   # or serve it on port 5000, which /demo uses
@@ -160,16 +180,18 @@ Results on 28 December 2026, against a small Supabase project in Ireland, tested
 | Check | Result |
 |---|---|
 | Shared unit tests | 77 passed |
-| Customer app tests | 777 passed |
-| Browser tests for the staff website | 95 passed |
-| Database tests | 115 passed |
+| Customer app tests | 799 passed |
+| Browser tests for the staff website | 97 passed |
+| Database tests | 125 passed |
 | 1,000 transfers from one browser, 50 at a time | 838 posted, 162 refused for low balance, 8.9 seconds, customers' total unchanged |
 | The same transfer sent five times at once | 1 journal |
+| A simulated year of 365 closed days with random transfers | books balance, and every interest payment equals a second calculation from the entries |
+| Closing one day in a sandbox | about 2.7 seconds |
 | Rp50 million story | the supervisor sees the request after 0.8 to 1.4 seconds, the phone shows the approval after 0.5 to 1.1 seconds (once in 11 tries it took 5.5) |
 
 The limits of this small server: a new sandbox takes about 1.5 to 3 seconds. Five visitors who start at the same moment wait up to 14 seconds, and a start that passes 8 seconds can fail and has to be repeated. During the 1,000 transfers, another sandbox kept working, typically answering in 0.6 seconds and in 3 seconds at worst.
 
-What the tests cover most: thousands of random operations, transfers to other banks, bills, goals, and card purchases included, followed by every book check, two transfers that together exceed the balance, opposite transfers at the same time, one key sent in parallel, each fraud rule just below, at, and above its number, and every database function tried by all eight roles, a customer, and someone who is nobody. A new function that is missing from that list fails the test.
+What the tests cover most: a closing stopped at every step and continued, which must end like one that never stopped, transfers that race against a closing, thousands of random operations, transfers to other banks, bills, goals, and card purchases included, followed by every book check, two transfers that together exceed the balance, opposite transfers at the same time, one key sent in parallel, each fraud rule just below, at, and above its number, and every database function tried by all eight roles, a customer, and someone who is nobody. A new function that is missing from that list fails the test.
 
 Still open: the lost connection test on a real phone has not been repeated since the staff website, the fraud rules, and payments were added, scanning a code with a phone's camera is untested (in Chrome it works with a simulated camera), and the Chinese banking terms need a check by a fluent reader.
 

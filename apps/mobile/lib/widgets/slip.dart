@@ -13,9 +13,15 @@ typedef SlipData = ({
   SlipParty from,
   SlipParty to,
   int amount,
-  int fee,
+
+  /// Null for what has no fee of its own, such as interest.
+  int? fee,
+  int? tax,
   int total,
   String time,
+
+  /// The bank's date, when it is not the day on the clock.
+  String? businessDate,
   String? reference,
   String note,
   String noteLabel,
@@ -83,9 +89,13 @@ class Slip extends StatelessWidget {
             child: Column(
               children: [
                 if (data.method case final method?) DetailRow(t.slipMethod, method),
-                DetailRow(t.slipFee, data.fee == 0 ? t.free : formatRupiah(data.fee)),
+                if (data.fee case final fee?)
+                  DetailRow(t.slipFee, fee == 0 ? t.free : formatRupiah(fee)),
+                if (data.tax case final tax? when tax > 0)
+                  DetailRow(t.slipTax, '-${formatRupiah(tax)}'),
                 DetailRow(t.slipTotal, formatRupiah(data.total), strong: true),
                 DetailRow(t.slipTime, data.time),
+                if (data.businessDate case final date?) DetailRow(t.slipBusinessDate, date),
                 if (data.expires case final expires?) DetailRow(t.slipExpires, expires),
                 if (data.reference case final reference?) DetailRow(t.slipReference, reference),
                 if (data.note.isNotEmpty) DetailRow(data.noteLabel, data.note),

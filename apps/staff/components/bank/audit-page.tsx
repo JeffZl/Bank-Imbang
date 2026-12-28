@@ -13,7 +13,7 @@ import type { AuditEntry } from "@/lib/bank";
 import { formatRupiah } from "@/lib/money";
 
 /** The first word of an action, and "view" for who looked at whom. */
-const kinds = ["view", "request", "journal", "account", "alert", "case", "customer", "pin", "device", "transfer", "batch", "schedules", "card", "limit", "proof", "session"] as const;
+const kinds = ["view", "request", "journal", "account", "alert", "case", "customer", "pin", "device", "transfer", "batch", "schedules", "card", "limit", "day", "proof", "session"] as const;
 
 export function AuditPage() {
   const t = useTranslations("Audit");
@@ -92,7 +92,12 @@ function Entry({ entry }: { entry: AuditEntry }) {
     : target.kind === "journal"
       ? `/journals/${target.id}`
       : null;
-  const label = target.role && target.label ? `${target.label}, ${roles(target.role)}` : target.label;
+  const label =
+    target.kind === "day" && target.label
+      ? dates.date(target.label)
+      : target.role && target.label
+        ? `${target.label}, ${roles(target.role)}`
+        : target.label;
   return (
     <li className="grid gap-x-6 gap-y-1 border-b px-4 py-3 last:border-b-0 md:grid-cols-[11rem_minmax(0,1fr)]">
       <p className="text-xs text-muted-foreground md:pt-0.5">
@@ -138,7 +143,7 @@ function useChanges({ before, after }: AuditEntry) {
     if (key === "reason") return codes.has(text as "failed") ? codeText(text) : text;
     return words.has(text as "active") ? words(text as "active") : text;
   };
-  return (["status", "product", "kind", "rule", "amount", "each", "daily", "items", "succeeded", "refused", "reason"] as const).flatMap((key) => {
+  return (["status", "product", "kind", "rule", "amount", "each", "daily", "items", "succeeded", "refused", "until", "reason"] as const).flatMap((key) => {
     const value = after?.[key];
     // A limit that was turned off.
     if (key === "daily" && value === null) return [{ name: t("field_daily"), before: null, after: t("limitOff") }];

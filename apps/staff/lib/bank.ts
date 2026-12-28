@@ -75,7 +75,10 @@ export type JournalKind =
   | "bill_payment"
   | "card_purchase"
   | "goal_in"
-  | "goal_out";
+  | "goal_out"
+  | "interest_accrual"
+  | "interest"
+  | "account_fee";
 export const journalKinds = [
   "transfer",
   "transfer_out",
@@ -86,6 +89,9 @@ export const journalKinds = [
   "card_purchase",
   "goal_in",
   "goal_out",
+  "interest",
+  "interest_accrual",
+  "account_fee",
   "cash_deposit",
   "cash_withdrawal",
   "vault_transfer",
@@ -259,12 +265,49 @@ export type Schedule = {
   from: Omit<AccountRef, "available">;
   to: { name: string; number: string; bank: string | null };
 };
+/** In the order they run. */
+export const closingSteps = ["requests", "clearing", "payments", "interest", "month_end", "dormant", "books", "next_day"] as const;
+export type ClosingStep = (typeof closingSteps)[number];
+/** What a step did. Each step fills in its own part. */
+export type StepResult = Partial<
+  Record<"expired" | "items" | "amount" | "done" | "failed" | "accounts" | "interest" | "tax" | "fees" | "feesWaived" | "rounding", number>
+> & {
+  skipped?: boolean;
+  date?: string;
+  /** How many checks agreed, or which ones did not. */
+  checks?: number | (typeof bookChecks)[number][];
+  reason?: string;
+};
+export type DayClosing = {
+  at: string;
+  canAct: boolean;
+  date: string;
+  status: "open" | "closing";
+  monthEnd: string;
+  /** Tellers whose drawer is still open. */
+  tellers: string[];
+  waiting: number;
+  run: {
+    date: string;
+    until: string;
+    status: "running" | "failed" | "done";
+    by: PersonRef;
+    steps: Partial<Record<ClosingStep, {
+      status: "done" | "failed";
+      result: StepResult;
+    }>>;
+  } | null;
+  months: { date: string; interest: number; tax: number; fees: number; feesWaived: number }[];
+};
+
 export type Schedules = { at: string; date: string; canAct: boolean; due: Schedule[]; next: Schedule[]; ran: Schedule[] };
 
 export type Activity = {
   id: string;
   slip: string;
-  kind: JournalKind;
+  kind: JournalKind | "interest_tax";
+  /** The bank's date, which can run ahead of the clock. */
+  day: string;
   direction: "in" | "out";
   amount: number;
   party: string | null;
@@ -346,7 +389,8 @@ export type AuditEntry = {
   at: string;
   by: PersonRef;
   action: string;
-  target: { kind: string; id: number; label?: string; customerId?: number; role?: Role };
+  /** A closed day has its date as the label and no id. */
+  target: { kind: string; id?: number; label?: string; customerId?: number; role?: Role };
   before: Record<string, string | number | null> | null;
   after: Record<string, string | number | null> | null;
 };
@@ -399,7 +443,7 @@ export type Proof = { size: number; retryAt: string | null; load: ProofRun | nul
 
 export const bookChecks = [
   "journals_balance", "balances_match_entries", "holds_match", "accounting_equation",
-  "accounts_match_control", "clearing_explained", "drawers_match",
+  "accounts_match_control", "clearing_explained", "drawers_match", "interest_explained", "closed_days_match",
 ] as const;
 export type Books = {
   at: string;

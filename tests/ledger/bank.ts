@@ -8,24 +8,30 @@ export type TestBank = {
 };
 
 /** A small bank with `count` customers who each hold `balance` rupiah. */
-export async function createBank(count: number, balance: number): Promise<TestBank> {
+export function createBank(count: number, balance: number): Promise<TestBank> {
+  return createBankOn(null, Array.from({ length: count }, () => balance));
+}
+
+/** The same with a balance for each customer, on a business date of its own. */
+export async function createBankOn(date: string | null, balances: number[]): Promise<TestBank> {
   const [row] = await sql.unsafe(`
     do $$
     declare
-      v_bank uuid := core.new_bank('test', (now() at time zone 'Asia/Jakarta')::date);
+      v_bank uuid := core.new_bank('test', ${date ? `'${date}'` : "(now() at time zone 'Asia/Jakarta')::date"});
+      v_balances constant bigint[] := '{${balances.join(",")}}';
       v_customer bigint;
       v_account bigint;
       v_result jsonb;
     begin
       perform set_config('app.bank_id', v_bank::text, true);
-      for i in 1 .. ${count} loop
+      for i in 1 .. cardinality(v_balances) loop
         insert into core.customers (bank_id, cif, full_name, national_id, birth_date)
         values (v_bank, 'CIF' || i, 'Nasabah ' || i, '00' || lpad(i::text, 14, '0'), '1990-01-01')
         returning id into v_customer;
         set local role bank_api;
         v_account := core.open_account(v_customer, 'savings');
         v_result := core.post_request('setup:deposit:' || i, 'cash_deposit', 'DEP', array[
-          ('1010', null, 'debit', ${balance}), (null, v_account, 'credit', ${balance})]::core.entry[], 'staff:1');
+          ('1010', null, 'debit', v_balances[i]), (null, v_account, 'credit', v_balances[i])]::core.entry[], 'staff:1');
         assert v_result ->> 'code' = 'ok';
         reset role;
       end loop;
@@ -53,7 +59,11 @@ export async function call<T = Result>(db: postgres.Sql, bank: TestBank, express
     select set_config('app.bank_id', '${bank.id}', true);
     set local role bank_api;
     select to_jsonb(${expression}) as result;
-    commit;`);
+    commit;`).catch(async (error) => {
+    // On a single connection the next test would otherwise start in this one's transaction.
+    if (db === sql) await sql.unsafe("rollback");
+    throw error;
+  });
   const row = (results as unknown as { result?: T }[][]).flat().find((r) => r && "result" in r);
   return row!.result as T;
 }

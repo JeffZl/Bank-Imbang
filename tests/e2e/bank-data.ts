@@ -16,6 +16,7 @@ const pageOf: Record<string, string> = {
   fraud_cases: "fraud",
   clearing: "clearing",
   scheduled_payments: "operations",
+  day_closing: "operations",
   audit_log: "audit",
 };
 
@@ -172,6 +173,7 @@ const auditEntries = [
   entry(6, "journal.posted", { kind: "journal", id: 1, label: "DEP-20260115-000481" }, { kind: "cash_deposit", amount: 500_000 }),
   entry(7, "session.person", { kind: "staff", id: 2, label: "Bayu Adiputra", role: "teller" }),
   entry(8, "proof.finished", { kind: "proof", id: 1 }, { kind: "load", succeeded: 941, refused: 59 }),
+  entry(13, "day.closed", { kind: "day", label: "2026-01-31" }, { until: "2026-01-31" }),
   entry(9, "schedules.run", { kind: "schedules", id: 0 }, { succeeded: 12, refused: 1 }),
   entry(10, "limit.changed", who, { daily: 1_250_000_000 }, { daily: null }),
   entry(11, "limit.changed", who, { daily: null }, { daily: 1_250_000_000 }),
@@ -233,6 +235,27 @@ const line = (id: number, name: string | null, amount: number): Bank.JournalLine
   number: name ? "1086548931" : null,
   customerId: name ? 1 : null,
   amount,
+});
+/** A closing that stopped at the books, unless told otherwise. */
+export const dayClosing = (rest: Partial<Bank.DayClosing> = {}): Bank.DayClosing => ({
+  at, canAct: true, date: "2026-01-31", status: "closing", monthEnd: "2026-01-31", tellers: [], waiting: 0,
+  run: {
+    date: "2026-01-31", until: "2026-01-31", status: "failed", by: { kind: "staff", id: 7, name: long, role: "operations" },
+    steps: {
+      requests: { status: "done", result: { expired: 2 } },
+      clearing: { status: "done", result: { items: 12, amount: 11_250_000_000 } },
+      payments: { status: "done", result: { done: 14, failed: 2 } },
+      interest: { status: "done", result: { accounts: 1_284, amount: 113_425_600 } },
+      month_end: { status: "done", result: { interest: 3_402_768_000, tax: 680_553_600, fees: 12_840_000, feesWaived: 3, rounding: -640 } },
+      dormant: { status: "done", result: { accounts: 0 } },
+      books: { status: "failed", result: { reason: "books_do_not_match", checks: ["balances_match_entries", "accounts_match_control"] } },
+    },
+  },
+  months: [
+    { date: "2026-01-31", interest: 3_402_768_000, tax: 680_553_600, fees: 12_840_000, feesWaived: 3 },
+    { date: "2025-12-31", interest: 3_398_112_000, tax: 679_622_400, fees: 12_830_000, feesWaived: 3 },
+  ],
+  ...rest,
 });
 const gl: Bank.TrialBalance["accounts"] = [
   { code: "1010", key: "vault_cash", type: "asset", debit: 25_902_865_000, credit: 0 },
@@ -335,6 +358,7 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
           party: long,
           note: "Uang muka ruko",
           status,
+          day: "2026-01-31",
           at,
           account: "1086548931",
         })) satisfies Bank.Activity[],
@@ -402,6 +426,7 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
       ok({ items: p_open ? [fraudCase(1)] : decidedCases, next: null, canDecide: role === "fraud_officer", rules: numbers, frozen: [account(4, long, "frozen")] }),
     clearing: () => ok({ ...clearing, canAct: role === "operations" }),
     scheduled_payments: () => ok({ ...schedules, canAct: role === "operations" }),
+    day_closing: () => ok({ ...dayClosing(), canAct: role === "operations" }),
     audit_log: () => ok({ items: auditEntries, next: 99 }),
     proof: () => ok(proof),
     check_books: () =>

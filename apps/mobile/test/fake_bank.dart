@@ -38,6 +38,9 @@ class FakeBank implements BankServer {
   String? clearing;
   Json? startReply;
 
+  /// What every bill payment is answered with instead of being paid.
+  Json? refusal;
+
   /// Holds back the answer to a transfer until it completes.
   Completer<void>? gate;
   final calls = <String>[];
@@ -365,6 +368,7 @@ class FakeBank implements BankServer {
           },
       ],
     },
+    'slip' when args['p_id'] == 'j9' => {'code': 'ok', 'slip': interestSlip},
     'slip' => {
       'code': 'ok',
       'slip': slip(sent.lastOrNull?['p_amount'] as int? ?? 150000, slipStatus, clearing: clearing),
@@ -400,11 +404,13 @@ class FakeBank implements BankServer {
           ('schedule_failed', 'own_limit'),
           ('card_blocked', null),
           ('card_unblocked', null),
+          ('interest_paid', null),
         ].indexed)
           {
             'id': 20 + i,
             'kind': kind,
             'data': {
+              if (kind == 'interest_paid') ...{'amount': 165370, 'account': '1084880218'},
               if (reason != null) ...{
                 'name': 'Raden Ayu Kusumaningtyas Wulandari',
                 'amount': 24999999,
@@ -500,6 +506,7 @@ class FakeBank implements BankServer {
   }
 
   Json _pay(int total, String kind, String name) {
+    if (refusal case final refusal?) return refusal;
     available -= total;
     return {
       'code': 'ok',
@@ -604,6 +611,25 @@ class FakeBank implements BankServer {
     'at': '2026-01-15T03:42:00Z',
     'reference': status == 'held' ? null : 'TRF-20260115-000482',
     'expiresAt': status == 'held' ? '2026-01-15T05:42:00Z' : null,
+  };
+
+  /// Interest that was paid when the bank closed 31 January, on 15 January.
+  static const interestSlip = {
+    'id': 'j9',
+    'kind': 'interest',
+    'status': 'completed',
+    'direction': 'in',
+    'from': null,
+    'to': {'name': 'Raden Ayu Kusumaningtyas Wulandari', 'number': '1084880218'},
+    'amount': 206712,
+    'tax': 41342,
+    'fee': 0,
+    'total': 165370,
+    'note': '',
+    'at': '2026-01-15T03:42:00Z',
+    'date': '2026-01-31',
+    'reference': 'INT-20260131-000482',
+    'expiresAt': null,
   };
 
   static Json item(

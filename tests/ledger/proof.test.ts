@@ -116,7 +116,7 @@ test("five taps make one journal, and the books are checked with real numbers", 
   expect((await api(staff, "journal", { p_id: String(result.journalId) })).total).toBe(1_000);
   expect((await api(staff, "proof_transfer", { p_run: run, p_number: 2 })).code).toBe("not_found");
   const { checks } = await api(staff, "check_books");
-  expect(checks).toHaveLength(7);
+  expect(checks).toHaveLength(9);
   expect(checks.every((c: Reply) => c.ok && c.left === c.right && c.problems === 0)).toBe(true);
 });
 

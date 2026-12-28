@@ -17,10 +17,14 @@ import 'status_label.dart';
 /// Turns the server's slip into what the [Slip] shows.
 SlipData slipData(BuildContext context, Json json) {
   final t = L10n.of(context);
+  final at = DateTime.parse(json['at'] as String);
+  final day = json['date'] as String?;
+  // The bank itself is on the other side, not its cash.
+  final fromBank = const {'interest', 'account_fee'}.contains(json['kind']);
   SlipParty party(String side) {
-    final data = json[side] as Json;
+    final data = json[side] as Json? ?? const {};
     return (
-      name: data['name'] as String? ?? t.bankCash,
+      name: data['name'] as String? ?? (fromBank ? t.appName : t.bankCash),
       bank: data['bank'] as String? ?? t.appName,
       account: data['number'] as String? ?? '',
     );
@@ -30,9 +34,11 @@ SlipData slipData(BuildContext context, Json json) {
     from: party('from'),
     to: party('to'),
     amount: json['amount'] as int,
-    fee: json['fee'] as int,
+    fee: fromBank ? null : json['fee'] as int,
+    tax: json['tax'] as int?,
     total: json['total'] as int,
-    time: formatDateTime(context, DateTime.parse(json['at'] as String)),
+    time: formatDateTime(context, at),
+    businessDate: day != null && isOtherDay(day, at) ? formatDate(context, day) : null,
     reference: json['reference'] as String?,
     note: json['note'] as String,
     // A bill's note is the customer's number at the company.

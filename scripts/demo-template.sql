@@ -143,10 +143,14 @@ begin
       v_result := core.close_drawer('template:close:' || d, v_notes, v_teller, v_at);
     end if;
     assert v_result ->> 'code' = 'ok', v_result::text;
+    -- The day closes as it does for a visitor: interest, month end, and all checks.
+    v_result := core.start_closing(v_operations, v_first + d - 1, v_at + interval '15 minutes');
+    assert v_result ->> 'code' = 'ok', v_result::text;
+    perform core.continue_closing(60, v_at + interval '20 minutes');
     reset role;
 
     v_day := v_first + d;
-    update core.banks set business_date = v_day where id = v_bank;
+    assert (select business_date = v_day and day_status = 'open' from core.banks where id = v_bank), 'a day did not close';
     v_at := (v_day + time '07:40') at time zone c_zone;
     set local role bank_api;
     v_result := core.request_vault_transfer('template:drawer:' || d, 'open', 500000000, v_teller, v_at);
@@ -156,7 +160,7 @@ begin
     -- The tables grow from nothing here, so refresh what the planner knows.
     if d in (2, 10, 40) then
       analyze core.accounts, core.account_balances, core.customers, core.idempotency_keys,
-        core.journals, core.journal_lines, core.transfers;
+        core.journals, core.journal_lines, core.transfers, core.interest_accruals, core.gl_daily_totals, core.eod_steps;
     end if;
     -- Quieter at weekends.
     v_ops := case when extract(isodow from v_day) >= 6 then 12 else 24 end + floor(random() * 16)::int;
@@ -245,10 +249,17 @@ begin
   for i in 1 .. 2 loop
     select (array[125800000, 18300000])[i] - ledger into v_diff
     from core.account_balances where bank_id = v_bank and account_id = v_main[i];
-    if v_diff <> 0 then
-      v_result := core.counter_cash('template:round:' || i,
-        case when v_diff > 0 then 'cash_deposit' else 'cash_withdrawal' end, v_main[i], abs(v_diff),
-        v_teller, v_at + interval '2 minutes');
+    -- Interest leaves odd amounts that cash cannot make up, so the last part
+    -- comes from another bank.
+    if v_diff < 0 then
+      v_amount := ceil(-v_diff / 100000.0) * 100000;
+      v_result := core.counter_cash('template:round:' || i, 'cash_withdrawal', v_main[i], v_amount, v_teller, v_at + interval '2 minutes');
+      assert v_result ->> 'code' = 'ok', v_result::text;
+      v_diff := v_diff + v_amount;
+    end if;
+    if v_diff > 0 then
+      v_result := core.receive_transfer('template:rest:' || i, v_numbers[i], v_diff, 'rimba',
+        pg_temp.numbered('730002001'), 'Ganti ongkos', 'system', v_at + interval '3 minutes');
       assert v_result ->> 'code' = 'ok', v_result::text;
     end if;
   end loop;
@@ -281,7 +292,7 @@ begin
   assert v_result ->> 'code' = 'ok', v_result::text;
   assert (select count(*) = 1 and bool_and(l.rule = 'near_limit' and cardinality(l.transfers) = 3)
     from core.fraud_alerts as l where l.bank_id = v_bank), 'the template needs exactly one fraud alert';
-  assert (select bool_and(ok) and count(*) = 7 from core.check_books()), 'the template books do not balance';
+  assert (select bool_and(ok) and count(*) = 9 from core.check_books()), 'the template books do not balance';
   reset role;
 
   -- What the two playable people see in the app. The demo PIN is shown on screen.
@@ -299,7 +310,13 @@ begin
 
   -- Replace the previous template only now that the new one is right.
   perform core.delete_bank(id) from core.banks where kind = 'template';
+  -- A visitor sees the steps of the days they close themselves.
+  delete from core.eod_steps where bank_id = v_bank;
   delete from core.idempotency_keys where bank_id = v_bank;
   update core.banks set kind = 'template' where id = v_bank;
 end;
 $$;
+
+-- Without this the planner does not know the new template, and copying it takes twice as long.
+select core.refresh_statistics();
+analyze core.interest_accruals, core.gl_daily_totals, core.audit_logs;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useMoney, type MoneyReply } from "@/components/bank/money";
+import { DayClosingSection } from "@/components/bank/day-closing";
 import { Loaded, Page, Panel, Section } from "@/components/bank/page";
 import { Money, useCodeText, useDates } from "@/components/bank/text";
 import { useBank } from "@/components/bank/use-bank";
@@ -11,7 +12,7 @@ import { StatusLabel } from "@/components/status-label";
 import { Button } from "@/components/ui/button";
 import type { Schedule, Schedules } from "@/lib/bank";
 
-/** What the bank does by itself on a day. Until the day can be closed, a button starts it. */
+/** Closing the day, and the scheduled transfers that can also run before it. */
 export function OperationsPage() {
   const t = useTranslations("Operations");
   const nav = useTranslations("Navigation");
@@ -21,6 +22,7 @@ export function OperationsPage() {
       <Loaded query={query} page="operations">
         {(data) => (
           <div className="grid max-w-4xl grid-cols-1 gap-8">
+            <DayClosingSection />
             {data.canAct ? null : <p className="text-muted-foreground">{t("readOnly")}</p>}
             <Due data={data} />
             {data.ran.length > 0 ? (

@@ -96,7 +96,7 @@ test("a copy holds everything in the template, ends today, and balances", async 
   // Only the bank, the dates, and the date inside a reference may differ.
   const digest = (name: string, bank: string) => sql.unsafe(`
     select count(*)::int as rows, md5(coalesce(string_agg(row::text, '' order by row::text), '')) as hash
-    from (select to_jsonb(t) - '{bank_id,business_date,opened_on,posted_at,created_at,resolved_at,at,reference,requested_at,expires_at,decided_at,last_used_at,read_at,closed_at,counted_at,opened_at,sent_at,asked_at,answered_at,due_date,expires_on,first_date,next_date,last_date}'::text[] as row
+    from (select to_jsonb(t) - '{bank_id,business_date,opened_on,posted_at,created_at,resolved_at,at,reference,requested_at,expires_at,decided_at,last_used_at,read_at,closed_at,counted_at,opened_at,sent_at,asked_at,answered_at,due_date,expires_on,first_date,next_date,last_date,until,started_at,finished_at,settled_on}'::text[] as row
       from core.${name} as t where bank_id = '${bank}') as x`);
   for (const { name } of tables) {
     expect([...(await digest(name, copy))], name).toEqual([...(await digest(name, template))]);

@@ -56,8 +56,14 @@ export type Database = {
 "clearing":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"close_day":
+{ Args: { "p_to_month_end": boolean }; Returns: Json
+                           },
 "close_drawer":
 { Args: { "p_key": string,"p_notes": Json }; Returns: Json
+                           },
+"continue_closing":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "counter":
 { Args: { "p_amount": number,"p_key": string,"p_kind": string,"p_note"?: string,"p_number": string,"p_to_number": string }; Returns: Json
@@ -78,6 +84,9 @@ export type Database = {
 { Args: { "p_before_at"?: string,"p_before_id"?: string,"p_id": number }; Returns: Json
                            },
 "daily_limit":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"day_closing":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "decide_case":
@@ -259,6 +268,9 @@ export type Database = {
                            },
 "unblock_card":
 { Args: { "p_pin": string }; Returns: Json
+                           },
+"wake_account":
+{ Args: { "p_account": number }; Returns: Json
                            },
 "whoami":
 { Args: Record<PropertyKey, never>; Returns: {

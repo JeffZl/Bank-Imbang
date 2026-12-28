@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { proof, request } from "./bank-data";
+import { dayClosing, proof, request } from "./bank-data";
 import { expect, test } from "./fixtures";
 
 const setCookies = (page: Page, cookies: Record<string, string>) =>
@@ -65,7 +65,7 @@ for (const width of [360, 768, 1024, 1440]) {
           await expect(page.locator("main .animate-pulse")).toHaveCount(0);
           if (path === "/proof") {
             await page.locator("section").last().getByRole("button").click();
-            await expect(page.locator("section").last().getByRole("listitem")).toHaveCount(7);
+            await expect(page.locator("section").last().getByRole("listitem")).toHaveCount(9);
           }
           const found = await page.evaluate(() => {
             const shown = [...document.querySelectorAll<HTMLElement>("main *")].filter((e) => e.offsetParent);
@@ -396,4 +396,55 @@ test("the demo says so when the customer app is not running", async ({ page }) =
   await page.goto("/demo");
   await expect(page.getByText("The customer app is not running")).toBeVisible();
   await expect(page.locator("iframe")).toBeVisible();
+});
+
+test("closing a day goes on step by step, survives a lost answer, and says when it is done", async ({ page, server }) => {
+  server.person = person.operations;
+  await setCookies(page, { locale: "en" });
+  const open = dayClosing({ date: "2026-01-15", status: "open", run: null, months: [], tellers: ["Bayu Adiputra"], waiting: 2 });
+  let now = open;
+  let calls = 0;
+  const running = (steps: object) => dayClosing({ date: "2026-01-15", months: [], run: { ...dayClosing().run!, date: "2026-01-15", until: "2026-01-15", status: "running", steps } });
+  server.answer = (name) => {
+    if (name === "close_day") return { code: "ok", ...(now = running({})) };
+    if (name === "continue_closing") {
+      calls++;
+      if (calls === 2) return null;
+      now = calls < 4
+        ? running({ requests: { status: "done", result: { expired: calls } } })
+        : { ...running({}), date: "2026-01-16", status: "open", run: { ...running({}).run!, status: "done", steps: { next_day: { status: "done", result: { date: "2026-01-16" } } } } };
+      return { code: "ok", ...now };
+    }
+    return name === "day_closing" ? { code: "ok", ...now } : undefined;
+  };
+  await page.goto("/operations");
+  // With a drawer open there is nothing to press, and it says whose it is.
+  await expect(page.getByText("A cash drawer is still open: Bayu Adiputra.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close Jan 15, 2026" })).toBeDisabled();
+  await expect(page.getByText("2 undecided requests will expire.")).toBeVisible();
+  now = { ...open, tellers: [] };
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Close up to Jan 31, 2026" })).toBeEnabled();
+  await page.getByRole("button", { name: "Close Jan 15, 2026" }).click();
+  await expect(page.getByText("No answer. Trying again, and no step is done twice.")).toBeVisible();
+  await expect(page.getByText("Jan 15, 2026 is closed")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Close Jan 16, 2026" })).toBeEnabled();
+  expect(server.calls.filter((call) => call.name === "close_day").map((call) => call.args)).toEqual([{ p_to_month_end: false }]);
+  expect(calls).toBe(4);
+});
+
+test("a closing that failed says why, and only operations can go on", async ({ page, server }) => {
+  server.person = person.operations;
+  await setCookies(page, { locale: "en" });
+  server.answer = (name) => (name === "continue_closing" ? { code: "ok", ...dayClosing() } : undefined);
+  await page.goto("/operations");
+  await expect(page.getByText("The books do not agree. The date does not change until this is fixed.")).toBeVisible();
+  await expect(page.getByText("Balances equal their transactions")).toBeVisible();
+  await page.getByRole("button", { name: "Try this step again" }).click();
+  await expect.poll(() => server.calls.filter((call) => call.name === "continue_closing").length).toBe(1);
+  await expect(page.getByRole("button", { name: "Try this step again" })).toBeEnabled();
+  server.person = person.auditor;
+  await page.goto("/operations");
+  await expect(page.getByText("Only operations closes the day.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try this step again" })).toHaveCount(0);
 });

@@ -1046,5 +1046,18 @@
   "errInvalidQr": "Ini bukan kode Bank Imbang. Kode kami dimulai dengan IMBANG:",
   "upcoming": "Pembayaran berikutnya",
   "qrCopy": "Salin kode",
-  "qrCopied": "Kode disalin"
+  "qrCopied": "Kode disalin",
+  "kindInterest": "Bunga",
+  "kindInterestTax": "Pajak bunga",
+  "kindAccountFee": "Biaya bulanan",
+  "slipTax": "Pajak bunga",
+  "slipBusinessDate": "Tanggal buku",
+  "errDayClosing": "Bank sedang menutup hari. Coba lagi sebentar lagi. Uang Anda tidak berkurang.",
+  "notifInterest": "Bunga {amount} masuk ke rekening {account}.",
+  "@notifInterest": {
+    "placeholders": {
+      "amount": { "type": "String" },
+      "account": { "type": "String" }
+    }
+  }
 }
