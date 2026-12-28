@@ -109,6 +109,26 @@ void main() {
           cost: -9950000,
           done: 'Deposit paid out',
         ),
+        'an installment': (
+          location: '/loans/1',
+          send: (tester) async {
+            await tap(tester, find.text('Pay installment of Rp1.066.185'));
+            await tap(tester, find.text('Pay installment of Rp1.066.185'));
+            await enterPin(tester);
+          },
+          cost: 1066185,
+          done: 'Installment paid',
+        ),
+        'paying off a loan': (
+          location: '/loans/1',
+          send: (tester) async {
+            await tap(tester, find.text('Pay off everything'));
+            await tap(tester, find.text('Pay off with Rp11.107.301'));
+            await enterPin(tester);
+          },
+          cost: 11107301,
+          done: 'Loan paid off',
+        ),
         'a purchase': (
           location: '/card/purchase',
           send: (tester) async {
@@ -440,7 +460,7 @@ void main() {
     await open(tester, bank, '/deposits/1');
     await ways['leaving a deposit']!.send(tester);
     await tester.pumpAndSettle();
-    expect(find.textContaining('The amount you receive has changed.'), findsOneWidget);
+    expect(find.textContaining('The amount has changed.'), findsOneWidget);
     expect(bank.available, start);
   });
 
@@ -452,5 +472,96 @@ void main() {
     bank.offline = true;
     await open(tester, bank, '/deposits/1');
     expect(bank.depositEnd, 'renew_principal');
+  });
+
+  /// From the amount to the review of the application.
+  Future<void> applyForLoan(WidgetTester tester, {String? income}) async {
+    await tester.enterText(find.byType(TextField), '12000000');
+    await tester.pump();
+    await tap(tester, find.text('Calculate installments'));
+    await tap(tester, find.text('Continue to apply'));
+    await tap(tester, find.text('Education'));
+    if (income != null) await tap(tester, find.text(income).first);
+    await tap(tester, find.text('Continue'));
+  }
+
+  testWidgets('a loan is calculated first, and a new amount needs a new calculation', (
+    tester,
+  ) async {
+    final bank = FakeBank()..hasLoan = false;
+    await open(tester, bank, '/loans/new');
+    await tester.enterText(find.byType(TextField), '1000000');
+    await tester.pump();
+    await tap(tester, find.text('Calculate installments'));
+    expect(find.textContaining('Rp5.000.000'), findsWidgets);
+    expect(find.text('Continue to apply'), findsNothing);
+    await tester.enterText(find.byType(TextField), '12000000');
+    await tester.pump();
+    await tap(tester, find.text('Calculate installments'));
+    for (final text in ['Rp1.066.185', 'Rp1.066.187', 'Rp794.222', 'Rp12.794.222', '12% a year']) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    await tap(tester, find.text('Show schedule'));
+    expect(find.text('Installment 12'), findsOneWidget);
+    await tap(tester, find.text('Hide schedule'));
+    await tap(tester, find.text('24 months'));
+    expect(find.text('Continue to apply'), findsNothing);
+    expect(bank.sent, isEmpty);
+  });
+
+  testWidgets('an application moves no money, and is sent once when the answer is lost', (
+    tester,
+  ) async {
+    final bank = FakeBank()
+      ..hasLoan = false
+      ..fault = .answerLost;
+    await open(tester, bank, '/loans/new');
+    await applyForLoan(tester);
+    expect(find.text('8.9% of at most 35%'), findsOneWidget);
+    expect(find.text('Installments too high'), findsNothing);
+    await tap(tester, find.text('Apply for a loan of Rp12.000.000'));
+    await enterPin(tester);
+    expect(find.text('Status not known yet'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Application sent'), findsOneWidget);
+    expect(find.textContaining('No money has arrived yet'), findsOneWidget);
+    expect(bank.sent.single, containsPair('p_purpose', 'education'));
+    expect(bank.available, start);
+
+    // There it can be taken back, and no second one is possible until then.
+    bank.fault = .none;
+    await open(tester, bank, '/loans');
+    expect(find.textContaining('Under review'), findsOneWidget);
+    await tap(tester, find.text('Cancel application'));
+    expect(find.textContaining('Under review'), findsNothing);
+  });
+
+  testWidgets('installments above the limit are said before applying', (tester) async {
+    await open(tester, FakeBank()..hasLoan = false, '/loans/new');
+    await applyForLoan(tester, income: 'Rp3.000.000');
+    expect(find.text('Installments too high'), findsOneWidget);
+    expect(find.text('35.6% of at most 35%'), findsOneWidget);
+  });
+
+  testWidgets('a late installment names its fee, and one that is too early waits', (tester) async {
+    await open(tester, FakeBank()..daysLate = 5, '/loans/1');
+    expect(find.text('5 days late'), findsOneWidget);
+    await tap(tester, find.text('Pay installment of Rp1.116.185'));
+    expect(find.text('Rp50.000'), findsOneWidget);
+    await open(tester, FakeBank()..mayPayLoan = false, '/loans/1');
+    expect(find.text('The next installment can be paid from Feb 15, 2026.'), findsOneWidget);
+    await tester.tap(find.text('Pay installment of Rp1.066.185'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Check before you continue'), findsNothing);
+  });
+
+  testWidgets('when the amount owed changed meanwhile, nothing is paid', (tester) async {
+    final bank = FakeBank()..loanChanged = true;
+    await open(tester, bank, '/loans/1');
+    await ways['paying off a loan']!.send(tester);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('has changed'), findsOneWidget);
+    expect(bank.available, start);
   });
 }

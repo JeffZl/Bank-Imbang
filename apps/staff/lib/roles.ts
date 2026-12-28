@@ -16,12 +16,13 @@ export type Role = (typeof roles)[number];
  */
 export const pageRoles = {
   customers: ["customer_service", "teller", "supervisor", "fraud_officer", "loan_officer", "auditor"],
-  approvals: ["supervisor", "teller", "customer_service", "fraud_officer", "finance", "auditor"],
+  approvals: ["supervisor", "teller", "customer_service", "fraud_officer", "loan_officer", "finance", "auditor"],
   counter: ["teller"],
   cash: ["teller", "supervisor", "auditor"],
   ledger: ["finance", "auditor"],
   journal: ["finance", "teller", "supervisor", "customer_service", "fraud_officer", "loan_officer", "operations", "auditor"],
   fraud: ["fraud_officer", "supervisor", "auditor"],
+  loans: ["loan_officer", "supervisor", "auditor"],
   clearing: ["operations", "finance", "supervisor", "auditor"],
   operations: ["operations", "auditor"],
   proof: roles,

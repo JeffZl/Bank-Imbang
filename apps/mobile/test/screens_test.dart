@@ -48,6 +48,14 @@ void main() {
     'new schedule': (location: '/schedules/new', bank: FakeBank.new),
     'goals': (location: '/goals', bank: FakeBank.new),
     'no goals': (location: '/goals', bank: () => FakeBank()..hasGoal = false),
+    'loans': (location: '/loans', bank: FakeBank.new),
+    'no loans': (location: '/loans', bank: () => FakeBank()..hasLoan = false),
+    'application under review': (location: '/loans', bank: () => FakeBank()..applied = true),
+    'new loan': (location: '/loans/new', bank: FakeBank.new),
+    'loan': (location: '/loans/1', bank: FakeBank.new),
+    'late loan': (location: '/loans/1', bank: () => FakeBank()..daysLate = 40),
+    'loan paid off': (location: '/loans/1', bank: () => FakeBank()..loanStatus = 'paid'),
+    'loan written off': (location: '/loans/1', bank: () => FakeBank()..loanStatus = 'written_off'),
     'deposits': (location: '/deposits', bank: FakeBank.new),
     'no deposits': (location: '/deposits', bank: () => FakeBank()..hasDeposit = false),
     'new deposit': (location: '/deposits/new', bank: FakeBank.new),
@@ -107,7 +115,8 @@ void main() {
           saved: {'locale': 'id', 'theme': theme},
           location: screen.location,
           bank: screen.bank(),
-          size: const Size(400, 1600),
+          // Tall enough for the longest screen: text cut off by the edge has no contrast to measure.
+          size: const Size(400, 2400),
         );
         expect(await tester.runAsync(() => lowContrastTexts(tester)), isEmpty);
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));

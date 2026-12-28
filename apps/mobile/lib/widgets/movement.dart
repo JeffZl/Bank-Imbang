@@ -26,6 +26,8 @@ String movementTitle(L10n t, String kind, String? party, {required bool incoming
     'goal_out' => t.kindGoalOut(name),
     'deposit_in' => t.kindDepositIn,
     'deposit_out' => t.kindDepositOut,
+    'loan_payout' => t.kindLoanPayout,
+    'loan_payment' => t.kindLoanPayment,
     _ => incoming ? t.transferFrom(name) : t.transferTo(name),
   };
 }

@@ -13,7 +13,7 @@ import type { AuditEntry } from "@/lib/bank";
 import { formatRupiah } from "@/lib/money";
 
 /** The first word of an action, and "view" for who looked at whom. */
-const kinds = ["view", "request", "journal", "account", "alert", "case", "customer", "pin", "device", "transfer", "batch", "schedules", "card", "limit", "day", "proof", "session"] as const;
+const kinds = ["view", "request", "journal", "account", "alert", "case", "customer", "pin", "device", "transfer", "batch", "schedules", "loan", "card", "limit", "day", "proof", "session"] as const;
 
 export function AuditPage() {
   const t = useTranslations("Audit");
@@ -143,7 +143,7 @@ function useChanges({ before, after }: AuditEntry) {
     if (key === "reason") return codes.has(text as "failed") ? codeText(text) : text;
     return words.has(text as "active") ? words(text as "active") : text;
   };
-  return (["status", "product", "kind", "rule", "amount", "each", "daily", "items", "succeeded", "refused", "until", "reason"] as const).flatMap((key) => {
+  return (["status", "product", "kind", "rule", "amount", "each", "daily", "months", "items", "succeeded", "refused", "until", "reason"] as const).flatMap((key) => {
     const value = after?.[key];
     // A limit that was turned off.
     if (key === "daily" && value === null) return [{ name: t("field_daily"), before: null, after: t("limitOff") }];

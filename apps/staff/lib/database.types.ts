@@ -14,6 +14,9 @@ export type Database = {
             "activity":
 { Args: { "p_account"?: number,"p_before_at"?: string,"p_before_id"?: string,"p_direction"?: string,"p_search"?: string }; Returns: Json
                            },
+"apply_for_loan":
+{ Args: { "p_account": number,"p_amount": number,"p_debts": number,"p_income": number,"p_key": string,"p_months": number,"p_pin": string,"p_purpose": string }; Returns: Json
+                           },
 "approvals":
 { Args: { "p_before"?: number,"p_waiting": boolean }; Returns: Json
                            },
@@ -31,6 +34,9 @@ export type Database = {
                            },
 "block_customer_card":
 { Args: { "p_blocked": boolean,"p_customer": number,"p_reason": string }; Returns: Json
+                           },
+"cancel_application":
+{ Args: { "p_id": number }; Returns: Json
                            },
 "cancel_schedule":
 { Args: { "p_id": number }; Returns: Json
@@ -137,6 +143,18 @@ export type Database = {
 "ledger_entries":
 { Args: { "p_account": string,"p_before"?: number }; Returns: Json
                            },
+"loan":
+{ Args: { "p_id": number }; Returns: Json
+                           },
+"loan_application":
+{ Args: { "p_id": number }; Returns: Json
+                           },
+"loan_book":
+{ Args: { "p_before"?: number,"p_view"?: string }; Returns: Json
+                           },
+"loans":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "move_goal":
 { Args: { "p_account": number,"p_action": string,"p_amount": number,"p_goal": number,"p_key": string,"p_pin": string }; Returns: Json
                            },
@@ -160,6 +178,9 @@ export type Database = {
                            },
 "pay_bill":
 { Args: { "p_bill": number,"p_from": number,"p_key": string,"p_pin": string }; Returns: Json
+                           },
+"pay_loan":
+{ Args: { "p_all": boolean,"p_from": number,"p_key": string,"p_loan": number,"p_pin": string,"p_total": number }; Returns: Json
                            },
 "proof":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -197,11 +218,17 @@ export type Database = {
 "request_vault_transfer":
 { Args: { "p_amount": number,"p_direction": string,"p_key": string }; Returns: Json
                            },
+"request_write_off":
+{ Args: { "p_loan": number,"p_reason": string }; Returns: Json
+                           },
 "reset_pin":
 { Args: { "p_customer": number }; Returns: Json
                            },
 "reset_sandbox":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"review_application":
+{ Args: { "p_id": number,"p_note": string,"p_send": boolean }; Returns: Json
                            },
 "review_count":
 { Args: { "p_notes": Json }; Returns: Json
@@ -211,6 +238,9 @@ export type Database = {
                            },
 "review_deposit":
 { Args: { "p_amount": number,"p_from": number,"p_months": number }; Returns: Json
+                           },
+"review_loan":
+{ Args: { "p_account": number,"p_amount": number,"p_debts": number,"p_income": number,"p_months": number }; Returns: Json
                            },
 "review_schedule":
 { Args: { "p_amount": number,"p_bank": string,"p_date": string,"p_from": number,"p_kind": string,"p_repeat": string,"p_to_number": string }; Returns: Json
@@ -253,6 +283,9 @@ export type Database = {
                            },
 "simulate_incoming":
 { Args: { "p_amount": number,"p_key": string,"p_number": string }; Returns: Json
+                           },
+"simulate_loan":
+{ Args: { "p_amount": number,"p_months": number }; Returns: Json
                            },
 "simulate_new_device":
 { Args: Record<PropertyKey, never>; Returns: Json

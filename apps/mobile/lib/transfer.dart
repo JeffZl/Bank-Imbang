@@ -20,6 +20,9 @@ enum MoneyAction {
   goalClose,
   depositOpen,
   depositOut,
+  loanApply,
+  loanPay,
+  loanPayoff,
 }
 
 /// A request that moves money, or will. It was sent, or may have been.

@@ -1190,7 +1190,7 @@
   "kindDepositOut": "Deposito cair",
   "errTooManyDeposits": "Anda sudah punya lima deposito. Tunggu salah satu cair dulu.",
   "errDepositNotFound": "Deposito ini sudah dicairkan.",
-  "errAmountChanged": "Jumlah yang Anda terima sudah berubah. Lihat lagi sebelum mencairkan.",
+  "errAmountChanged": "Jumlahnya sudah berubah. Periksa lagi sebelum melanjutkan.",
   "notifDepositMatured": "Deposito Anda jatuh tempo. {amount} masuk ke rekening {account}.",
   "@notifDepositMatured": {
     "placeholders": {
@@ -1250,5 +1250,355 @@
       }
     }
   },
-  "statementNotice": "Bank Imbang adalah simulasi. Bank ini fiktif, uangnya tidak nyata, dan laporan ini tidak berlaku sebagai bukti apa pun."
+  "statementNotice": "Bank Imbang adalah simulasi. Bank ini fiktif, uangnya tidak nyata, dan laporan ini tidak berlaku sebagai bukti apa pun.",
+  "loans": "Pinjaman",
+  "loan": "Pinjaman",
+  "loanNone": "Belum ada pinjaman",
+  "loanNoneBody": "Hitung dulu cicilannya. Menghitung tidak mengikat apa pun.",
+  "loanNew": "Hitung dan ajukan",
+  "loanRange": "{min} sampai {max}",
+  "@loanRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "loanTermLabel": "Jangka waktu",
+  "loanMonths": "{months} bulan",
+  "@loanMonths": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "loanRate": "{rate} per tahun",
+  "@loanRate": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "loanRateLabel": "Bunga atas sisa pinjaman",
+  "loanCalculate": "Hitung cicilan",
+  "loanInstallment": "Cicilan per bulan",
+  "loanLast": "Cicilan terakhir",
+  "loanInterestTotal": "Total bunga",
+  "loanTotal": "Total dibayar",
+  "loanFirstDue": "Cicilan pertama",
+  "loanSchedule": "Jadwal cicilan",
+  "loanShowSchedule": "Lihat jadwal",
+  "loanHideSchedule": "Tutup jadwal",
+  "loanContinue": "Lanjut ajukan",
+  "loanPurpose": "Untuk apa?",
+  "purposeHome": "Rumah",
+  "purposeVehicle": "Kendaraan",
+  "purposeEducation": "Pendidikan",
+  "purposeBusiness": "Usaha",
+  "purposeOther": "Lainnya",
+  "loanIncome": "Penghasilan per bulan",
+  "loanDebts": "Cicilan di tempat lain per bulan",
+  "loanInvented": "Pilih angka karangan. Jangan memakai penghasilan Anda yang sebenarnya.",
+  "loanNoDebts": "Tidak ada",
+  "loanRatio": "Bagian penghasilan untuk cicilan",
+  "loanRatioValue": "{ratio} dari paling banyak {max}",
+  "@loanRatioValue": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "loanRatioHighTitle": "Cicilan terlalu besar",
+  "loanRatioHighBody": "Pengajuan ini hampir pasti ditolak. Kecilkan jumlahnya atau pilih jangka waktu lebih panjang.",
+  "loanNotice": "Cicilan diambil otomatis dari rekening ini setiap bulan. Terlambat lebih dari {days} hari dikenai denda {fee} per cicilan.",
+  "@loanNotice": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "loanApply": "Ajukan pinjaman {amount}",
+  "@loanApply": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loanPinApply": "Masukkan PIN untuk mengajukan pinjaman {amount}.",
+  "@loanPinApply": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "whatLoanApply": "Pengajuan pinjaman {amount}",
+  "@whatLoanApply": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "doneLoanApply": "Pengajuan terkirim",
+  "doneLoanApplyBody": "Petugas memeriksa pengajuan Anda. Uang belum masuk. Anda mendapat pemberitahuan setelah diputuskan.",
+  "whatLoanPay": "Pembayaran cicilan {amount}",
+  "@whatLoanPay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "doneLoanPay": "Cicilan terbayar",
+  "whatLoanPayoff": "Pelunasan pinjaman {amount}",
+  "@whatLoanPayoff": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "doneLoanPayoff": "Pinjaman lunas",
+  "loanInReview": "Sedang ditinjau",
+  "loanApplication": "Pengajuan {amount}",
+  "@loanApplication": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loanAppliedOn": "Diajukan {date}",
+  "@loanAppliedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "loanRejected": "Ditolak",
+  "loanCancelled": "Dibatalkan",
+  "loanCancel": "Batalkan pengajuan",
+  "loanPaidCount": "{paid} dari {months} cicilan terbayar",
+  "@loanPaidCount": {
+    "placeholders": {
+      "paid": {
+        "type": "int"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "loanPrincipalLeft": "Sisa pokok",
+  "loanNext": "Berikutnya {date}",
+  "@loanNext": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "loanNextLabel": "Cicilan ke-{number}",
+  "@loanNextLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "loanDue": "Jatuh tempo",
+  "loanPrincipal": "Pokok",
+  "loanInterest": "Bunga",
+  "loanLateFee": "Denda keterlambatan",
+  "loanAccount": "Rekening cicilan",
+  "loanStarted": "Dicairkan",
+  "loanLateTitle": "Terlambat {days} hari",
+  "@loanLateTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "loanLateBody": "Isi rekening Anda atau bayar sekarang. Bank mencoba lagi setiap hari.",
+  "loanPay": "Bayar cicilan {amount}",
+  "@loanPay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loanPayoff": "Lunasi semua",
+  "loanPayoffAmount": "Lunasi {amount}",
+  "@loanPayoffAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loanPayoffNotice": "Anda hanya membayar bunga sampai hari ini, tanpa denda pelunasan.",
+  "loanPinPay": "Masukkan PIN untuk membayar {amount}.",
+  "@loanPinPay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loanTooEarly": "Cicilan berikutnya bisa dibayar mulai {date}.",
+  "@loanTooEarly": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "loanFinished": "Lunas {date}",
+  "@loanFinished": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "loanWrittenOff": "Dihapus dari buku bank",
+  "loanWrittenOffBody": "Bank tidak lagi menagih otomatis, tetapi pinjaman ini masih menjadi kewajiban Anda.",
+  "rowPaid": "Terbayar {date}",
+  "@rowPaid": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "rowSettled": "Dilunasi {date}",
+  "@rowSettled": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "rowLate": "Terlambat",
+  "rowNext": "Berikutnya",
+  "rowParts": "Pokok {principal}, bunga {interest}",
+  "@rowParts": {
+    "placeholders": {
+      "principal": {
+        "type": "String"
+      },
+      "interest": {
+        "type": "String"
+      }
+    }
+  },
+  "rowPartsLate": "Pokok {principal}, bunga {interest}, denda {fee}",
+  "@rowPartsLate": {
+    "placeholders": {
+      "principal": {
+        "type": "String"
+      },
+      "interest": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "kindLoanPayout": "Pinjaman cair",
+  "kindLoanPayment": "Cicilan pinjaman",
+  "errLoanOverdue": "Selesaikan dulu cicilan yang terlambat.",
+  "errTooManyLoans": "Jumlah pinjaman Anda sudah paling banyak.",
+  "errAlreadyApplied": "Pengajuan Anda sebelumnya masih ditinjau.",
+  "errLoanEnded": "Pinjaman ini sudah berakhir.",
+  "errLoanNotFound": "Pinjaman tidak ditemukan.",
+  "errTooEarly": "Cicilan ini belum bisa dibayar.",
+  "errAlreadyDecided": "Pengajuan ini sudah diproses dan tidak bisa dibatalkan.",
+  "notifLoanApproved": "Pinjaman {amount} disetujui. Uang masuk ke rekening {account}.",
+  "@notifLoanApproved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "notifLoanRejected": "Pengajuan pinjaman {amount} ditolak.",
+  "@notifLoanRejected": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notifLoanDue": "Cicilan {amount} jatuh tempo {date}. Pastikan saldo cukup.",
+  "@notifLoanDue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notifLoanPaid": "Cicilan {number} dari {months} sebesar {amount} terbayar.",
+  "@notifLoanPaid": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "months": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notifLoanMissed": "Cicilan {amount} belum terbayar karena saldo tidak cukup.",
+  "@notifLoanMissed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notifLoanLateFee": "Denda keterlambatan {amount} ditambahkan ke cicilan Anda.",
+  "@notifLoanLateFee": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notifLoanFinished": "Pinjaman {amount} sudah lunas.",
+  "@notifLoanFinished": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

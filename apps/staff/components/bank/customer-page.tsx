@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { CounterLink } from "@/components/bank/cash-page";
 import { ProductField } from "@/components/bank/customers-page";
 import { Details, Loaded, MoreButton, Page, Panel, ReasonForm, Section } from "@/components/bank/page";
+import { loanHref } from "@/components/bank/loans-page";
 import { useMoney } from "@/components/bank/money";
 import { RequestList } from "@/components/bank/requests";
 import { Money, useCodeText, useDates, usePersonText, useProductText } from "@/components/bank/text";
@@ -43,6 +44,7 @@ export function CustomerPage({ id }: { id: number }) {
                 </Section>
               ) : null}
               <Accounts customer={data} onOpened={() => void query.refetch()} />
+              <Loans customer={data} />
               <ActivityList id={id} />
             </div>
             <div className="grid grid-cols-1 gap-8">
@@ -76,6 +78,56 @@ function Personal({ customer }: { customer: Customer }) {
           <p className="text-xs text-muted-foreground">{t(customer.demoPin === false ? "ownPin" : "playable")}</p>
         ) : null}
         {customer.role === "customer_service" && customer.playable ? <ResetPin customer={customer.id} /> : null}
+      </Panel>
+    </Section>
+  );
+}
+
+/** Loans and an open application. Only those who work with loans can open them. */
+function Loans({ customer }: { customer: Customer }) {
+  const t = useTranslations("Loans");
+  const { loans, application, canSeeLoans } = customer;
+  if (loans.length === 0 && !application) return null;
+  const style = "flex min-h-14 items-center justify-between gap-3 px-4 py-2";
+  const rows = [
+    ...(application
+      ? [{ key: "application", href: `/loans?id=${application.id}`, title: t("application"), detail: t("months", { months: application.months }), amount: application.amount, status: "review" as const, late: 0 }]
+      : []),
+    ...loans.map((loan) => ({
+      key: `loan-${loan.id}`, href: loanHref(loan), title: t("loan"), detail: t("paidOf", { paid: loan.paid, months: loan.months }),
+      amount: loan.status === "running" ? loan.principalLeft : loan.amount, status: loan.status, late: loan.daysLate,
+    })),
+  ];
+  return (
+    <Section title={t("title")}>
+      <Panel className="overflow-hidden">
+        <ul>
+          {rows.map((row) => {
+            const content = (
+              <>
+                <span className="grid min-w-0">
+                  <span className="font-semibold">{row.title}</span>
+                  <span className="text-xs text-muted-foreground">{row.detail}</span>
+                </span>
+                <span className="grid shrink-0 justify-items-end gap-1">
+                  <Money value={row.amount} />
+                  {row.late > 0 ? <span className="text-xs text-destructive">{t("late", { days: row.late })}</span> : <StatusLabel status={row.status} />}
+                </span>
+              </>
+            );
+            return (
+              <li key={row.key} className="border-b last:border-b-0">
+                {canSeeLoans ? (
+                  <Link href={row.href} className={`${style} -outline-offset-2 transition-colors hover:bg-primary-subtle`}>
+                    {content}
+                  </Link>
+                ) : (
+                  <div className={style}>{content}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </Panel>
     </Section>
   );
@@ -448,6 +500,12 @@ const otherEvents = {
   "card.unblocked": "event_card_unblocked",
   "card.limits": "event_card_limits",
   "limit.changed": "event_limit",
+  "loan.applied": "event_loan_applied",
+  "loan.cancelled": "event_loan_cancelled",
+  "loan.rejected": "event_loan_rejected",
+  "loan.paid_out": "event_loan_paid_out",
+  "loan.finished": "event_loan_finished",
+  "loan.written_off": "event_loan_written_off",
 } as const;
 
 function History({ customer }: { customer: Customer }) {

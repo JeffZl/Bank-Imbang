@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { dayClosing, proof, request } from "./bank-data";
+import { application, dayClosing, loanDetail, proof, request } from "./bank-data";
 import { expect, test } from "./fixtures";
 
 const setCookies = (page: Page, cookies: Record<string, string>) =>
@@ -7,7 +7,7 @@ const setCookies = (page: Page, cookies: Record<string, string>) =>
     Object.entries(cookies).map(([name, value]) => ({ name, value, url: "http://localhost:3100" })),
   );
 
-const person = { service: 1, teller: 2, supervisor: 3, fraud: 4, finance: 6, operations: 7, auditor: 8 };
+const person = { service: 1, teller: 2, supervisor: 3, fraud: 4, loans: 5, finance: 6, operations: 7, auditor: 8 };
 const pages: [number, string][] = [
   [person.service, "/tasks"],
   [person.service, "/customers"],
@@ -29,6 +29,16 @@ const pages: [number, string][] = [
   [person.fraud, "/fraud?view=done&id=8"],
   [person.fraud, "/fraud?view=frozen"],
   [person.fraud, "/customers/1"],
+  [person.loans, "/tasks"],
+  [person.loans, "/loans"],
+  [person.loans, "/loans?id=1"],
+  [person.loans, "/loans?view=decided&id=4"],
+  [person.loans, "/loans?view=running"],
+  [person.loans, "/loans?view=overdue&id=1"],
+  [person.loans, "/loans?view=ended"],
+  [person.loans, "/customers/1"],
+  [person.supervisor, "/approvals?id=11"],
+  [person.supervisor, "/approvals?id=12"],
   [person.finance, "/tasks"],
   [person.finance, "/ledger"],
   [person.finance, "/ledger/journals"],
@@ -66,7 +76,7 @@ for (const width of [360, 768, 1024, 1440]) {
           await expect(page.locator("main .animate-pulse")).toHaveCount(0);
           if (path === "/proof") {
             await page.locator("section").last().getByRole("button").click();
-            await expect(page.locator("section").last().getByRole("listitem")).toHaveCount(9);
+            await expect(page.locator("section").last().getByRole("listitem")).toHaveCount(10);
           }
           const found = await page.evaluate(() => {
             const shown = [...document.querySelectorAll<HTMLElement>("main *")].filter((e) => e.offsetParent);
@@ -482,4 +492,90 @@ test("the reports show both sides, and a phone shows one period at a time", asyn
   await expect(profit.getByRole("cell")).toHaveText(["Profit (loss)", "-3.446.584"]);
   await page.getByLabel("Period").selectOption("That day");
   await expect(profit.getByRole("cell")).toHaveText(["Profit (loss)", "-18.020"]);
+});
+
+test("an application goes to a supervisor with a note, or is rejected with a reason", async ({ page, server }) => {
+  server.person = person.loans;
+  await setCookies(page, { locale: "en" });
+  let status: "review" | "waiting" = "review";
+  server.answer = (name) => {
+    if (name === "review_application") {
+      status = "waiting";
+      return { code: "ok", requestId: 11 };
+    }
+    if (name === "loan_application" && status === "waiting") {
+      return { code: "ok", ...application(1, { status }), canReview: false, requestId: 11, accounts: [], loans: [] };
+    }
+  };
+  await page.goto("/tasks");
+  await expect(page.getByRole("heading", { name: "2 applications to review" })).toBeVisible();
+  await page.locator('main a[href="/loans?id=1"]').click();
+  await expect(page.getByText("31.8%, at most 35%")).toBeVisible();
+  await expect(page.getByText("Came back from approval. Not enough balance.")).toBeVisible();
+  // A rejection needs a reason.
+  await page.getByRole("button", { name: "Reject", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reject the application" })).toBeDisabled();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByLabel("Note for the supervisor").fill("Checked");
+  await page.getByRole("button", { name: "Send to a supervisor" }).click();
+  await expect(page.getByRole("link", { name: "See the approval request" })).toHaveAttribute("href", "/approvals?id=11");
+  expect(server.calls.filter((call) => call.name === "review_application").map((call) => call.args)).toEqual([{ p_id: 1, p_send: true, p_note: "Checked" }]);
+});
+
+test("installments above the limit can only be rejected", async ({ page, server }) => {
+  server.person = person.loans;
+  await setCookies(page, { locale: "en" });
+  const base = application(1);
+  server.answer = (name) =>
+    name === "loan_application"
+      ? { code: "ok", ...base, quote: { ...base.quote, ratio: 35.6, fits: false }, canReview: true, requestId: null, accounts: [], loans: [] }
+      : undefined;
+  await page.goto("/loans?id=1");
+  await expect(page.getByText("35.6%, at most 35%")).toBeVisible();
+  await expect(page.getByText("All installments together are above the allowed share of income.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send to a supervisor" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Reject", exact: true })).toBeEnabled();
+});
+
+test("only the loan officer asks to write a loan off, and the supervisor sees why", async ({ page, server }) => {
+  server.person = person.supervisor;
+  await setCookies(page, { locale: "en" });
+  await page.goto("/loans?view=overdue&id=1");
+  await expect(page.getByRole("row", { name: /Over 90 days/ })).toBeVisible();
+  await expect(page.getByText("More than 90 days late, so new interest is no longer counted as income.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Write off" })).toHaveCount(0);
+
+  let asked = false;
+  server.person = person.loans;
+  server.answer = (name) => {
+    if (name === "request_write_off") {
+      asked = true;
+      return { code: "ok", requestId: 12 };
+    }
+    if (name === "loan" && asked) return { code: "ok", ...loanDetail(1, { request: request(12) }) };
+  };
+  await page.goto("/loans?view=overdue&id=1");
+  await page.getByRole("button", { name: "Write off" }).click();
+  await page.getByLabel("Reason for writing it off").fill("No answer since October");
+  await page.getByRole("button", { name: "Request the write-off" }).click();
+  await expect(page.getByRole("link", { name: "See the approval request" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Write off" })).toHaveCount(0);
+
+  server.person = person.supervisor;
+  await page.goto("/approvals?id=11");
+  await expect(page.getByText("Penghasilan sudah diperiksa lewat telepon")).toBeVisible();
+  await expect(page.getByText("31.8%, at most 35%")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve Rp200.000.000" })).toBeVisible();
+  await page.goto("/approvals?id=12");
+  await expect(page.getByText("The bank books this as a loss. The customer still owes it.")).toBeVisible();
+});
+
+test("a teller sees a customer's loans but cannot open them", async ({ page, server }) => {
+  await setCookies(page, { locale: "en" });
+  await page.goto("/customers/1");
+  await expect(page.getByText("95 days late")).toBeVisible();
+  await expect(page.locator('main a[href^="/loans"]')).toHaveCount(0);
+  server.person = person.loans;
+  await page.goto("/customers/1");
+  await expect(page.locator('main a[href="/loans?view=running&id=1"]')).toBeVisible();
 });

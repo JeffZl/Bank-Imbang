@@ -32,7 +32,9 @@ export type RequestKind =
   | "vault_transfer"
   | "drawer_close"
   | "unfreeze"
-  | "close_account";
+  | "close_account"
+  | "loan_payout"
+  | "loan_write_off";
 export type RequestStatus = "pending" | "approved" | "rejected" | "failed" | "expired";
 
 export type BankRequest = {
@@ -57,6 +59,10 @@ export type BankRequest = {
   note: string | null;
   account: AccountRef | null;
   target: { id: number; reference: string; kind: JournalKind } | null;
+  /** Only for a loan's payout. */
+  application?: Application | null;
+  /** Only for writing a loan off. */
+  loan?: Loan | null;
 };
 
 export type JournalKind =
@@ -80,7 +86,11 @@ export type JournalKind =
   | "interest"
   | "account_fee"
   | "deposit_in"
-  | "deposit_out";
+  | "deposit_out"
+  | "loan_payout"
+  | "loan_payment"
+  | "loan_interest"
+  | "loan_write_off";
 export const journalKinds = [
   "transfer",
   "transfer_out",
@@ -93,6 +103,10 @@ export const journalKinds = [
   "goal_out",
   "deposit_in",
   "deposit_out",
+  "loan_payout",
+  "loan_payment",
+  "loan_interest",
+  "loan_write_off",
   "interest",
   "interest_accrual",
   "account_fee",
@@ -121,7 +135,7 @@ export type GlKey =
   | "vault_cash" | "teller_cash" | "central_bank" | "loans" | "interest_receivable"
   | "savings" | "current_accounts" | "time_deposits" | "outgoing_clearing" | "interest_payable" | "tax_payable"
   | "starting_capital" | "retained_earnings"
-  | "transfer_fees" | "account_fees" | "loan_interest" | "cash_overages" | "deposit_penalties"
+  | "transfer_fees" | "account_fees" | "loan_interest" | "cash_overages" | "deposit_penalties" | "late_fees"
   | "interest_paid" | "cash_shortages" | "loan_losses";
 export type GlType = "asset" | "liability" | "equity" | "income" | "expense";
 
@@ -177,6 +191,9 @@ export type StaffHome = {
   waitingForBatch?: number;
   stuck?: ClearingItem[];
   schedulesDue?: number;
+  toReview?: number;
+  applications?: Application[];
+  overdueLoans?: number;
   openCases?: number;
   cases?: FraudCase[];
 };
@@ -216,6 +233,10 @@ export type Customer = {
   /** What the customer allows themselves in one day. Null: no limit of their own. */
   ownLimit: number | null;
   card: Card | null;
+  loans: Loan[];
+  canSeeLoans: boolean;
+  /** One that is not decided yet. */
+  application: { id: number; amount: number; months: number; purpose: LoanPurpose; appliedOn: string } | null;
   accounts: {
     id: number;
     number: string;
@@ -237,7 +258,8 @@ export type Customer = {
       | "customer.registered" | "account.opened" | "account.status"
       | "pin.locked" | "pin.changed" | "pin.reset"
       | "device.added" | "device.removed"
-      | "card.blocked" | "card.unblocked" | "card.limits" | "limit.changed";
+      | "card.blocked" | "card.unblocked" | "card.limits" | "limit.changed"
+      | "loan.applied" | "loan.cancelled" | "loan.rejected" | "loan.paid_out" | "loan.finished" | "loan.written_off";
     by: PersonRef;
     account: string | null;
     after: { status?: AccountStatus; product?: Product; reason?: string } | null;
@@ -282,6 +304,8 @@ export type StepResult = Partial<
   date?: string;
   /** Time deposits that reached their last day. */
   deposits?: { matured: number; renewed: number; waiting: number };
+  /** Installments that were due, or the interest that loans earned. */
+  loans?: { paid: number; missed: number } | number;
   /** How many checks agreed, or which ones did not. */
   checks?: number | (typeof bookChecks)[number][];
   reason?: string;
@@ -427,6 +451,78 @@ export type AuditEntry = {
   after: Record<string, string | number | null> | null;
 };
 
+export type LoanPurpose = "home" | "vehicle" | "education" | "business" | "other";
+type LoanPlan = { amount: number; months: number; rate: number; installment: number; last: number; interest: number; total: number; firstDue: string };
+export type LoanQuote = LoanPlan & { code: "ok"; income: number; otherDebts: number; loanDebts: number; ratio: number; maxRatio: number; fits: boolean };
+export type Application = {
+  id: number;
+  /** "review" waits for a loan officer, "waiting" for a supervisor. */
+  status: "review" | "waiting" | "approved" | "rejected" | "cancelled";
+  amount: number;
+  months: number;
+  purpose: LoanPurpose;
+  appliedOn: string;
+  appliedAt: string;
+  income: number;
+  note: string | null;
+  /** Why it came back from a supervisor, as a code. */
+  returned: string | null;
+  reviewedBy: PersonRef | null;
+  reviewedAt: string | null;
+  account: AccountRef;
+  plan: LoanPlan;
+  /** Every rule asked again with today's numbers, until it is decided. */
+  quote: { code: string } | LoanQuote | null;
+  loanId: number | null;
+};
+type Owed = { number: number; principal: number; interest: number; lateFee: number; total: number; mayPay: boolean; dueOn: string };
+export type Loan = {
+  id: number;
+  status: "running" | "paid" | "written_off";
+  amount: number;
+  months: number;
+  /** Percent a year. */
+  rate: number;
+  installment: number;
+  startedOn: string;
+  endedOn: string | null;
+  writtenOff: number | null;
+  account: string;
+  accountId: number;
+  accountStatus: AccountStatus;
+  paid: number;
+  principalLeft: number;
+  daysLate: number;
+  next: Owed | null;
+};
+export type LoanRow = Loan & { customer: { id: number; name: string } };
+export const loanViews = ["applications", "decided", "running", "overdue", "ended"] as const;
+export type LoanBook = {
+  at: string;
+  toReview: number;
+  /** On time, 1-30, 31-60, 61-90, and over 90 days late. */
+  levels: { level: 0 | 1 | 2 | 3 | 4; loans: number; principal: number }[];
+  applications?: Application[];
+  loans?: LoanRow[];
+  next: number | null;
+};
+export type ApplicationDetail = Application & { canReview: boolean; requestId: number | null; accounts: AccountRef[]; loans: Loan[] };
+export type LoanDetail = LoanRow & {
+  payoff: Owed | null;
+  schedule: {
+    number: number; dueOn: string; principal: number; interest: number; lateFee: number; total: number; balance: number;
+    paidOn: string | null; settled: boolean | null; status: "paid" | "late" | "next" | "open";
+  }[];
+  applicationId: number;
+  payoutJournal: number;
+  /** After this many days late a loan earns the bank nothing more. */
+  stopDays: number;
+  inBooks: number;
+  request: BankRequest | null;
+  canWriteOff: boolean;
+  payments: { id: number; journalId: number; reference: string; kind: "automatic" | "installment" | "payoff"; number: number; total: number; paidOn: string }[];
+};
+
 export type ClearingItem = {
   id: number;
   kind: TransferMethod;
@@ -475,7 +571,8 @@ export type Proof = { size: number; retryAt: string | null; load: ProofRun | nul
 
 export const bookChecks = [
   "journals_balance", "balances_match_entries", "holds_match", "accounting_equation",
-  "accounts_match_control", "clearing_explained", "drawers_match", "interest_explained", "closed_days_match",
+  "accounts_match_control", "clearing_explained", "drawers_match", "interest_explained",
+  "loans_explained", "closed_days_match",
 ] as const;
 export type Books = {
   at: string;

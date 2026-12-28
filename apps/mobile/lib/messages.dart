@@ -51,6 +51,13 @@ String replyMessage(BuildContext context, Json reply) {
     'deposit_not_found' => t.errDepositNotFound,
     'amount_changed' => t.errAmountChanged,
     'statement_not_ready' => t.errStatementNotReady,
+    'loan_overdue' => t.errLoanOverdue,
+    'too_many_loans' => t.errTooManyLoans,
+    'already_applied' => t.errAlreadyApplied,
+    'loan_ended' => t.errLoanEnded,
+    'loan_not_found' || 'application_not_found' => t.errLoanNotFound,
+    'too_early' => t.errTooEarly,
+    'already_decided' => t.errAlreadyDecided,
     'too_large_to_schedule' => t.errTooLargeToSchedule(formatRupiah(reply['below'] as int)),
     'invalid_date' => t.errInvalidDate,
     'too_many_schedules' => t.errTooManySchedules,
@@ -76,6 +83,9 @@ String replyMessage(BuildContext context, Json reply) {
     .goalClose => (t.whatGoalOut(amount, name), t.doneGoalClose),
     .depositOpen => (t.whatDepositOpen(amount), t.doneDepositOpen),
     .depositOut => (t.whatDepositOut(amount), t.doneDepositOut),
+    .loanApply => (t.whatLoanApply(amount), t.doneLoanApply),
+    .loanPay => (t.whatLoanPay(amount), t.doneLoanPay),
+    .loanPayoff => (t.whatLoanPayoff(amount), t.doneLoanPayoff),
   };
   final transfer = request.action == .transfer;
   return (
@@ -96,7 +106,7 @@ String methodName(L10n t, String kind) => switch (kind) {
 /// What became of a transfer, from its slip: a title, and where the money is.
 ({String title, String? body}) transferOutcome(BuildContext context, Json slip) {
   final t = L10n.of(context);
-  final bank = (slip['to'] as Json)['bank'] as String? ?? t.appName;
+  final bank = (slip['to'] as Json?)?['bank'] as String? ?? t.appName;
   return switch (slip['status']) {
     'held' => (
       title: t.heldTitle,
@@ -125,6 +135,9 @@ String methodName(L10n t, String kind) => switch (kind) {
         'goal_out' => t.doneGoalOut,
         'deposit_in' => t.doneDepositOpen,
         'deposit_out' => t.doneDepositOut,
+        'loan_payout' => t.kindLoanPayout,
+        'loan_payment' when (slip['loan'] as Json?)?['kind'] == 'payoff' => t.doneLoanPayoff,
+        'loan_payment' => t.doneLoanPay,
         'interest' => t.kindInterest,
         'account_fee' => t.kindAccountFee,
         _ => t.doneTitle,

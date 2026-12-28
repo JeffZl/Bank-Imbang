@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useMoney } from "@/components/bank/money";
+import { loanHref, useApplicationRows } from "@/components/bank/loans-page";
 import { Details, Field, Panel } from "@/components/bank/page";
 import { Money, useCodeText, useDates, usePersonText, useProductText, useRequestText } from "@/components/bank/text";
 import { StatusLabel } from "@/components/status-label";
@@ -102,7 +103,9 @@ export function RequestDetail({ request, canDecide }: { request: BankRequest; ca
   const codeText = useCodeText();
   const methods = useTranslations("Transfers");
   const { title, why } = text(request);
-  const { from, to, account, data, transferKind } = request;
+  const loanText = useTranslations("Loans");
+  const applicationRows = useApplicationRows();
+  const { from, to, account, data, transferKind, application, loan } = request;
   const elsewhere = transferKind && transferKind !== "internal";
   const source = from ?? account;
   return (
@@ -127,6 +130,14 @@ export function RequestDetail({ request, canDecide }: { request: BankRequest; ca
           rows={[
             [t("method"), elsewhere ? methods(transferKind) : null],
             [t("fee"), elsewhere && request.fee ? <Money value={request.fee} /> : null],
+            ...(application ? applicationRows(application) : []),
+            [loanText("note"), application?.note],
+            [loanText("loan"), loan ? (
+              <Link href={loanHref(loan)} className="text-primary underline underline-offset-4 max-md:inline-flex max-md:min-h-11 max-md:items-center">
+                {loanText("paidOf", { paid: loan.paid, months: loan.months })}
+              </Link>
+            ) : null],
+            [loanText("daysLate"), loan && loan.daysLate > 0 ? loanText("late", { days: loan.daysLate }) : null],
             [t("note"), request.note],
             [t(request.kind === "reversal" ? "reversalReason" : "requestReason"), data.reason],
             [

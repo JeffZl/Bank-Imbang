@@ -258,7 +258,7 @@ export function ReasonForm({
 /** Two or three views of one page. The first has no parameter in its address. */
 export function Tabs({ label, tabs, current }: { label: string; tabs: { href: string; name: string }[]; current: string }) {
   return (
-    <nav aria-label={label} className="flex gap-2 border-b">
+    <nav aria-label={label} className="flex flex-wrap gap-x-2 border-b">
       {tabs.map(({ href, name }) => (
         <Link
           key={href}

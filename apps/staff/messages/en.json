@@ -55,7 +55,12 @@
     "stuck": "No answer",
     "accepted": "Accepted",
     "blocked": "Blocked",
-    "closing": "Closing"
+    "closing": "Closing",
+    "review": "To review",
+    "cancelled": "Cancelled",
+    "running": "Running",
+    "paid": "Paid off",
+    "written_off": "Written off"
   },
   "States": {
     "loading": "Loading",
@@ -246,7 +251,17 @@
     "not_dormant": "This account is not dormant.",
     "no_activity": "No customer activity for 180 days.",
     "customer_returned": "The customer came by to use the account again.",
-    "is_deposit": "This account is a time deposit. Only the customer can withdraw it, in the app."
+    "is_deposit": "This account is a time deposit. Only the customer can withdraw it, in the app.",
+    "loan_overdue": "This customer is late on another loan.",
+    "too_many_loans": "This customer already has the most loans allowed.",
+    "application_not_found": "Application not found.",
+    "ratio_too_high": "All installments together are above the allowed share of income.",
+    "invalid_term": "This term is not available.",
+    "invalid_income": "This income is not valid.",
+    "loan_not_found": "Loan not found.",
+    "loan_ended": "This loan has ended.",
+    "not_late_enough": "This loan is not late enough yet.",
+    "pays_loan": "This account pays a running loan. The loan has to be paid off first."
   },
   "People": {
     "system": "System"
@@ -279,7 +294,11 @@
     "interest_tax": "Tax on interest",
     "account_fee": "Monthly fee",
     "deposit_in": "Time deposit opened",
-    "deposit_out": "Time deposit paid out"
+    "deposit_out": "Time deposit paid out",
+    "loan_payout": "Loan payout",
+    "loan_payment": "Loan installment",
+    "loan_interest": "Daily loan interest",
+    "loan_write_off": "Loan write-off"
   },
   "Gl": {
     "vault_cash": "Vault cash",
@@ -302,7 +321,8 @@
     "interest_paid": "Interest paid to customers",
     "cash_shortages": "Cash shortages",
     "loan_losses": "Loan losses",
-    "deposit_penalties": "Deposit penalty income"
+    "deposit_penalties": "Deposit penalty income",
+    "late_fees": "Late fee income"
   },
   "Requests": {
     "transfer": "Transfer between accounts",
@@ -363,7 +383,11 @@
     "method": "Method",
     "fee": "Fee",
     "transfer_out": "Transfer to another bank",
-    "whyHighValue": "Large value transfers always need approval."
+    "whyHighValue": "Large value transfers always need approval.",
+    "loan_payout": "Loan payout",
+    "loan_write_off": "Loan write-off",
+    "whyPayout": "Every loan needs approval. Once approved, the money is in the customer's account at once.",
+    "whyWriteOff": "The bank books this as a loss. The customer still owes it."
   },
   "Journal": {
     "title": "Journal slip",
@@ -411,8 +435,6 @@
     "register": "Register a customer",
     "frozen": "Frozen accounts",
     "noFrozen": "No accounts are frozen.",
-    "nothingTitle": "No work is waiting",
-    "nothingBody": "Pages for the {role} role come in a later version. Try another role for now.",
     "openCases": "{count, plural, one {# case is waiting} other {# cases are waiting}}",
     "noCases": "No cases are waiting",
     "noCasesBody": "New alerts appear here by themselves.",
@@ -422,7 +444,12 @@
     "waitingForBatch": "{count, plural, one {# transfer waits for the clearing batch} other {# transfers wait for the clearing batch}}",
     "openClearing": "Open clearing",
     "schedulesDue": "{count, plural, one {# scheduled transfer today} other {# scheduled transfers today}}",
-    "openOperations": "Open operations"
+    "openOperations": "Open operations",
+    "applications": "{count, plural, one {# application to review} other {# applications to review}}",
+    "noApplications": "No applications to review",
+    "noApplicationsBody": "New applications appear here by themselves.",
+    "overdueLoans": "{count, plural, one {# loan is late} other {# loans are late}}",
+    "openLoans": "See loans"
   },
   "Counter": {
     "intro": "Enter moves through every step, so you do not need a mouse.",
@@ -603,7 +630,13 @@
     "depositAmount": "Deposit amount",
     "deposit_payout": "Pays out to the account",
     "deposit_renew_principal": "Renews, interest to the account",
-    "deposit_renew_all": "Renews together with the interest"
+    "deposit_renew_all": "Renews together with the interest",
+    "event_loan_applied": "Applied for a loan",
+    "event_loan_cancelled": "Cancelled a loan application",
+    "event_loan_rejected": "Loan application rejected",
+    "event_loan_paid_out": "Loan paid out",
+    "event_loan_finished": "Loan paid off",
+    "event_loan_written_off": "Loan written off"
   },
   "Ledger": {
     "trialBalance": "Trial balance",
@@ -716,7 +749,7 @@
     "tapResult": "{count, plural, one {# journal was created} other {# journals were created}}",
     "openJournal": "See the journal",
     "booksTitle": "Check the books",
-    "booksBody": "Nine checks count everything again from the journals. Both sides must be equal.",
+    "booksBody": "Ten checks count everything again from the journals. Both sides must be equal.",
     "booksStart": "Check the books",
     "booksRunning": "Checking",
     "booksRight": "Everything agrees. {journals} journals checked at {time}.",
@@ -759,7 +792,11 @@
     "check_closed_days_match": "Closed days have not changed",
     "means_closed_days_match": "The totals saved when a day closed still equal its journals.",
     "left_closed_days_match": "Saved totals",
-    "right_closed_days_match": "From the journals"
+    "right_closed_days_match": "From the journals",
+    "check_loans_explained": "Loans are explained",
+    "means_loans_explained": "Loans and their interest in the ledger equal what is left of every loan.",
+    "left_loans_explained": "In the ledger",
+    "right_loans_explained": "All loans added up"
   },
   "Audit": {
     "intro": "Every action is recorded and cannot be changed or deleted.",
@@ -847,6 +884,14 @@
       "day": {
         "closing": "Closing the day started",
         "closed": "Day closed"
+      },
+      "loan": {
+        "applied": "Loan applied for",
+        "cancelled": "Application cancelled",
+        "rejected": "Application rejected",
+        "paid_out": "Loan paid out",
+        "finished": "Loan paid off",
+        "written_off": "Loan written off"
       }
     },
     "field_status": "Status",
@@ -866,7 +911,9 @@
     "field_daily": "Per day",
     "limitOff": "Turned off",
     "kind_day": "Closing the day",
-    "field_until": "Up to"
+    "field_until": "Up to",
+    "kind_loan": "Loans",
+    "field_months": "Months"
   },
   "AuditWords": {
     "pending": "Waiting",
@@ -908,7 +955,11 @@
     "account_fee": "monthly fee",
     "deposit": "time deposit",
     "deposit_in": "time deposit opened",
-    "deposit_out": "time deposit paid out"
+    "deposit_out": "time deposit paid out",
+    "loan_payout": "loan payout",
+    "loan_payment": "loan installment",
+    "loan_interest": "daily loan interest",
+    "loan_write_off": "loan write-off"
   },
   "Transfers": {
     "instant": "Instant",
@@ -994,7 +1045,7 @@
     "until": "Going on to {date}",
     "step_requests": "Waiting requests expire",
     "step_clearing": "Send the clearing batch",
-    "step_payments": "Run scheduled transfers and deposits",
+    "step_payments": "Pay out deposits, collect installments, run scheduled transfers",
     "step_interest": "Add the day's interest",
     "step_month_end": "End of month: interest, tax, fees",
     "step_dormant": "Mark dormant accounts",
@@ -1017,7 +1068,9 @@
     "interest": "Interest paid",
     "tax": "Tax taken",
     "fees": "Monthly fees",
-    "result_deposits": "Deposits: {matured} paid out, {renewed} renewed, {waiting} waiting"
+    "result_deposits": "Deposits: {matured} paid out, {renewed} renewed, {waiting} waiting",
+    "result_loans": "Installments: {paid} paid, {missed} missed",
+    "result_loanInterest": "Loan interest"
   },
   "Reports": {
     "closedDay": "Closed day",
@@ -1045,7 +1098,100 @@
     "totalIncome": "Total income",
     "totalExpense": "Total expenses",
     "profit": "Profit (loss)",
-    "lossNote": "This bank makes a loss, because it pays interest on deposits and does not yet earn any from loans.",
+    "lossNote": "This bank makes a loss: interest on deposits and other costs are higher than interest on loans and other income.",
     "profitNote": "Income is higher than expenses in this period."
+  },
+  "Loans": {
+    "title": "Loans",
+    "loan": "Loan",
+    "application": "Loan application",
+    "intro": "A loan officer reviews, a supervisor decides. The incomes here are invented.",
+    "tab_applications": "Applications",
+    "tab_decided": "Decided",
+    "tab_running": "Running",
+    "tab_overdue": "Late",
+    "tab_ended": "Ended",
+    "empty_applications": "No applications are waiting",
+    "empty_decided": "Nothing has been decided yet",
+    "empty_running": "No running loans",
+    "empty_overdue": "No loan is late",
+    "empty_ended": "No loan has ended yet",
+    "emptyApplications": "Applications from the customer app appear here by themselves.",
+    "emptyLoans": "Loans appear here after a supervisor approves them.",
+    "chooseOne": "Choose one to see its details.",
+    "backToList": "Back to the list",
+    "months": "{months} months",
+    "paidOf": "{paid} of {months} installments paid",
+    "nextOn": "Next on {date}",
+    "late": "{days, plural, one {# day late} other {# days late}}",
+    "daysLate": "Days late",
+    "count": "Loans",
+    "principalLeft": "Principal left",
+    "level_0": "On time",
+    "level_1": "1-30 days",
+    "level_2": "31-60 days",
+    "level_3": "61-90 days",
+    "level_4": "Over 90 days",
+    "purpose": "Purpose",
+    "purpose_home": "Home",
+    "purpose_vehicle": "Vehicle",
+    "purpose_education": "Education",
+    "purpose_business": "Business",
+    "purpose_other": "Other",
+    "term": "Term",
+    "termRate": "{months} months, {rate} a year",
+    "installment": "Monthly installment",
+    "interestTotal": "Total interest",
+    "income": "Monthly income",
+    "otherDebts": "Installments elsewhere",
+    "loanDebts": "Installments at Bank Imbang",
+    "ratio": "Share of income",
+    "ratioValue": "{ratio}, at most {max}",
+    "appliedOn": "Applied on",
+    "reviewedBy": "Reviewed by",
+    "reviewedAt": "Reviewed at",
+    "note": "Officer's note",
+    "returned": "Came back from approval. {reason}",
+    "accounts": "Accounts",
+    "otherLoans": "Other loans",
+    "noOtherLoans": "None.",
+    "openRequest": "See the approval request",
+    "openLoan": "See the loan",
+    "openApplication": "See the application",
+    "openPayout": "See the payout slip",
+    "waitingForOfficer": "Waiting for a loan officer.",
+    "nothingToDo": "This application is finished.",
+    "reviewNote": "Note for the supervisor",
+    "reviewHint": "Optional. The customer does not see it.",
+    "sendToSupervisor": "Send to a supervisor",
+    "reject": "Reject",
+    "rejectNow": "Reject the application",
+    "rejectReason": "Reason for rejection",
+    "rejectHint": "Only staff see this. The customer does not.",
+    "back": "Back",
+    "stopped": "More than {days} days late, so new interest is no longer counted as income.",
+    "amount": "Loan amount",
+    "paid": "Paid",
+    "payoff": "Paying off today",
+    "inBooks": "Value in the books",
+    "writtenOff": "Written off",
+    "account": "Paid from account",
+    "startedOn": "Paid out on",
+    "endedOn": "Ended on",
+    "payments": "Payments",
+    "paidOff": "Paid off",
+    "number": "Installment {number}",
+    "schedule": "Installment schedule",
+    "principal": "Principal",
+    "interest": "Interest",
+    "lateFee": "Late fee",
+    "row_paid": "Paid",
+    "row_settled": "Settled",
+    "row_late": "Late",
+    "row_next": "Next",
+    "writeOff": "Write off",
+    "writeOffReason": "Reason for writing it off",
+    "writeOffHint": "A supervisor decides. The bank books a loss, and the customer still owes it.",
+    "writeOffNow": "Request the write-off"
   }
 }

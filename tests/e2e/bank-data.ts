@@ -16,6 +16,9 @@ const pageOf: Record<string, string> = {
   journal: "journal",
   fraud_cases: "fraud",
   clearing: "clearing",
+  loan_book: "loans",
+  loan_application: "loans",
+  loan: "loans",
   scheduled_payments: "operations",
   day_closing: "operations",
   audit_log: "audit",
@@ -72,6 +75,28 @@ const row = (id: number, kind: Bank.JournalKind, over: Partial<Bank.JournalRow> 
 });
 const rows = [row(1, "transfer"), row(2, "cash_deposit", { status: "reversed" }), row(3, "vault_transfer", { party: null })];
 
+const loanOfficer: Bank.PersonRef = { kind: "staff", id: 5, name: "Kartika Notonegoro", role: "loan_officer" };
+const loanPlan = { amount: 200_000_000, months: 36, rate: 12, installment: 6_642_862, last: 6_642_850, interest: 39_143_020, total: 239_143_020, firstDue: "2026-02-15" };
+export const application = (id: number, over: Partial<Bank.Application> = {}): Bank.Application => ({
+  id, status: "review", amount: 200_000_000, months: 36, purpose: "education", appliedOn: "2026-01-15", appliedAt: at, income: 40_000_000,
+  note: null, returned: null, reviewedBy: null, reviewedAt: null, account: account(1, long), plan: loanPlan,
+  quote: { code: "ok", ...loanPlan, income: 40_000_000, otherDebts: 5_000_000, loanDebts: 1_066_185, ratio: 31.8, maxRatio: 35, fits: true }, loanId: null, ...over,
+});
+const owed = { number: 2, principal: 159_555_647, interest: 1_105_381, lateFee: 50_000, total: 160_711_028, mayPay: true, dueOn: "2025-12-06" };
+export const loan = (id: number, over: Partial<Bank.LoanRow> = {}): Bank.LoanRow => ({
+  id, status: "running", amount: 200_000_000, months: 36, rate: 12, installment: 6_642_862, startedOn: "2025-10-06", endedOn: null, writtenOff: null,
+  account: "1086548931", accountId: 1, accountStatus: "active", paid: 1, principalLeft: 195_357_138, daysLate: 0, next: owed,
+  customer: { id: 1, name: long }, ...over,
+});
+export const loanDetail = (id: number, over: Partial<Bank.LoanDetail> = {}): Bank.LoanDetail => ({
+  ...loan(id, { daysLate: 95 }), payoff: owed, applicationId: 3, payoutJournal: 1, stopDays: 90, inBooks: 196_462_519, request: null, canWriteOff: false,
+  schedule: (["paid", "late", "next", "open"] as const).map((status, i) => ({
+    number: i + 1, dueOn: "2025-12-06", principal: 159_555_647, interest: 1_105_381, lateFee: i === 1 ? 50_000 : 0, total: 160_661_028,
+    balance: 1, paidOn: i ? null : "2025-11-06", settled: i ? null : false, status,
+  })),
+  payments: [{ id: 1, journalId: 1, reference: "LPY-20260115-000481", kind: "installment", number: 1, total: 160_661_028, paidOn: "2025-11-06" }], ...over,
+});
+
 export const requests = [
   request(1),
   request(2, {
@@ -118,6 +143,14 @@ export const requests = [
     to: null,
     data: { reason: "Salah rekening tujuan" },
     target: { id: 1, reference: "TRF-20260115-000481", kind: "transfer" },
+  }),
+  request(11, {
+    kind: "loan_payout", amount: 200_000_000, requestedBy: loanOfficer, from: null, to: null, note: null, account: account(1, long),
+    data: {}, application: application(2, { status: "waiting", note: "Penghasilan sudah diperiksa lewat telepon", reviewedBy: loanOfficer, reviewedAt: at }),
+  }),
+  request(12, {
+    kind: "loan_write_off", amount: 196_462_519, requestedBy: loanOfficer, from: null, to: null, note: null, account: account(1, long),
+    data: { reason: "Tidak dapat dihubungi sejak Oktober" }, loan: loan(1, { daysLate: 95 }),
   }),
 ];
 const decided = [
@@ -269,8 +302,8 @@ export const dayClosing = (rest: Partial<Bank.DayClosing> = {}): Bank.DayClosing
     steps: {
       requests: { status: "done", result: { expired: 2 } },
       clearing: { status: "done", result: { items: 12, amount: 11_250_000_000 } },
-      payments: { status: "done", result: { done: 14, failed: 2, deposits: { matured: 3, renewed: 12, waiting: 1 } } },
-      interest: { status: "done", result: { accounts: 1_284, amount: 113_425_600 } },
+      payments: { status: "done", result: { done: 14, failed: 2, deposits: { matured: 3, renewed: 12, waiting: 1 }, loans: { paid: 214, missed: 12 } } },
+      interest: { status: "done", result: { accounts: 1_284, amount: 113_425_600, loans: 98_630_136 } },
       month_end: { status: "done", result: { interest: 3_402_768_000, tax: 680_553_600, fees: 12_840_000, feesWaived: 3, rounding: -640 } },
       dormant: { status: "done", result: { accounts: 0 } },
       books: { status: "failed", result: { reason: "books_do_not_match", checks: ["balances_match_entries", "accounts_match_control"] } },
@@ -300,9 +333,10 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
         at,
         role: roleRef,
         ...(role === "supervisor" ? { waiting: 4, openDrawers: 1 } : {}),
-        ...(["supervisor", "teller", "finance", "customer_service", "fraud_officer"].includes(role) ? { requests: requests.slice(0, 2) } : {}),
+        ...(["supervisor", "teller", "finance", "customer_service", "fraud_officer", "loan_officer"].includes(role) ? { requests: requests.slice(0, 2) } : {}),
         ...(role === "teller" ? { drawer } : {}),
         ...(role === "finance" ? { journalsToday: 27 } : {}),
+        ...(role === "loan_officer" ? { toReview: 2, applications: [application(1), application(5, { purpose: "home" })], overdueLoans: 3 } : {}),
         ...(role === "operations" ? { waitingForBatch: 2, stuck: [clearingItem(1, "stuck")], schedulesDue: 3 } : {}),
         ...(role === "customer_service" ? { newAccounts: [account(1, long)] } : {}),
         ...(role === "fraud_officer" ? { frozen: [account(4, long, "frozen")], openCases: 1, cases: [fraudCase(1)] } : {}),
@@ -354,6 +388,9 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
           number: "5356", expiresOn: "2029-01-15", status: "blocked", blockedBy: "staff", limitEach: 10_000_000, limitDaily: 20_000_000,
           usedToday: 7_250_000, account: "1086548931",
         },
+        loans: [loan(1, { daysLate: 95 }), loan(2, { status: "written_off", endedOn: "2026-01-15" })],
+        canSeeLoans: ["loan_officer", "supervisor", "auditor"].includes(role),
+        application: { id: 1, amount: 200_000_000, months: 36, purpose: "education", appliedOn: "2026-01-15" },
         accounts: (["active", "frozen", "active", "active"] as const).map((status, id) => ({
           id,
           number: "1086548931",
@@ -450,6 +487,24 @@ export function bankAnswers(role: string): Record<string, (args: Record<string, 
     review_count: () => ok({ expected: 492_415_000, counted: 100_000, difference: -492_315_000 }),
     fraud_cases: ({ p_open }) =>
       ok({ items: p_open ? [fraudCase(1)] : decidedCases, next: null, canDecide: role === "fraud_officer", rules: numbers, frozen: [account(4, long, "frozen")] }),
+    loan_book: ({ p_view }) =>
+      ok<Bank.LoanBook>({
+        at, toReview: 2, next: null,
+        levels: ([0, 1, 2, 3, 4] as const).map((level) => ({ level, loans: 1_284, principal: 195_357_138_000 })),
+        ...(p_view === "applications"
+          ? { applications: [application(1), application(2, { status: "waiting" })] }
+          : p_view === "decided"
+            ? { applications: [application(3, { status: "approved", quote: null, loanId: 1 }), application(4, { status: "rejected", quote: null })] }
+            : p_view === "ended"
+              ? { loans: [loan(3, { status: "paid", next: null }), loan(4, { status: "written_off", next: null })] }
+              : { loans: [loan(1, { daysLate: 95 }), loan(2)] }),
+      }),
+    loan_application: ({ p_id }) =>
+      ok<Bank.ApplicationDetail>({
+        ...application(Number(p_id), p_id === 1 ? { returned: "insufficient_funds" } : { status: "rejected", quote: null, reviewedBy: officer, reviewedAt: at, note: "Penghasilan tidak cukup" }),
+        canReview: role === "loan_officer" && p_id === 1, requestId: null, accounts: [account(1, long), account(4, long, "frozen")], loans: [loan(1)],
+      }),
+    loan: ({ p_id }) => ok(loanDetail(Number(p_id), { canWriteOff: role === "loan_officer" })),
     clearing: () => ok({ ...clearing, canAct: role === "operations" }),
     scheduled_payments: () => ok({ ...schedules, canAct: role === "operations" }),
     day_closing: () => ok({ ...dayClosing(), canAct: role === "operations" }),

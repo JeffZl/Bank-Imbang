@@ -8,17 +8,18 @@ A core banking simulator: a mobile app for customers and a website for bank staf
 
 ## Status
 
-Phases 1 to 7 of 9 are built. Loans and a few extras are left. It is not online yet, so for now you run it yourself (see [Run it](#run-it)).
+Phases 1 to 8 of 9 are built. A few extras are left, such as fingerprint unlock and an iPhone build. It is not online yet, so for now you run it yourself (see [Run it](#run-it)).
 
 - **Ledger:** double-entry journals, balances, holds, reversals, and book checks, all inside Postgres.
 - **Sandboxes:** each visitor gets a private copy of a bank with 30 customers and 90 days of activity, deleted after 24 hours.
 - **Customer app** (web and Android): balances, activity, transfers with a PIN, receipts, live notifications, connected devices, and opening an account for an invented person.
 - **Everyday payments:** QR codes, bills, phone credit, scheduled transfers, savings goals, a virtual debit card, and a daily limit customers choose themselves.
 - **Time deposits:** 1 to 12 months at a fixed rate, paid out or renewed at maturity, with a penalty for leaving early.
+- **Loans:** calculate, apply, review, approval, installments, late fees, paying off early, and writing off.
 - **Statements:** a PDF for each month that is over, in Indonesian, English, or Chinese.
 - **Other banks:** transfers in three ways, a simulator that answers with success, delay, rejection, or silence, and a page that explains every rupiah in clearing.
 - **End of day:** the bank has its own date. Closing it adds interest, pays and taxes it at the end of a month, takes fees, and checks the books.
-- **Staff website:** customers, counter, cash drawers and vault, live approvals, fraud cases, journals, trial balance, balance sheet, profit and loss, and the audit log. Each role sees its own work, and the database refuses everything else.
+- **Staff website:** customers, counter, cash drawers and vault, live approvals, loans, fraud cases, journals, trial balance, balance sheet, profit and loss, and the audit log. Each role sees its own work, and the database refuses everything else.
 - **Proof page:** 1,000 real transfers at once, five taps on one button, and a check of the whole books.
 
 ## The Rp50 million story
@@ -62,8 +63,8 @@ Every movement of money is one journal whose debits equal its credits. Customer 
 | Budi sends Rp1.000.000 to another bank, fee Rp2.500 | Budi's savings 1.002.500 | Outgoing clearing 1.000.000, fee income 2.500 |
 | The other bank accepts | Outgoing clearing 1.000.000 | Central bank account 1.000.000 |
 | Or it refuses | Outgoing clearing 1.000.000, fee income 2.500 | Budi's savings 1.002.500 |
-| A day's interest for all customers | Interest expense 68.020 | Interest payable 68.020 |
-| Budi's interest for the month, less 20% tax | Interest payable 207.975, Budi's savings 41.595 | Budi's savings 207.975, tax payable 41.595 |
+| A day's interest for all customers | Interest expense 68.016 | Interest payable 68.016 |
+| Budi's interest for the month, less 20% tax | Interest payable 211.053, Budi's savings 42.210 | Budi's savings 211.053, tax payable 42.210 |
 
 - One function, `core.post_journal`, is the only way to move money. It locks the accounts in ID order, checks status, balance, and limits after locking, then writes the journal and the balances in one transaction.
 - The database refuses a journal that does not balance. A trigger checks it when the transaction commits.
@@ -103,11 +104,11 @@ The bank has a business date that is separate from the clock. Operations closes 
 
 1. Undecided requests expire, and their holds are released. All cash drawers must be closed first.
 2. The clearing batch goes to the other banks.
-3. Scheduled transfers run, and deposits that mature are paid out or renewed.
-4. Each account earns a day of interest: balance x yearly rate / 365.
+3. Deposits that mature are paid out or renewed, loan installments are collected, and scheduled transfers run, in that order.
+4. Each account earns a day of interest: balance x yearly rate / 365. Loans earn the bank theirs.
 5. On the last day of a month, interest is paid, tax is taken from it, and monthly fees are charged.
 6. Accounts without customer activity for 180 days become dormant.
-7. All nine book checks run. If one fails, the date does not change.
+7. All ten book checks run. If one fails, the date does not change.
 8. The day's totals are saved, and the next day opens.
 
 - **Each step is done exactly once.** What a step did and the record that it is done are saved in one transaction. After a crash, or when the page is closed, the closing goes on where it stopped.
@@ -122,10 +123,25 @@ A deposit is an account of its own, from Rp8 million for 1, 3, 6, or 12 months. 
 - **By hand:** Rp36.500.000 at 3% earns Rp3.000 a day. After 28 days that is Rp84.000, less 20% tax of Rp16.800.
 - **Leaving early** loses the interest and costs 0.5% of the amount, which is income for the bank. The customer agrees to an exact total. If it changed in the meantime, nothing happens.
 
+## Loans
+
+From Rp5 million to Rp200 million for 6, 12, 24, or 36 months, at 12% a year on what is still owed. Customers see every installment before they apply, and they pick an invented income from a list.
+
+- **By hand:** Rp12.000.000 over 12 months is Rp1.066.185 a month. The first installment is Rp120.000 interest and Rp946.185 principal. The last one is Rp1.066.187, because it absorbs the rounding.
+- **Two people decide.** A loan officer checks the income, the debts, and the rule that all installments together stay within 35% of income. A supervisor approves, every rule is asked again, and the money arrives at once.
+- **Installments** are taken when the day closes, whole or not at all, and tried again every day. Customers can also pay the next one early, or pay off everything with only the interest up to that day.
+- **Late:** after 3 days an installment costs Rp50.000 once. After 90 days the loan no longer counts as earning anything, and it can be written off as a loss. The customer still owes it.
+
+| Event | Debit | Credit |
+|---|---|---|
+| The loan is paid out | Customer loans 12.000.000 | Budi's savings 12.000.000 |
+| The interest of the first month, a part each day | Interest receivable 120.000 | Loan interest income 120.000 |
+| The first installment | Budi's savings 1.066.185 | Customer loans 946.185, interest receivable 120.000 |
+
 ## Reports and statements
 
 - **Balance sheet and profit and loss,** for any closed day. They use the totals saved when that day closed, so they never change afterwards. Assets on one side meet liabilities and equity on the other.
-- **The demo bank makes a loss.** It pays interest on deposits and has no loans yet that earn any.
+- **The demo bank makes a loss.** It has only two loans, and pays more interest on deposits than they earn.
 - **Monthly statements** list every entry with the balance after it. The server calculates all amounts. The app makes the PDF on the device and embeds only the characters it uses. Every page says SIMULASI.
 
 ## See the proof
@@ -136,7 +152,7 @@ The proof page runs in the visitor's own bank, in front of them:
 
 - **1,000 transfers at once:** the browser sends real requests between 20 test accounts, 50 at a time. The server decides what each number from 1 to 1,000 is, so asking again after a lost answer cannot send one twice.
 - **Tap 5 times:** the same transfer is sent five times at the same moment. One journal is created.
-- **Check the books:** nine checks count everything again from the journals and show both sides.
+- **Check the books:** ten checks count everything again from the journals and show both sides.
 
 ## Fraud rules
 
@@ -196,9 +212,9 @@ Results on 28 December 2026, against a small Supabase project in Ireland, tested
 | Check | Result |
 |---|---|
 | Shared unit tests | 77 passed |
-| Customer app tests | 934 passed |
-| Browser tests for the staff website | 99 passed |
-| Database tests | 137 passed |
+| Customer app tests | 1,105 passed |
+| Browser tests for the staff website | 103 passed |
+| Database tests | 148 passed, one of them on a second run after the busy server timed out |
 | 1,000 transfers from one browser, 50 at a time | 838 posted, 162 refused for low balance, 8.9 seconds, customers' total unchanged |
 | The same transfer sent five times at once | 1 journal |
 | A simulated year of 365 closed days with random transfers | books balance, and every interest payment equals a second calculation from the entries |
@@ -207,7 +223,7 @@ Results on 28 December 2026, against a small Supabase project in Ireland, tested
 
 The limits of this small server: a new sandbox takes about 1.5 to 3 seconds. Five visitors who start at the same moment wait up to 14 seconds, and a start that passes 8 seconds can fail and has to be repeated. During the 1,000 transfers, another sandbox kept working, typically answering in 0.6 seconds and in 3 seconds at worst.
 
-What the tests cover most: a closing stopped at every step and continued, which must end like one that never stopped, a year with every kind of time deposit, reports compared with the journal lines across New Year, transfers that race against a closing, thousands of random operations, transfers to other banks, bills, goals, and card purchases included, followed by every book check, two transfers that together exceed the balance, opposite transfers at the same time, one key sent in parallel, each fraud rule just below, at, and above its number, and every database function tried by all eight roles, a customer, and someone who is nobody. A new function that is missing from that list fails the test.
+What the tests cover most: a closing stopped at every step and continued, which must end like one that never stopped, a year with every kind of time deposit, a year of loans with missed and early payments, 4,003 loan schedules against a second calculation, reports compared with the journal lines across New Year, transfers that race against a closing, thousands of random operations, transfers to other banks, bills, goals, and card purchases included, followed by every book check, two transfers that together exceed the balance, opposite transfers at the same time, one key sent in parallel, each fraud rule just below, at, and above its number, and every database function tried by all eight roles, a customer, and someone who is nobody. A new function that is missing from that list fails the test.
 
 Still open: the lost connection test on a real phone has not been repeated since the staff website, the fraud rules, and payments were added, scanning a code with a phone's camera is untested (in Chrome it works with a simulated camera), and the Chinese banking terms need a check by a fluent reader.
 

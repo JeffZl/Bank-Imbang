@@ -47,6 +47,7 @@ export function useRequestText() {
       why: t(
         kind === "reversal" ? "whyReversal" : kind === "vault_transfer" ? "whyVault" : kind === "drawer_close" ? "whyDrawer"
           : kind === "unfreeze" ? "whyUnfreeze" : kind === "close_account" ? "whyClosing"
+          : kind === "loan_payout" ? "whyPayout" : kind === "loan_write_off" ? "whyWriteOff"
           : request.transferKind === "high_value" ? "whyHighValue" : "whyAmount",
       ),
     };

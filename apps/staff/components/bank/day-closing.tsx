@@ -216,23 +216,25 @@ function StepOutcome({ step, result: r }: { step: ClosingStep; result: StepResul
       ) : (
         t("result_nothing")
       );
-    case "payments":
-      return (
-        <>
-          {r.done || r.failed || !r.deposits || r.deposits.matured + r.deposits.renewed + r.deposits.waiting === 0
-            ? r.done || r.failed
-              ? t("result_payments", { done: r.done ?? 0, failed: r.failed ?? 0 })
-              : t("result_nothing")
-            : null}
-          {r.deposits && r.deposits.matured + r.deposits.renewed + r.deposits.waiting > 0 ? (
-            <span className="block">{t("result_deposits", r.deposits)}</span>
-          ) : null}
-        </>
-      );
+    case "payments": {
+      const loans = typeof r.loans === "object" ? r.loans : { paid: 0, missed: 0 };
+      const deposits = r.deposits ?? { matured: 0, renewed: 0, waiting: 0 };
+      const lines = [
+        r.done || r.failed ? t("result_payments", { done: r.done ?? 0, failed: r.failed ?? 0 }) : null,
+        deposits.matured + deposits.renewed + deposits.waiting > 0 ? t("result_deposits", deposits) : null,
+        loans.paid + loans.missed > 0 ? t("result_loans", loans) : null,
+      ].filter((line) => line !== null);
+      return lines.length === 0 ? t("result_nothing") : lines.map((line) => <span key={line} className="block">{line}</span>);
+    }
     case "interest":
       return (
         <>
           <Money value={r.amount ?? 0} />, {t("result_accounts", { count: r.accounts ?? 0 })}
+          {typeof r.loans === "number" && r.loans > 0 ? (
+            <span className="block">
+              {t("result_loanInterest")} <Money value={r.loans} />
+            </span>
+          ) : null}
         </>
       );
     case "month_end":

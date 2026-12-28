@@ -53,6 +53,8 @@ declare
   v_teller bigint;
   v_supervisor bigint;
   v_fraud text;
+  v_officer bigint;
+  v_late bigint;    -- pays a loan from an account that is almost empty
   v_cash bigint;
   v_notes jsonb;
   v_n int := 0;
@@ -80,6 +82,7 @@ begin
   select id into v_teller from core.staff where bank_id = v_bank and role = 'teller';
   select id into v_supervisor from core.staff where bank_id = v_bank and role = 'supervisor';
   select 'staff:' || id into v_operations from core.staff where bank_id = v_bank and role = 'operations';
+  select id into v_officer from core.staff where bank_id = v_bank and role = 'loan_officer';
   select 'staff:' || id into v_fraud from core.staff where bank_id = v_bank and role = 'fraud_officer';
 
   for i in 1 .. cardinality(c_names) loop
@@ -101,6 +104,13 @@ begin
   set local role bank_api;
   perform core.add_companies();
   reset role;
+  -- Takes no part in the everyday activity below, so nothing refills the account.
+  insert into core.customers (bank_id, cif, full_name, national_id, birth_date)
+  values (v_bank, 'CIF000099', 'Slamet Riyanto', '0012840517003144', date '1984-05-17')
+  returning id into v_customer;
+  set local role bank_api;
+  v_late := core.open_account(v_customer, 'savings');
+  reset role;
   select array_agg(a.number order by x.position) into v_numbers
   from unnest(v_accounts) with ordinality as x (id, position)
   join core.accounts as a on a.bank_id = v_bank and a.id = x.id;
@@ -117,7 +127,7 @@ begin
   assert v_result ->> 'status' = 'approved', v_result::text;
   for i in 1 .. cardinality(v_accounts) loop
     v_amount := case v_accounts[i]
-      when v_main[1] then 128000000 when v_main[2] then 24500000 when v_main[c_near_limit] then 148000000
+      when v_main[1] then 108000000 when v_main[2] then 24500000 when v_main[c_near_limit] then 148000000
       when v_main[c_waiting] then 85000000
       else (30 + floor(random() * 300)::bigint) * 100000 end;
     v_result := core.counter_cash('template:first-deposit:' || i, 'cash_deposit', v_accounts[i], v_amount,
@@ -191,6 +201,22 @@ begin
           where bank_id = v_bank and id = v_main[v_from]), v_main[v_from], (array[10000000, 8000000])[v_from],
         (array[3, 1])[v_from], (array['payout', 'renew_all'])[v_from], v_at);
       assert v_result ->> 'code' = 'ok', v_result::text;
+    end if;
+    -- Budi's loan has its third installment a few days from now. The other one
+    -- was spent at once, so its installments are late.
+    if d in (1, 18) then
+      v_account := case d when 1 then v_main[1] else v_late end;
+      v_result := core.apply_for_loan('template:loan:' || d, (select customer_id from core.accounts
+          where bank_id = v_bank and id = v_account), v_account, (array[24000000, 15000000])[1 + d / 18], 12,
+        (array['business', 'vehicle'])[1 + d / 18], (array[12000000, 8000000])[1 + d / 18], 500000, v_at + interval '2 minutes');
+      v_result := core.review_application((v_result ->> 'applicationId')::bigint, true, 'Penghasilan cukup, tidak ada tunggakan',
+        v_officer, v_at + interval '12 minutes');
+      v_result := core.decide_request((v_result ->> 'requestId')::bigint, true, null, v_supervisor, v_at + interval '20 minutes');
+      assert v_result ->> 'status' = 'approved', v_result::text;
+      if d = 18 then
+        v_result := core.counter_cash('template:spent', 'cash_withdrawal', v_late, 14800000, v_teller, v_at + interval '25 minutes');
+        assert v_result ->> 'code' = 'ok', v_result::text;
+      end if;
     end if;
     -- Now and then, money goes to other banks or comes from them.
     v_n := v_n + 1;
@@ -298,9 +324,15 @@ begin
     1750000, 'Kontrakan', 'customer:' || (select customer_id from core.accounts
       where bank_id = v_bank and id = v_main[c_stuck + 1]), v_at + interval '58 minutes');
   assert v_result ->> 'code' = 'ok', v_result::text;
+  -- One application that waits for the loan officer.
+  v_result := core.apply_for_loan('template:application', (select customer_id from core.accounts where bank_id = v_bank and id = v_main[8]),
+    v_main[8], 36000000, 24, 'home', 8000000, 1000000, v_at + interval '50 minutes');
+  assert v_result ->> 'code' = 'ok', v_result::text;
+  assert (select count(*) from core.loans as l where l.bank_id = v_bank and core.days_late(l.id) between 31 and 60) = 1,
+    'the template needs one overdue loan';
   assert (select count(*) = 1 and bool_and(l.rule = 'near_limit' and cardinality(l.transfers) = 3)
     from core.fraud_alerts as l where l.bank_id = v_bank), 'the template needs exactly one fraud alert';
-  assert (select bool_and(ok) and count(*) = 9 from core.check_books()), 'the template books do not balance';
+  assert (select bool_and(ok) and count(*) = 10 from core.check_books()), 'the template books do not balance';
   reset role;
 
   -- What the two playable people see in the app. The demo PIN is shown on screen.

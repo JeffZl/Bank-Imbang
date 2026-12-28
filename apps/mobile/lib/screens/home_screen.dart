@@ -18,6 +18,7 @@ import '../widgets/states.dart';
 import '../widgets/status_label.dart';
 import '../widgets/transfer_notice.dart';
 import 'deposits_screen.dart';
+import 'loans_screen.dart';
 import 'goals_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -71,6 +72,7 @@ class HomeScreen extends ConsumerWidget {
                             (t.schedules, Icons.event_repeat_outlined, '/schedules'),
                             (t.goals, Icons.savings_outlined, '/goals'),
                             (t.deposits, Icons.lock_clock_outlined, '/deposits'),
+                            (t.loans, Icons.request_quote_outlined, '/loans'),
                           ])
                             OutlinedButton.icon(
                               onPressed: () => context.push(path),
@@ -107,17 +109,25 @@ class HomeScreen extends ConsumerWidget {
                       title: t.deposits,
                       child: DepositList(home.deposits, hidden: hidden),
                     ),
+                  if (home.loans.isNotEmpty)
+                    Section(
+                      title: t.loans,
+                      child: LoanList(home.loans, hidden: hidden),
+                    ),
                   if (home.upcoming.isNotEmpty)
                     Section(
                       title: t.upcoming,
                       child: RowList([
                         for (final item in home.upcoming)
                           TapRow(
-                            title: item['name'] as String,
+                            title: item['name'] as String? ?? t.kindLoanPayment,
                             amount: formatRupiah(item['amount'] as int),
                             details: [formatDate(context, item['date'] as String)],
-                            onTap: () =>
-                                context.push(item['kind'] == 'bill' ? '/bills' : '/schedules'),
+                            onTap: () => context.push(switch (item['kind']) {
+                              'bill' => '/bills',
+                              'loan' => '/loans/${item['id']}',
+                              _ => '/schedules',
+                            }),
                           ),
                       ]),
                     ),

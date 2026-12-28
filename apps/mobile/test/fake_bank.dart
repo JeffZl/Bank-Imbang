@@ -59,6 +59,8 @@ class FakeBank implements BankServer {
     'move_goal',
     'open_deposit',
     'withdraw_deposit',
+    'apply_for_loan',
+    'pay_loan',
   };
 
   /// Null for a customer without a card.
@@ -158,7 +160,9 @@ class FakeBank implements BankServer {
       'accounts': accounts,
       'goals': goals,
       'deposits': deposits,
+      'loans': loans,
       'upcoming': [
+        {'kind': 'loan', 'id': 1, 'name': null, 'amount': 1066185, 'date': '2026-01-17'},
         {
           'kind': 'schedule',
           'id': 1,
@@ -348,6 +352,55 @@ class FakeBank implements BankServer {
     },
     'statement' =>
       args['p_month'] == '2025-11-01' ? {'code': 'statement_not_ready'} : statement(entries: 60),
+    'loans' => {
+      'code': 'ok',
+      'loans': loans,
+      'applications': [
+        if (applied) application,
+        if (hasLoan) {...application, 'id': 2, 'status': 'rejected', 'canCancel': false},
+      ],
+      'accounts': accounts,
+      'minimum': 5000000,
+      'maximum': 200000000,
+      'maxRatio': 35,
+      'lateFee': 50000,
+      'lateDays': 3,
+      'incomes': [3000000, 5000000, 8000000, 12000000, 20000000, 40000000],
+      'debts': [0, 500000, 1000000, 2500000, 5000000],
+      'terms': [
+        for (final months in [6, 12, 24, 36]) {'months': months, 'rate': 12},
+      ],
+    },
+    'simulate_loan' =>
+      (args['p_amount'] as int) < 5000000
+          ? {'code': 'amount_too_small', 'minimum': 5000000}
+          : {'code': 'ok', ..._loanQuote(args), 'schedule': _schedule(0)},
+    'review_loan' =>
+      applied
+          ? {'code': 'already_applied'}
+          : {
+              'code': 'ok',
+              ..._loanQuote(args),
+              'income': args['p_income'],
+              'otherDebts': args['p_debts'],
+              'loanDebts': 0,
+              'ratio': (args['p_income'] as int) < 5000000 ? 35.6 : 8.9,
+              'maxRatio': 35,
+              'fits': (args['p_income'] as int) >= 5000000,
+            },
+    'apply_for_loan' => _once(args, () {
+      applied = true;
+      return {'code': 'ok', 'applicationId': 1};
+    }),
+    'cancel_application' => () {
+      if (args['p_id'] != 1 || !applied) return {'code': 'already_decided'};
+      applied = false;
+      return {'code': 'ok'};
+    }(),
+    'pay_loan' =>
+      loanChanged
+          ? _once(args, () => {'code': 'amount_changed'})
+          : _once(args, () => _payLoan(args)),
     'deposits' => {
       'code': 'ok',
       'deposits': deposits,
@@ -454,6 +507,13 @@ class FakeBank implements BankServer {
           ('interest_paid', null),
           ('deposit_matured', null),
           ('deposit_renewed', null),
+          ('loan_approved', null),
+          ('loan_rejected', null),
+          ('loan_due', null),
+          ('loan_paid', null),
+          ('loan_missed', null),
+          ('loan_late_fee', null),
+          ('loan_finished', null),
         ].indexed)
           {
             'id': 20 + i,
@@ -462,6 +522,13 @@ class FakeBank implements BankServer {
               if (const {'interest_paid', 'deposit_matured'}.contains(kind)) ...{
                 'amount': 165370,
                 'account': '1084880218',
+              },
+              if (kind.startsWith('loan_')) ...{
+                'amount': 24000000,
+                'account': '1084880218',
+                'date': '2026-12-31',
+                'number': 11,
+                'months': 12,
               },
               if (kind == 'deposit_renewed') ...{
                 'amount': 1250000000,
@@ -658,6 +725,131 @@ class FakeBank implements BankServer {
       'countIn': entries ~/ 2,
       'countOut': entries - entries ~/ 2,
       'entries': rows,
+    };
+  }
+
+  /// Rp12 million over 12 months at 12%. The first installment is paid.
+  bool hasLoan = true;
+  bool applied = false;
+  bool loanChanged = false;
+  String loanStatus = 'running';
+  int loanPaid = 1;
+  int daysLate = 0;
+  bool mayPayLoan = true;
+  static const _principals = [946185, 955647, 965203, 974855, 984604, 994450];
+
+  static Json get application => {
+    'id': 1,
+    'status': 'review',
+    'canCancel': true,
+    'amount': 12000000,
+    'months': 12,
+    'purpose': 'education',
+    'appliedOn': '2026-01-15',
+  };
+
+  static Json _loanQuote(Json args) => {
+    'amount': args['p_amount'],
+    'months': args['p_months'],
+    'rate': 12,
+    'installment': 1066185,
+    'last': 1066187,
+    'interest': 794222,
+    'total': (args['p_amount'] as int) + 794222,
+    'firstDue': '2026-02-15',
+  };
+
+  List<Json> _schedule(int paid) => [
+    for (var i = 1; i <= 12; i++)
+      {
+        'number': i,
+        'dueOn': '${i + 1 > 12 ? 2027 : 2026}-${'${i % 12 + 1}'.padLeft(2, '0')}-15',
+        'principal': _principals[(i - 1) % 6],
+        'interest': 1066185 - _principals[(i - 1) % 6],
+        'lateFee': i == paid + 1 && daysLate > 3 ? 50000 : 0,
+        'total': 1066185 + (i == paid + 1 && daysLate > 3 ? 50000 : 0),
+        'balance': 12000000 - 946185 * i,
+        'paidOn': i <= paid || loanStatus == 'paid' ? '2026-01-15' : null,
+        'settled': i > paid && loanStatus == 'paid',
+        'status': i <= paid || loanStatus == 'paid'
+            ? 'paid'
+            : i > paid + 1
+            ? 'open'
+            : daysLate > 0
+            ? 'late'
+            : 'next',
+      },
+  ];
+
+  Json _owed(int principal, int interest) {
+    final fee = daysLate > 3 ? 50000 : 0;
+    return {
+      'number': loanPaid + 1,
+      'principal': principal,
+      'interest': interest,
+      'lateFee': fee,
+      'total': principal + interest + fee,
+      'mayPay': mayPayLoan,
+      'dueOn': '2026-03-15',
+    };
+  }
+
+  List<Json> get loans => [
+    if (hasLoan)
+      {
+        'id': 1,
+        'status': loanStatus,
+        'amount': 12000000,
+        'months': 12,
+        'rate': 12,
+        'installment': 1066185,
+        'startedOn': '2026-01-15',
+        'endedOn': loanStatus == 'running' ? null : '2026-01-15',
+        'writtenOff': null,
+        'account': '1084880218',
+        'accountId': 1,
+        'accountStatus': 'active',
+        'paid': loanStatus == 'paid' ? 12 : loanPaid,
+        'principalLeft': loanStatus == 'paid' ? 0 : 11053815,
+        'daysLate': daysLate,
+        'next': loanStatus == 'running' ? _owed(955647, 110538) : null,
+        'payoff': loanStatus == 'running' ? _owed(11053815, 53486) : null,
+        'schedule': _schedule(loanPaid),
+      },
+  ];
+
+  Json _payLoan(Json args) {
+    final all = args['p_all'] as bool;
+    final owed = (all ? loans.single['payoff'] : loans.single['next']) as Json;
+    final total = owed['total'] as int;
+    available -= total;
+    if (all) {
+      loanStatus = 'paid';
+    } else {
+      loanPaid++;
+    }
+    daysLate = 0;
+    return {
+      'code': 'ok',
+      'journalId': 80,
+      'slip': {
+        ...slip(total, 'completed'),
+        'id': 'j80',
+        'kind': 'loan_payment',
+        'transferKind': null,
+        'to': null,
+        'fee': 0,
+        'total': total,
+        'note': '',
+        'loan': {
+          'kind': all ? 'payoff' : 'installment',
+          'number': owed['number'],
+          'months': 12,
+          'principal': owed['principal'],
+          'interest': owed['interest'],
+          'lateFee': owed['lateFee'],
+        },
+      },
     };
   }
 

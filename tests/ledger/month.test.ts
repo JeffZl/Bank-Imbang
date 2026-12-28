@@ -58,7 +58,7 @@ test("a day closes only after the drawers, and takes waiting requests with it", 
   // The template's waiting transfer and the one above, its two batch items, and its three due schedules.
   expect(reply.run.steps).toMatchObject({
     requests: { result: { expired: 2 } }, clearing: { result: { items: 2, amount: 3_750_000 } },
-    payments: { result: { done: 2, failed: 1 } }, books: { result: { checks: 9 } } });
+    payments: { result: { done: 2, failed: 1 } }, books: { result: { checks: 10 } } });
   expect((await api(sandbox.phone, "slip", { p_id: held.slip.id })).slip.status).toBe("expired");
   // Budi's weekly Rp100.000 went out, and the hold came back.
   const after = await home();

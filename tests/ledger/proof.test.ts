@@ -87,6 +87,10 @@ test("closing an account moves the rest, minimum included, after a supervisor ag
   await as("customer_service");
   const close = (account: number, reason = "Permintaan nasabah") =>
     api(staff, "request_closing", { p_key: key(), p_account: account, p_reason: reason });
+  // The account that pays a loan stays until the loan is paid.
+  expect((await close(budi.id)).code).toBe("pays_loan");
+  const [loan] = (await api(phone, "loans")).loans;
+  expect((await api(phone, "pay_loan", { p_key: key(), p_loan: loan.id, p_from: budi.id, p_all: true, p_total: loan.payoff.total, p_pin: "123456" })).code).toBe("ok");
   expect((await close(budi.id)).code).toBe("last_account");
   await api(staff, "open_account", { p_key: key(), p_customer: budi.customer, p_product: "savings" });
   const [, second] = (await api(phone, "home")).accounts;
@@ -116,7 +120,7 @@ test("five taps make one journal, and the books are checked with real numbers", 
   expect((await api(staff, "journal", { p_id: String(result.journalId) })).total).toBe(1_000);
   expect((await api(staff, "proof_transfer", { p_run: run, p_number: 2 })).code).toBe("not_found");
   const { checks } = await api(staff, "check_books");
-  expect(checks).toHaveLength(9);
+  expect(checks).toHaveLength(10);
   expect(checks.every((c: Reply) => c.ok && c.left === c.right && c.problems === 0)).toBe(true);
 });
 

@@ -35,6 +35,11 @@ const styles = {
   stuck: { icon: CircleX, className: "bg-destructive-subtle text-destructive" },
   accepted: { icon: CircleCheck, className: "bg-success-subtle text-success" },
   blocked: { icon: CircleX, className: "bg-destructive-subtle text-destructive" },
+  review: { icon: Hourglass, className: "bg-waiting-subtle text-waiting" },
+  cancelled: { icon: CircleX, className: "bg-background text-muted-foreground" },
+  running: { icon: CircleCheck, className: "bg-success-subtle text-success" },
+  paid: { icon: CircleCheck, className: "bg-success-subtle text-success" },
+  written_off: { icon: CircleX, className: "bg-destructive-subtle text-destructive" },
   frozen: { icon: Snowflake, className: "bg-destructive-subtle text-destructive" },
 } satisfies Record<string, { icon: LucideIcon; className: string }>;
 

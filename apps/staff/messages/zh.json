@@ -55,7 +55,12 @@
     "stuck": "无答复",
     "accepted": "已接受",
     "blocked": "已冻结",
-    "closing": "结账中"
+    "closing": "结账中",
+    "review": "待审核",
+    "cancelled": "已取消",
+    "running": "还款中",
+    "paid": "已结清",
+    "written_off": "已核销"
   },
   "States": {
     "loading": "加载中",
@@ -246,7 +251,17 @@
     "not_dormant": "该账户不是睡眠账户。",
     "no_activity": "客户已 180 天无交易。",
     "customer_returned": "客户前来重新启用账户。",
-    "is_deposit": "此账户为定期存款，只能由客户在应用中支取。"
+    "is_deposit": "此账户为定期存款，只能由客户在应用中支取。",
+    "loan_overdue": "该客户另有逾期贷款。",
+    "too_many_loans": "该客户的贷款数量已达上限。",
+    "application_not_found": "未找到申请。",
+    "ratio_too_high": "全部还款额超过收入的允许比例。",
+    "invalid_term": "不提供此期限。",
+    "invalid_income": "此收入无效。",
+    "loan_not_found": "未找到贷款。",
+    "loan_ended": "此贷款已结束。",
+    "not_late_enough": "此贷款逾期天数不足。",
+    "pays_loan": "此账户正在偿还贷款，须先结清贷款。"
   },
   "People": {
     "system": "系统"
@@ -279,7 +294,11 @@
     "interest_tax": "利息税",
     "account_fee": "账户月费",
     "deposit_in": "开立定期存款",
-    "deposit_out": "定期存款支取"
+    "deposit_out": "定期存款支取",
+    "loan_payout": "贷款发放",
+    "loan_payment": "贷款还款",
+    "loan_interest": "每日贷款利息",
+    "loan_write_off": "贷款核销"
   },
   "Gl": {
     "vault_cash": "库存现金",
@@ -302,7 +321,8 @@
     "interest_paid": "客户利息支出",
     "cash_shortages": "现金短款",
     "loan_losses": "贷款损失",
-    "deposit_penalties": "定期存款违约金收入"
+    "deposit_penalties": "定期存款违约金收入",
+    "late_fees": "滞纳金收入"
   },
   "Requests": {
     "transfer": "账户间转账",
@@ -363,7 +383,11 @@
     "method": "转账方式",
     "fee": "手续费",
     "transfer_out": "转往他行",
-    "whyHighValue": "大额转账始终需要审批。"
+    "whyHighValue": "大额转账始终需要审批。",
+    "loan_payout": "贷款发放",
+    "loan_write_off": "贷款核销",
+    "whyPayout": "每笔贷款都需审批，批准后资金立即存入客户账户。",
+    "whyWriteOff": "银行将其记为损失，客户仍须偿还。"
   },
   "Journal": {
     "title": "分录凭证",
@@ -411,8 +435,6 @@
     "register": "登记客户",
     "frozen": "已冻结账户",
     "noFrozen": "没有已冻结的账户。",
-    "nothingTitle": "暂无待办工作",
-    "nothingBody": "{role}的页面将在后续版本中推出。目前请尝试其他角色。",
     "openCases": "{count, plural, other {# 个案件待处理}}",
     "noCases": "没有待处理的案件",
     "noCasesBody": "新的预警会自动显示在这里。",
@@ -422,7 +444,12 @@
     "waitingForBatch": "{count, plural, other {# 笔转账等待清算批次}}",
     "openClearing": "打开清算",
     "schedulesDue": "{count, plural, other {今日有 # 笔定期转账}}",
-    "openOperations": "打开运营"
+    "openOperations": "打开运营",
+    "applications": "{count, plural, other {# 份申请待审核}}",
+    "noApplications": "暂无待审核申请",
+    "noApplicationsBody": "新申请会自动显示在此处。",
+    "overdueLoans": "{count, plural, other {# 笔贷款逾期}}",
+    "openLoans": "查看贷款"
   },
   "Counter": {
     "intro": "按 Enter 键即可进入下一步，无需使用鼠标。",
@@ -603,7 +630,13 @@
     "depositAmount": "存款金额",
     "deposit_payout": "到期转入账户",
     "deposit_renew_principal": "本金续存，利息转入账户",
-    "deposit_renew_all": "本息一并续存"
+    "deposit_renew_all": "本息一并续存",
+    "event_loan_applied": "申请贷款",
+    "event_loan_cancelled": "取消贷款申请",
+    "event_loan_rejected": "贷款申请被拒绝",
+    "event_loan_paid_out": "贷款已发放",
+    "event_loan_finished": "贷款已结清",
+    "event_loan_written_off": "贷款已核销"
   },
   "Ledger": {
     "trialBalance": "试算平衡表",
@@ -716,7 +749,7 @@
     "tapResult": "{count, plural, other {生成了 # 笔分录}}",
     "openJournal": "查看分录",
     "booksTitle": "检查账目",
-    "booksBody": "九项核对从分录重新计算全部数据。两边必须相等。",
+    "booksBody": "十项核对从分录重新计算全部数据。两边必须相等。",
     "booksStart": "检查账目",
     "booksRunning": "正在检查",
     "booksRight": "全部相符。已于 {time} 检查 {journals} 笔分录。",
@@ -759,7 +792,11 @@
     "check_closed_days_match": "已结账日期未被更改",
     "means_closed_days_match": "结账时保存的总额仍与当日分录一致。",
     "left_closed_days_match": "已保存总额",
-    "right_closed_days_match": "来自分录"
+    "right_closed_days_match": "来自分录",
+    "check_loans_explained": "贷款有据可查",
+    "means_loans_explained": "总账中的贷款及利息等于每笔贷款的剩余金额之和。",
+    "left_loans_explained": "总账",
+    "right_loans_explained": "全部贷款合计"
   },
   "Audit": {
     "intro": "每项操作都会被记录，且无法修改或删除。",
@@ -847,6 +884,14 @@
       "day": {
         "closing": "日终结账开始",
         "closed": "营业日已结账"
+      },
+      "loan": {
+        "applied": "申请贷款",
+        "cancelled": "申请已取消",
+        "rejected": "申请被拒绝",
+        "paid_out": "贷款已发放",
+        "finished": "贷款已结清",
+        "written_off": "贷款已核销"
       }
     },
     "field_status": "状态",
@@ -866,7 +911,9 @@
     "field_daily": "每日",
     "limitOff": "已关闭",
     "kind_day": "日终结账",
-    "field_until": "截至"
+    "field_until": "截至",
+    "kind_loan": "贷款",
+    "field_months": "月数"
   },
   "AuditWords": {
     "pending": "待处理",
@@ -908,7 +955,11 @@
     "account_fee": "账户月费",
     "deposit": "定期存款",
     "deposit_in": "开立定期存款",
-    "deposit_out": "定期存款支取"
+    "deposit_out": "定期存款支取",
+    "loan_payout": "贷款发放",
+    "loan_payment": "贷款还款",
+    "loan_interest": "每日贷款利息",
+    "loan_write_off": "贷款核销"
   },
   "Transfers": {
     "instant": "即时转账",
@@ -994,7 +1045,7 @@
     "until": "继续至 {date}",
     "step_requests": "待处理申请过期",
     "step_clearing": "发送清算批次",
-    "step_payments": "执行定期转账和定期存款",
+    "step_payments": "支付到期存款、收取还款、执行定期转账",
     "step_interest": "计提当日利息",
     "step_month_end": "月末：利息、税款、费用",
     "step_dormant": "标记睡眠账户",
@@ -1017,7 +1068,9 @@
     "interest": "已付利息",
     "tax": "已扣税款",
     "fees": "月费",
-    "result_deposits": "定期存款：支取 {matured}，续存 {renewed}，等待 {waiting}"
+    "result_deposits": "定期存款：支取 {matured}，续存 {renewed}，等待 {waiting}",
+    "result_loans": "还款：{paid} 笔成功，{missed} 笔未成功",
+    "result_loanInterest": "贷款利息"
   },
   "Reports": {
     "closedDay": "已结账日期",
@@ -1045,7 +1098,100 @@
     "totalIncome": "收入合计",
     "totalExpense": "费用合计",
     "profit": "利润（亏损）",
-    "lossNote": "本行目前亏损，因为需要支付存款利息，而尚无贷款利息收入。",
+    "lossNote": "本行亏损：存款利息等支出高于贷款利息等收入。",
     "profitNote": "本期收入高于费用。"
+  },
+  "Loans": {
+    "title": "贷款",
+    "loan": "贷款",
+    "application": "贷款申请",
+    "intro": "由贷款专员审核，主管决定。此处收入均为虚构。",
+    "tab_applications": "申请",
+    "tab_decided": "已决定",
+    "tab_running": "还款中",
+    "tab_overdue": "逾期",
+    "tab_ended": "已结束",
+    "empty_applications": "暂无申请",
+    "empty_decided": "尚无已决定的申请",
+    "empty_running": "暂无还款中的贷款",
+    "empty_overdue": "暂无逾期贷款",
+    "empty_ended": "尚无已结束的贷款",
+    "emptyApplications": "来自客户应用的申请会自动显示在此处。",
+    "emptyLoans": "主管批准后，贷款会显示在此处。",
+    "chooseOne": "请选择一项查看详情。",
+    "backToList": "返回列表",
+    "months": "{months} 个月",
+    "paidOf": "已还 {paid}/{months} 期",
+    "nextOn": "下期 {date}",
+    "late": "逾期 {days} 天",
+    "daysLate": "逾期天数",
+    "count": "笔数",
+    "principalLeft": "剩余本金",
+    "level_0": "正常",
+    "level_1": "1-30 天",
+    "level_2": "31-60 天",
+    "level_3": "61-90 天",
+    "level_4": "90 天以上",
+    "purpose": "用途",
+    "purpose_home": "住房",
+    "purpose_vehicle": "车辆",
+    "purpose_education": "教育",
+    "purpose_business": "经营",
+    "purpose_other": "其他",
+    "term": "期限",
+    "termRate": "{months} 个月，年利率 {rate}",
+    "installment": "每月还款",
+    "interestTotal": "利息总额",
+    "income": "月收入",
+    "otherDebts": "其他机构还款",
+    "loanDebts": "本行现有还款",
+    "ratio": "占收入比例",
+    "ratioValue": "{ratio}，上限 {max}",
+    "appliedOn": "申请日期",
+    "reviewedBy": "审核人",
+    "reviewedAt": "审核时间",
+    "note": "专员备注",
+    "returned": "审批退回。{reason}",
+    "accounts": "账户",
+    "otherLoans": "其他贷款",
+    "noOtherLoans": "无。",
+    "openRequest": "查看审批请求",
+    "openLoan": "查看贷款",
+    "openApplication": "查看申请",
+    "openPayout": "查看放款凭条",
+    "waitingForOfficer": "等待贷款专员审核。",
+    "nothingToDo": "此申请已结束。",
+    "reviewNote": "给主管的备注",
+    "reviewHint": "可留空。客户不会看到。",
+    "sendToSupervisor": "提交主管",
+    "reject": "拒绝",
+    "rejectNow": "拒绝申请",
+    "rejectReason": "拒绝原因",
+    "rejectHint": "仅员工可见，客户看不到。",
+    "back": "返回",
+    "stopped": "逾期超过 {days} 天，新增利息不再计为收入。",
+    "amount": "贷款金额",
+    "paid": "已还",
+    "payoff": "今日结清金额",
+    "inBooks": "账面价值",
+    "writtenOff": "核销金额",
+    "account": "还款账户",
+    "startedOn": "放款日",
+    "endedOn": "结束日",
+    "payments": "还款记录",
+    "paidOff": "提前结清",
+    "number": "第 {number} 期",
+    "schedule": "还款计划",
+    "principal": "本金",
+    "interest": "利息",
+    "lateFee": "滞纳金",
+    "row_paid": "已还",
+    "row_settled": "已结清",
+    "row_late": "逾期",
+    "row_next": "下一期",
+    "writeOff": "核销",
+    "writeOffReason": "核销原因",
+    "writeOffHint": "由主管决定。银行记为损失，客户仍须偿还。",
+    "writeOffNow": "申请核销"
   }
 }

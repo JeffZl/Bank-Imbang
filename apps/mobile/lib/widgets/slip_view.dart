@@ -9,6 +9,7 @@ import '../api.dart';
 import '../dates.dart';
 import '../l10n/l10n.dart';
 import '../messages.dart';
+import '../money.dart';
 import '../theme/theme.dart';
 import 'brand.dart';
 import 'slip.dart';
@@ -20,7 +21,13 @@ SlipData slipData(BuildContext context, Json json) {
   final at = DateTime.parse(json['at'] as String);
   final day = json['date'] as String?;
   // The bank itself is on the other side, not its cash.
-  final fromBank = const {'interest', 'account_fee'}.contains(json['kind']);
+  final fromBank = const {
+    'interest',
+    'account_fee',
+    'loan_payout',
+    'loan_payment',
+  }.contains(json['kind']);
+  final loan = json['loan'] as Json?;
   final penalty = json['kind'] == 'deposit_out';
   SlipParty party(String side) {
     final data = json[side] as Json? ?? const {};
@@ -38,6 +45,15 @@ SlipData slipData(BuildContext context, Json json) {
     fee: fromBank || (penalty && json['fee'] == 0) ? null : json['fee'] as int,
     deducted: penalty ? t.depositPenalty : null,
     tax: json['tax'] as int?,
+    parts: [
+      if (loan != null) ...[
+        if (loan['kind'] != 'payoff')
+          (t.loan, t.loanPaidCount(loan['number'] as int, loan['months'] as int)),
+        (t.loanPrincipal, formatRupiah(loan['principal'] as int)),
+        (t.loanInterest, formatRupiah(loan['interest'] as int)),
+        if (loan['lateFee'] as int > 0) (t.loanLateFee, formatRupiah(loan['lateFee'] as int)),
+      ],
+    ],
     total: json['total'] as int,
     time: formatDateTime(context, at),
     businessDate: day != null && isOtherDay(day, at) ? formatDate(context, day) : null,

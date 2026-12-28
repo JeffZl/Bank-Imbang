@@ -303,7 +303,9 @@ class _Result extends ConsumerWidget {
             Text(
               t.transferSummary(formatRupiah(request.amount), request.name),
               style: context.text.bodyLarge,
-            ),
+            )
+          else if (request.action == .loanApply)
+            Text(t.doneLoanApplyBody, style: context.text.bodyLarge),
           done,
         ],
         'not_sent' => [

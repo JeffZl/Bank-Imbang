@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Loaded, Page, Panel, Section } from "@/components/bank/page";
 import { RequestList } from "@/components/bank/requests";
+import { ApplicationList } from "@/components/bank/loans-page";
 import { Items } from "@/components/bank/clearing-page";
 import { CaseList } from "@/components/bank/fraud-page";
 import { Money, useDates, useProductText } from "@/components/bank/text";
@@ -17,7 +18,6 @@ import type { AccountRef, StaffHome } from "@/lib/bank";
 /** What waits for this person comes first. No charts. */
 export function HomePage() {
   const t = useTranslations("Home");
-  const roles = useTranslations("Roles");
   const query = useBank<StaffHome>("staff_home", {}, { every: 60_000 });
   const { sandbox } = useSandbox();
   const name = sandbox?.code === "ok" ? sandbox.person?.name : "";
@@ -44,7 +44,25 @@ export function HomePage() {
                 )}
               </Section>
             ) : null}
-            {home.requests && (home.requests.length > 0 || !home.cases) ? <Waiting home={home} /> : null}
+            {home.applications ? (
+              <Section
+                title={t("applications", { count: home.toReview ?? 0 })}
+                action={
+                  <Button variant="ghost" asChild>
+                    <Link href="/loans">{t("seeAll")}</Link>
+                  </Button>
+                }
+              >
+                {home.applications.length === 0 ? (
+                  <StateMessage kind="empty" title={t("noApplications")} body={t("noApplicationsBody")} />
+                ) : (
+                  <Panel className="overflow-hidden">
+                    <ApplicationList applications={home.applications} />
+                  </Panel>
+                )}
+              </Section>
+            ) : null}
+            {home.requests && (home.requests.length > 0 || !(home.cases || home.applications)) ? <Waiting home={home} /> : null}
             {home.role === "teller" ? <DrawerSummary home={home} /> : null}
             {home.role === "supervisor" || home.role === "auditor" ? (
               <Line text={t("openDrawers", { count: home.openDrawers ?? 0 })} href="/cash" action={t("openCash")} />
@@ -84,8 +102,8 @@ export function HomePage() {
             {home.schedulesDue !== undefined ? (
               <Line text={t("schedulesDue", { count: home.schedulesDue })} href="/operations" action={t("openOperations")} />
             ) : null}
-            {home.role === "loan_officer" ? (
-              <StateMessage kind="empty" title={t("nothingTitle")} body={t("nothingBody", { role: roles(home.role) })} />
+            {home.overdueLoans !== undefined ? (
+              <Line text={t("overdueLoans", { count: home.overdueLoans })} href="/loans?view=overdue" action={t("openLoans")} />
             ) : null}
           </div>
         )}

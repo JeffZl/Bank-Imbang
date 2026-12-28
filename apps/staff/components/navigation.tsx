@@ -30,7 +30,7 @@ export const navigation = [
   { key: "counter", href: "/counter", icon: Banknote, group: "work", ready: true },
   { key: "cash", href: "/cash", icon: Vault, group: "work", ready: true },
   { key: "fraud", href: "/fraud", icon: ShieldAlert, group: "work", ready: true },
-  { key: "loans", href: "/loans", icon: HandCoins, group: "work", ready: false },
+  { key: "loans", href: "/loans", icon: HandCoins, group: "work", ready: true },
   { key: "ledger", href: "/ledger", icon: BookOpenText, group: "books", ready: true },
   { key: "clearing", href: "/clearing", icon: ArrowLeftRight, group: "books", ready: true },
   { key: "proof", href: "/proof", icon: BadgeCheck, group: "books", ready: true },

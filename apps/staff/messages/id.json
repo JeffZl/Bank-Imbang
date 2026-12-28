@@ -55,7 +55,12 @@
     "stuck": "Tidak ada jawaban",
     "accepted": "Diterima",
     "blocked": "Diblokir",
-    "closing": "Sedang ditutup"
+    "closing": "Sedang ditutup",
+    "review": "Perlu ditinjau",
+    "cancelled": "Dibatalkan",
+    "running": "Berjalan",
+    "paid": "Lunas",
+    "written_off": "Dihapus dari buku"
   },
   "States": {
     "loading": "Memuat",
@@ -246,7 +251,17 @@
     "not_dormant": "Rekening ini tidak pasif.",
     "no_activity": "Tidak ada aktivitas nasabah selama 180 hari.",
     "customer_returned": "Nasabah datang dan memakai rekeningnya lagi.",
-    "is_deposit": "Rekening ini deposito. Hanya nasabah yang bisa mencairkannya, lewat aplikasi."
+    "is_deposit": "Rekening ini deposito. Hanya nasabah yang bisa mencairkannya, lewat aplikasi.",
+    "loan_overdue": "Nasabah ini masih menunggak pinjaman lain.",
+    "too_many_loans": "Nasabah ini sudah punya pinjaman paling banyak yang diizinkan.",
+    "application_not_found": "Pengajuan tidak ditemukan.",
+    "ratio_too_high": "Semua cicilan melebihi batas dari penghasilan nasabah.",
+    "invalid_term": "Jangka waktu ini tidak tersedia.",
+    "invalid_income": "Penghasilan ini tidak berlaku.",
+    "loan_not_found": "Pinjaman tidak ditemukan.",
+    "loan_ended": "Pinjaman ini sudah berakhir.",
+    "not_late_enough": "Pinjaman ini belum cukup lama terlambat.",
+    "pays_loan": "Rekening ini membayar pinjaman yang masih berjalan. Lunasi pinjamannya dulu."
   },
   "People": {
     "system": "Sistem"
@@ -279,7 +294,11 @@
     "interest_tax": "Pajak bunga",
     "account_fee": "Biaya bulanan",
     "deposit_in": "Deposito dibuka",
-    "deposit_out": "Deposito cair"
+    "deposit_out": "Deposito cair",
+    "loan_payout": "Pencairan pinjaman",
+    "loan_payment": "Cicilan pinjaman",
+    "loan_interest": "Bunga pinjaman harian",
+    "loan_write_off": "Penghapusan pinjaman"
   },
   "Gl": {
     "vault_cash": "Kas brankas",
@@ -302,7 +321,8 @@
     "interest_paid": "Beban bunga nasabah",
     "cash_shortages": "Selisih kurang kas",
     "loan_losses": "Kerugian pinjaman",
-    "deposit_penalties": "Pendapatan penalti deposito"
+    "deposit_penalties": "Pendapatan penalti deposito",
+    "late_fees": "Pendapatan denda keterlambatan"
   },
   "Requests": {
     "transfer": "Transfer antar rekening",
@@ -363,7 +383,11 @@
     "method": "Cara kirim",
     "fee": "Biaya",
     "transfer_out": "Transfer ke bank lain",
-    "whyHighValue": "Transfer Nilai Besar selalu perlu persetujuan."
+    "whyHighValue": "Transfer Nilai Besar selalu perlu persetujuan.",
+    "loan_payout": "Pencairan pinjaman",
+    "loan_write_off": "Penghapusan pinjaman",
+    "whyPayout": "Setiap pinjaman perlu persetujuan. Setelah disetujui, uang langsung masuk ke rekening nasabah.",
+    "whyWriteOff": "Bank mencatat kerugian ini. Nasabah tetap berutang."
   },
   "Journal": {
     "title": "Slip jurnal",
@@ -411,8 +435,6 @@
     "register": "Daftarkan nasabah",
     "frozen": "Rekening yang dibekukan",
     "noFrozen": "Tidak ada rekening yang dibekukan.",
-    "nothingTitle": "Belum ada pekerjaan yang menunggu",
-    "nothingBody": "Halaman untuk {role} dibuat di versi berikutnya. Coba peran lain untuk saat ini.",
     "openCases": "{count, plural, other {# kasus menunggu}}",
     "noCases": "Tidak ada kasus yang menunggu",
     "noCasesBody": "Peringatan baru muncul di sini dengan sendirinya.",
@@ -422,7 +444,12 @@
     "waitingForBatch": "{count, plural, other {# transfer menunggu batch kliring}}",
     "openClearing": "Buka kliring",
     "schedulesDue": "{count, plural, other {# transfer terjadwal hari ini}}",
-    "openOperations": "Buka operasional"
+    "openOperations": "Buka operasional",
+    "applications": "{count, plural, other {# pengajuan perlu ditinjau}}",
+    "noApplications": "Tidak ada pengajuan",
+    "noApplicationsBody": "Pengajuan baru muncul di sini dengan sendirinya.",
+    "overdueLoans": "{count, plural, other {# pinjaman terlambat}}",
+    "openLoans": "Lihat pinjaman"
   },
   "Counter": {
     "intro": "Enter melanjutkan setiap langkah, jadi mouse tidak diperlukan.",
@@ -603,7 +630,13 @@
     "depositAmount": "Nilai deposito",
     "deposit_payout": "Cair ke rekening",
     "deposit_renew_principal": "Perpanjang, bunga ke rekening",
-    "deposit_renew_all": "Perpanjang bersama bunganya"
+    "deposit_renew_all": "Perpanjang bersama bunganya",
+    "event_loan_applied": "Mengajukan pinjaman",
+    "event_loan_cancelled": "Membatalkan pengajuan pinjaman",
+    "event_loan_rejected": "Pengajuan pinjaman ditolak",
+    "event_loan_paid_out": "Pinjaman dicairkan",
+    "event_loan_finished": "Pinjaman lunas",
+    "event_loan_written_off": "Pinjaman dihapus dari buku"
   },
   "Ledger": {
     "trialBalance": "Neraca saldo",
@@ -716,7 +749,7 @@
     "tapResult": "{count, plural, other {# jurnal dibuat}}",
     "openJournal": "Lihat jurnal",
     "booksTitle": "Periksa pembukuan",
-    "booksBody": "Sembilan pemeriksaan menghitung ulang semuanya dari jurnal. Kedua sisi harus sama.",
+    "booksBody": "Sepuluh pemeriksaan menghitung ulang semuanya dari jurnal. Kedua sisi harus sama.",
     "booksStart": "Periksa pembukuan",
     "booksRunning": "Memeriksa",
     "booksRight": "Semua cocok. {journals} jurnal diperiksa pukul {time}.",
@@ -759,7 +792,11 @@
     "check_closed_days_match": "Hari yang sudah ditutup tidak berubah",
     "means_closed_days_match": "Total yang disimpan saat hari ditutup masih sama dengan jurnalnya.",
     "left_closed_days_match": "Total tersimpan",
-    "right_closed_days_match": "Dari jurnal"
+    "right_closed_days_match": "Dari jurnal",
+    "check_loans_explained": "Pinjaman terjelaskan",
+    "means_loans_explained": "Pinjaman dan bunganya di buku besar sama dengan jumlah sisa setiap pinjaman.",
+    "left_loans_explained": "Di buku besar",
+    "right_loans_explained": "Jumlah semua pinjaman"
   },
   "Audit": {
     "intro": "Setiap tindakan tercatat dan tidak bisa diubah atau dihapus.",
@@ -847,6 +884,14 @@
       "day": {
         "closing": "Penutupan hari dimulai",
         "closed": "Hari ditutup"
+      },
+      "loan": {
+        "applied": "Pinjaman diajukan",
+        "cancelled": "Pengajuan dibatalkan",
+        "rejected": "Pengajuan ditolak",
+        "paid_out": "Pinjaman dicairkan",
+        "finished": "Pinjaman lunas",
+        "written_off": "Pinjaman dihapus dari buku"
       }
     },
     "field_status": "Status",
@@ -866,7 +911,9 @@
     "field_daily": "Per hari",
     "limitOff": "Dimatikan",
     "kind_day": "Tutup hari",
-    "field_until": "Sampai"
+    "field_until": "Sampai",
+    "kind_loan": "Pinjaman",
+    "field_months": "Bulan"
   },
   "AuditWords": {
     "pending": "Menunggu",
@@ -908,7 +955,11 @@
     "account_fee": "biaya bulanan",
     "deposit": "deposito",
     "deposit_in": "deposito dibuka",
-    "deposit_out": "deposito cair"
+    "deposit_out": "deposito cair",
+    "loan_payout": "pencairan pinjaman",
+    "loan_payment": "cicilan pinjaman",
+    "loan_interest": "bunga pinjaman harian",
+    "loan_write_off": "penghapusan pinjaman"
   },
   "Transfers": {
     "instant": "Instan",
@@ -994,7 +1045,7 @@
     "until": "Lanjut sampai {date}",
     "step_requests": "Permintaan yang menunggu kedaluwarsa",
     "step_clearing": "Kirim batch kliring",
-    "step_payments": "Jalankan transfer terjadwal dan deposito",
+    "step_payments": "Cairkan deposito, ambil cicilan, jalankan transfer terjadwal",
     "step_interest": "Tambahkan bunga harian",
     "step_month_end": "Akhir bulan: bunga, pajak, biaya",
     "step_dormant": "Tandai rekening pasif",
@@ -1017,7 +1068,9 @@
     "interest": "Bunga dibayar",
     "tax": "Pajak dipotong",
     "fees": "Biaya bulanan",
-    "result_deposits": "Deposito: {matured} cair, {renewed} diperpanjang, {waiting} menunggu"
+    "result_deposits": "Deposito: {matured} cair, {renewed} diperpanjang, {waiting} menunggu",
+    "result_loans": "Cicilan: {paid} terbayar, {missed} belum",
+    "result_loanInterest": "Bunga pinjaman"
   },
   "Reports": {
     "closedDay": "Hari yang sudah ditutup",
@@ -1045,7 +1098,100 @@
     "totalIncome": "Total pendapatan",
     "totalExpense": "Total beban",
     "profit": "Laba (rugi)",
-    "lossNote": "Bank ini rugi, karena membayar bunga simpanan tetapi belum memberi pinjaman yang menghasilkan bunga.",
+    "lossNote": "Bank ini rugi: bunga simpanan dan biaya lain lebih besar daripada bunga pinjaman dan pendapatan lain.",
     "profitNote": "Pendapatan lebih besar dari beban pada periode ini."
+  },
+  "Loans": {
+    "title": "Pinjaman",
+    "loan": "Pinjaman",
+    "application": "Pengajuan pinjaman",
+    "intro": "Petugas pinjaman memeriksa, supervisor memutuskan. Penghasilan di sini karangan.",
+    "tab_applications": "Pengajuan",
+    "tab_decided": "Diputuskan",
+    "tab_running": "Berjalan",
+    "tab_overdue": "Terlambat",
+    "tab_ended": "Selesai",
+    "empty_applications": "Tidak ada pengajuan",
+    "empty_decided": "Belum ada yang diputuskan",
+    "empty_running": "Tidak ada pinjaman berjalan",
+    "empty_overdue": "Tidak ada yang terlambat",
+    "empty_ended": "Belum ada yang selesai",
+    "emptyApplications": "Pengajuan dari aplikasi nasabah muncul di sini dengan sendirinya.",
+    "emptyLoans": "Pinjaman muncul di sini setelah disetujui supervisor.",
+    "chooseOne": "Pilih satu untuk melihat rinciannya.",
+    "backToList": "Kembali ke daftar",
+    "months": "{months} bulan",
+    "paidOf": "{paid} dari {months} cicilan terbayar",
+    "nextOn": "Berikutnya {date}",
+    "late": "Terlambat {days} hari",
+    "daysLate": "Keterlambatan",
+    "count": "Pinjaman",
+    "principalLeft": "Sisa pokok",
+    "level_0": "Lancar",
+    "level_1": "1-30 hari",
+    "level_2": "31-60 hari",
+    "level_3": "61-90 hari",
+    "level_4": "Lebih dari 90 hari",
+    "purpose": "Tujuan",
+    "purpose_home": "Rumah",
+    "purpose_vehicle": "Kendaraan",
+    "purpose_education": "Pendidikan",
+    "purpose_business": "Usaha",
+    "purpose_other": "Lainnya",
+    "term": "Jangka waktu",
+    "termRate": "{months} bulan, {rate} per tahun",
+    "installment": "Cicilan per bulan",
+    "interestTotal": "Total bunga",
+    "income": "Penghasilan per bulan",
+    "otherDebts": "Cicilan di tempat lain",
+    "loanDebts": "Cicilan di Bank Imbang",
+    "ratio": "Bagian dari penghasilan",
+    "ratioValue": "{ratio}, paling banyak {max}",
+    "appliedOn": "Diajukan",
+    "reviewedBy": "Ditinjau oleh",
+    "reviewedAt": "Ditinjau pada",
+    "note": "Catatan petugas",
+    "returned": "Dikembalikan dari persetujuan. {reason}",
+    "accounts": "Rekening",
+    "otherLoans": "Pinjaman lain",
+    "noOtherLoans": "Tidak ada.",
+    "openRequest": "Lihat permintaan persetujuan",
+    "openLoan": "Lihat pinjaman",
+    "openApplication": "Lihat pengajuan",
+    "openPayout": "Lihat slip pencairan",
+    "waitingForOfficer": "Menunggu petugas pinjaman.",
+    "nothingToDo": "Pengajuan ini sudah selesai.",
+    "reviewNote": "Catatan untuk supervisor",
+    "reviewHint": "Boleh kosong. Nasabah tidak melihatnya.",
+    "sendToSupervisor": "Kirim ke supervisor",
+    "reject": "Tolak",
+    "rejectNow": "Tolak pengajuan",
+    "rejectReason": "Alasan penolakan",
+    "rejectHint": "Hanya staf yang melihat ini. Nasabah tidak.",
+    "back": "Kembali",
+    "stopped": "Terlambat lebih dari {days} hari, jadi bunga baru tidak lagi dicatat sebagai pendapatan.",
+    "amount": "Jumlah pinjaman",
+    "paid": "Terbayar",
+    "payoff": "Pelunasan hari ini",
+    "inBooks": "Nilai di buku bank",
+    "writtenOff": "Dihapus dari buku",
+    "account": "Rekening cicilan",
+    "startedOn": "Dicairkan",
+    "endedOn": "Berakhir",
+    "payments": "Pembayaran",
+    "paidOff": "Pelunasan",
+    "number": "Cicilan ke-{number}",
+    "schedule": "Jadwal cicilan",
+    "principal": "Pokok",
+    "interest": "Bunga",
+    "lateFee": "Denda",
+    "row_paid": "Terbayar",
+    "row_settled": "Dilunasi",
+    "row_late": "Terlambat",
+    "row_next": "Berikutnya",
+    "writeOff": "Hapus dari buku",
+    "writeOffReason": "Alasan penghapusan",
+    "writeOffHint": "Supervisor memutuskan. Bank mencatat kerugian, dan nasabah tetap berutang.",
+    "writeOffNow": "Minta penghapusan"
   }
 }
