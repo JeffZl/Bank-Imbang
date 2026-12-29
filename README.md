@@ -8,7 +8,7 @@ A core banking simulator: a mobile app for customers and a website for bank staf
 
 ## Status
 
-Everything planned is built, except that the iPhone app has never been compiled, because that needs a Mac (see [iPhone](#iphone)). It is not online yet, so for now you run it yourself (see [Run it](#run-it)).
+Everything planned is built, and the iPhone app compiles but has never been run on an iPhone (see [iPhone](#iphone)). It is not online yet, so for now you run it yourself (see [Run it](#run-it)).
 
 - **Ledger:** double-entry journals, balances, holds, reversals, and book checks, all inside Postgres.
 - **Sandboxes:** each visitor gets a private copy of a bank with 30 customers and 90 days of activity, deleted after 24 hours.
@@ -218,7 +218,7 @@ pnpm mobile:serve   # or serve it on port 5000, which /demo uses
 
 The project is in `apps/mobile/ios`. With a Mac and Xcode, fill in `apps/mobile/.env` and run `flutter run --dart-define-from-file=.env` in `apps/mobile`. An iPhone also needs your own Apple ID for signing, in Xcode under Signing & Capabilities.
 
-Without a Mac, GitHub can check that it compiles: Actions, then "iPhone build", then Run workflow. The result is not signed, so it cannot be installed.
+Without a Mac, GitHub can check that it compiles: Actions, then "iPhone build", then Run workflow. The result is not signed, so it cannot be installed. The first build passed on 29 December 2026.
 
 The design preview exists only in development: `/preview` on the staff website, and Profil > Pratinjau desain in the customer app.
 
@@ -250,7 +250,7 @@ The limits of this small server: a new sandbox takes about 2 to 3.5 seconds, and
 
 What the tests cover most: a closing stopped at every step and continued, which must end like one that never stopped, a year with every kind of time deposit, a year of loans with missed and early payments, a month of spending worked out by hand, 4,003 loan schedules against a second calculation, reports compared with the journal lines across New Year, transfers that race against a closing, thousands of random operations, transfers to other banks, bills, goals, and card purchases included, followed by every book check, two transfers that together exceed the balance, opposite transfers at the same time, one key sent in parallel, each fraud rule just below, at, and above its number, and every database function tried by all eight roles, a customer, and someone who is nobody. A new function that is missing from that list fails the test.
 
-Still open: fingerprint and face unlock are tested with a simulated sensor only, the iPhone app has never been compiled or run, the lost connection test on a real phone has not been repeated since the staff website, the fraud rules, and payments were added, scanning a code with a phone's camera is untested (in Chrome it works with a simulated camera), and the Chinese banking terms need a check by a fluent reader.
+Still open: fingerprint and face unlock are tested with a simulated sensor only, the iPhone app compiles but has never been run, the lost connection test on a real phone has not been repeated since the staff website, the fraud rules, and payments were added, scanning a code with a phone's camera is untested (in Chrome it works with a simulated camera), and the Chinese banking terms need a check by a fluent reader.
 
 ## What a real bank adds
 
